@@ -1,0 +1,41 @@
+---
+import { getBlogPosts } from '@inkform/astro/blog';
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import BlogMagazineLayout from '@/components/blog/BlogMagazineLayout.astro';
+import { AUTHOR, SITE, absoluteUrl } from '@/lib/site';
+import { siteWideBreakoutClass, siteWideInnerClass } from '@/lib/ui';
+
+const posts = await getBlogPosts();
+const description = 'Electronics and hardware notes from the ground up. By a builder.';
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Blog',
+    name: `${SITE.name} — Blog`,
+    url: absoluteUrl('/blog'),
+    description,
+    author: { '@type': 'Person', name: AUTHOR.name, url: AUTHOR.url },
+    blogPost: posts.map((post) => ({
+      '@type': 'BlogPosting',
+      headline: post.title,
+      url: absoluteUrl(`/blog/${post.slug}`),
+      datePublished: post.date || undefined,
+    })),
+  },
+];
+---
+
+<SiteLayout title="Blog" description={description} jsonLd={jsonLd}>
+  <div class={siteWideBreakoutClass}>
+    <div class={siteWideInnerClass}>
+      <div class="space-y-8">
+        <div class="font-light text-muted-foreground text-lg">
+          <h1 class="text-4xl font-bold text-primary">Blog</h1>
+          <p>Hardware notes from the ground up. By a builder.</p>
+        </div>
+
+        <BlogMagazineLayout posts={posts} />
+      </div>
+    </div>
+  </div>
+</SiteLayout>

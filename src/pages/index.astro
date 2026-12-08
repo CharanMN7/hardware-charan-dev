@@ -1,0 +1,108 @@
+---
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import Carousel from '@/components/Carousel.astro';
+import Icon from '@/components/Icon.astro';
+import { AUTHOR, SITE } from '@/lib/site';
+import { badge, button, separatorClass } from '@/lib/ui';
+
+const carouselImages = [
+  {
+    id: 'hw_1',
+    src: 'https://placehold.co/600x600/1a1a2e/e94560?text=Hi!+I%27m+Charan',
+    alt: 'Placeholder slide introducing Charan and the Hardware with Charan learning journey.',
+  },
+  {
+    id: 'hw_2',
+    src: 'https://placehold.co/600x600/16213e/0f3460?text=Building+with+Hardware',
+    alt: 'Placeholder slide about building real projects with circuits, PCBs, and microcontrollers.',
+  },
+  {
+    id: 'hw_3',
+    src: 'https://placehold.co/600x600/0f3460/533483?text=PCBs+%26+MCU',
+    alt: 'Placeholder slide about exploring PCB design and embedded systems.',
+  },
+  {
+    id: 'hw_4',
+    src: 'https://placehold.co/600x600/533483/e94560?text=Learning+Out+Loud',
+    alt: 'Placeholder slide about documenting the hardware learning process publicly.',
+  },
+  {
+    id: 'hw_5',
+    src: 'https://placehold.co/600x600/1a1a2e/0f3460?text=Blog+%26+Projects',
+    alt: 'Placeholder slide about writing blog posts and building small hardware projects.',
+  },
+  {
+    id: 'hw_6',
+    src: 'https://placehold.co/600x600/16213e/e94560?text=Videos+Too',
+    alt: 'Placeholder slide about creating videos alongside written notes.',
+  },
+  {
+    id: 'hw_7',
+    src: 'https://placehold.co/600x600/0f3460/533483?text=Follow+Along',
+    alt: 'Placeholder slide inviting visitors to follow along on the hardware journey.',
+  },
+];
+
+const instagram = SITE.social.find((s) => s.icon === 'instagram')!;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE.name,
+    url: SITE.url,
+    description: SITE.description,
+    inLanguage: 'en',
+    author: { '@type': 'Person', name: AUTHOR.name, url: AUTHOR.url },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: AUTHOR.name,
+    url: AUTHOR.url,
+    sameAs: AUTHOR.sameAs,
+  },
+];
+---
+
+<SiteLayout jsonLd={jsonLd}>
+  <section class="flex flex-col gap-4 md:gap-6">
+    <span class={badge({ variant: 'outline' }, 'py-1 px-2 rounded-full border-yellow-500/20 bg-yellow-500/10')}>
+      <span class="animate-pulse size-2 rounded-full bg-yellow-500 mr-1"></span>
+      <span class="text-yellow-700">Learning in progress...</span>
+    </span>
+    <h1 class="text-4xl md:text-6xl font-bold">
+      Exploring
+      <br />
+      Electronics &amp; Hardware
+    </h1>
+    <p class="sr-only">
+      Hardware with Charan is a website for electronics notes, projects, videos, courses, guides, tutorials, and more.
+      Created by Charan Manikanta Nalla, and powered by devsForFun studio.
+    </p>
+    <p class="text-lg md:text-2xl font-light text-muted-foreground">
+      I&apos;m documenting my hardware journey from breadboards to PCBs and embedded systems. Expect notes, small
+      projects, and videos made while learning out loud.
+    </p>
+    <p class="text-lg md:text-xl font-light italic text-muted-foreground">- {AUTHOR.name}</p>
+    <div class="flex gap-2">
+      <a href={instagram.href} target="_blank" rel="noopener" class={button({ size: 'lg', variant: 'outline' })}>
+        <Icon name="instagram" />
+        <span class="sr-only">Instagram username:</span> hardware.charan.dev
+      </a>
+      <a href="/blog" class={button({ size: 'lg' })}>
+        Visit Blog <Icon name="arrow-right" />
+      </a>
+    </div>
+
+    <p class="inline-flex text-muted-foreground font-light items-center gap-1">
+      See what this is about <Icon name="arrow-down" class="size-5" />
+    </p>
+  </section>
+
+  <div role="none" class={separatorClass}></div>
+
+  <section class="space-y-4" aria-labelledby="intro-heading">
+    <h2 id="intro-heading" class="text-sm text-center text-muted-foreground font-medium uppercase tracking-wider">INTRO</h2>
+    <Carousel slides={carouselImages} label="Intro" />
+  </section>
+</SiteLayout>

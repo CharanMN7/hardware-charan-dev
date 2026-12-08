@@ -1,0 +1,32 @@
+---
+import type { BlogPost } from '@inkform/astro/blog';
+import { cn } from '@/lib/ui';
+
+interface Props {
+  post: BlogPost;
+  class?: string;
+  /** Load it right away: the first card above the fold. */
+  eager?: boolean;
+}
+
+const { post, class: className, eager = false } = Astro.props;
+---
+
+<div class={cn('relative overflow-hidden rounded-xl bg-muted aspect-[16/10]', className)}>
+  {
+    post.coverImage ? (
+      <img
+        src={post.coverImage}
+        alt=""
+        width="1200"
+        height="675"
+        loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={eager ? 'high' : undefined}
+        decoding="async"
+        class="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+      />
+    ) : (
+      <div class="absolute inset-0 bg-gradient-to-br from-slate-800 to-slate-950" />
+    )
+  }
+</div>

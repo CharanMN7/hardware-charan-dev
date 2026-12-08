@@ -1,0 +1,94 @@
+---
+/**
+ * The home page's photo strip: the shadcn/ui carousel markup, driven by
+ * Embla's vanilla build (the same engine embla-carousel-react wrapped)
+ * instead of React. Without JavaScript the strip still scrolls sideways.
+ */
+import Icon from '@/components/Icon.astro';
+import { button } from '@/lib/ui';
+
+interface Props {
+  slides: { id: string; src: string; alt: string }[];
+  label: string;
+}
+
+const { slides, label } = Astro.props;
+const arrowClass = 'static translate-y-0 size-8 rounded-full border-amber-500/20 hover:bg-amber-500/10 hover:border-amber-500/40';
+---
+
+<div class="relative w-full" role="region" aria-roledescription="carousel" aria-label={label} data-carousel>
+  <div class="overflow-x-auto [scrollbar-width:none] [&[data-embla-ready]]:overflow-hidden" data-carousel-viewport>
+    <div class="flex -ml-2 md:-ml-4 py-4">
+      {
+        slides.map((slide, i) => (
+          <div
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${slides.length}`}
+            class="min-w-0 shrink-0 grow-0 pl-2 md:pl-4 basis-3/4 sm:basis-1/2 md:basis-2/5 lg:basis-1/3"
+          >
+            <div class="group bg-white dark:bg-zinc-100 p-2 pb-8 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 hover:rotate-1 border border-border/20">
+              <div class="relative aspect-square overflow-hidden bg-zinc-100">
+                <img
+                  src={slide.src}
+                  alt={slide.alt}
+                  width="600"
+                  height="600"
+                  loading="lazy"
+                  decoding="async"
+                  class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              </div>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <div class="flex items-center justify-center gap-2 mt-4">
+    <button type="button" class={button({ variant: 'outline', size: 'icon' }, arrowClass)} disabled data-carousel-prev>
+      <Icon name="arrow-left" />
+      <span class="sr-only">Previous slide</span>
+    </button>
+    <button type="button" class={button({ variant: 'outline', size: 'icon' }, arrowClass)} disabled data-carousel-next>
+      <Icon name="arrow-right" />
+      <span class="sr-only">Next slide</span>
+    </button>
+  </div>
+
+  {/* Inside the root, not after it, so it never counts as a sibling in the parent's space-y flow. */}
+  <script>
+    import EmblaCarousel from 'embla-carousel';
+  
+    for (const root of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
+      const viewport = root.querySelector<HTMLElement>('[data-carousel-viewport]');
+      const prev = root.querySelector<HTMLButtonElement>('[data-carousel-prev]');
+      const next = root.querySelector<HTMLButtonElement>('[data-carousel-next]');
+      if (!viewport || !prev || !next) continue;
+  
+      viewport.dataset.emblaReady = '';
+      const embla = EmblaCarousel(viewport, { align: 'start', loop: false, dragFree: true });
+      const sync = () => {
+        prev.disabled = !embla.canScrollPrev();
+        next.disabled = !embla.canScrollNext();
+      };
+      prev.addEventListener('click', () => embla.scrollPrev());
+      next.addEventListener('click', () => embla.scrollNext());
+      root.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            embla.scrollPrev();
+          } else if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            embla.scrollNext();
+          }
+        },
+        true,
+      );
+      embla.on('init', sync).on('reInit', sync).on('select', sync);
+      sync();
+    }
+  </script>
+</div>

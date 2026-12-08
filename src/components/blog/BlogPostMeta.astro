@@ -1,0 +1,22 @@
+---
+import Icon from '@/components/Icon.astro';
+
+interface Props {
+  author: string | null;
+  readingTime: number;
+}
+
+const AUTHOR_AVATAR = 'https://placehold.co/48x48/533483/ffffff?text=CM';
+const { author, readingTime } = Astro.props;
+---
+
+<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+  <span class="relative flex size-6 shrink-0 overflow-hidden rounded-full bg-muted">
+    <img src={AUTHOR_AVATAR} alt="" width="24" height="24" loading="lazy" decoding="async" class="aspect-square size-full" />
+  </span>
+  {author ? <span class="font-medium text-foreground">{author}</span> : null}
+  <span class="flex items-center gap-1">
+    <Icon name="book-open" class="size-3.5" />
+    {readingTime} min read
+  </span>
+</div>

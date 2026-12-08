@@ -1,0 +1,15 @@
+---
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import { button } from '@/lib/ui';
+---
+
+<SiteLayout title="Page not found" description="This page could not be found." noindex>
+  <section class="space-y-4 text-muted-foreground text-lg">
+    <h1 class="text-4xl font-bold text-primary">Page not found</h1>
+    <p class="font-light">There&apos;s nothing at this address. It may have moved, or never existed.</p>
+    <div class="flex gap-2">
+      <a href="/" class={button({ variant: 'outline' })}>Home</a>
+      <a href="/blog" class={button({})}>Blog</a>
+    </div>
+  </section>
+</SiteLayout>
