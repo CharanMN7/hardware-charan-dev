@@ -1,0 +1,47 @@
+---
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import Icon from '@/components/Icon.astro';
+import { resources } from '@/data/resources';
+import { separatorClass } from '@/lib/ui';
+
+const linkClass = 'underline hover:text-blue-500 underline-offset-5';
+---
+
+<SiteLayout title="Resources" description="Useful resources for learning electronics and hardware: fundamentals, circuit design, PCB design, microcontrollers, firmware and communities.">
+  <div class="font-light text-muted-foreground text-lg">
+    <h1 class="text-4xl font-bold text-primary">Resources</h1>
+    <p>Here are some useful resources I&apos;ve found while learning electronics and hardware.</p>
+    <p>I&apos;ll keep updating these as I discover more.</p>
+  </div>
+
+  {
+    resources.map((resource) => (
+      <section class="font-light space-y-4 text-lg">
+        <h2 class="text-2xl font-bold">{resource.sectionTitle}</h2>
+
+        <div role="none" class={`${separatorClass} -mt-2`} />
+
+        {resource.sectionContent.map((section) => {
+          const List = section.listType;
+          return (
+            <section class="font-light space-y-2">
+              <h3 class="text-xl font-bold">{section.title}</h3>
+              <List class={`${section.listType === 'ol' ? 'list-decimal' : 'list-disc'} list-outside pl-6 space-y-2 my-1`}>
+                {section.listItems.map((item) => (
+                  <li>
+                    <a href={item.href} target="_blank" rel="noopener noreferrer" class={linkClass}>
+                      {item.title}{' '}
+                      <sup>
+                        <Icon name="external-link" class="size-3 inline" />
+                      </sup>
+                    </a>
+                  </li>
+                ))}
+              </List>
+            </section>
+          );
+        })}
+      </section>
+    ))
+  }
+</SiteLayout>

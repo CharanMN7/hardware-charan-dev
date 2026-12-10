@@ -1,0 +1,19 @@
+---
+/** One icon from ../lib/icons.ts, inline. Decorative: pair it with visible or sr-only text. */
+import { icons, type IconName } from '@/lib/icons';
+import { cn } from '@/lib/ui';
+
+interface Props {
+  name: IconName;
+  class?: string;
+}
+
+const { name, class: className } = Astro.props;
+let svg: string = icons[name];
+const existing = svg.match(/^<svg[^>]*?\sclass="([^"]*)"/)?.[1];
+const classes = cn(existing, className);
+svg = existing !== undefined ? svg.replace(`class="${existing}"`, `class="${classes}"`) : classes ? svg.replace('<svg ', `<svg class="${classes}" `) : svg;
+if (!/^<svg[^>]*aria-hidden/.test(svg)) svg = svg.replace('<svg ', '<svg aria-hidden="true" ');
+---
+
+<Fragment set:html={svg} />

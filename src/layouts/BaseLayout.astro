@@ -1,0 +1,42 @@
+---
+/**
+ * The document: head tags, the Inter font, global styles. No client
+ * framework; pages add a script only where they need one.
+ */
+import '@/styles/global.css';
+import { Font } from 'astro:assets';
+import Seo, { type Props as SeoProps } from '@/components/Seo.astro';
+import { SITE } from '@/lib/site';
+
+export type Props = SeoProps;
+
+const seo = Astro.props;
+// Prefetch same-site pages on hover or touch, as next/link did, through the
+// browser's Speculation Rules API: no script to download, ignored where
+// unsupported.
+const speculationRules = JSON.stringify({
+  prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/*.xml' } }] }, eagerness: 'moderate' }],
+});
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Seo {...seo} />
+    <Font cssVariable="--font-inter" preload />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} — Blog`} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <script type="speculationrules" is:inline set:html={speculationRules} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
