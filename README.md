@@ -97,9 +97,9 @@ Node comes from `.nvmrc` (Workers Builds would otherwise use Node 24). Every pus
 ### How URLs are served
 
 - `build.format: 'file'` writes `blog.html`; `html_handling: "drop-trailing-slash"` serves it at `/blog`, the URL shape the Next.js site had.
-- Trailing-slash URLs (`/blog/`, `/resources/`, `/projects/`, `/blog/<slug>/`) 308 to the clean URL through `public/_redirects`, as Next did. `.html` URLs redirect to the clean URL (Next answered 404).
+- Any URL ending in a slash, unknown ones included, 308s to the clean URL with its query kept, through two generic rules in `public/_redirects` (`/:a/` and `/:a/:b/`; no URL is deeper than `/blog/<slug>`), as Next did. `.html` URLs redirect to the clean URL (Next answered 404).
 - Unknown paths get `404.html` with a 404 status (`not_found_handling: "404-page"`).
-- `public/_headers` caches `/_astro/*` for a year (immutable) and adds basic security headers.
+- `public/_headers` caches `/_astro/*` for a year (immutable), adds basic security headers, and sends `X-Robots-Tag: noindex` on the `*.workers.dev` address and preview URLs so only `hardware.charan.dev` gets indexed.
 
 ## License
 

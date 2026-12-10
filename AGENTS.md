@@ -11,7 +11,7 @@
 
 - **Blog**: `content/blog/*.mdx`, loaded and rendered by `@inkform/astro` with `docs: false` (`getBlogPosts()`, `<Content>`). React runs at build time only, for Inkform's MDX components. Changes Inkform needs go to `inkform-dev/framework` as PRs.
 - **No JavaScript by default.** Only the home carousel ships a script (vanilla Embla). Add client code only where a page needs it, and prefer an Astro `<script>` over a React island.
-- **URLs**: `trailingSlash: 'never'` + `build.format: 'file'`, served with `html_handling: "drop-trailing-slash"`. Canonicals, the sitemap and RSS links have no trailing slash. Trailing-slash forms 308 via `public/_redirects`: add a rule there for any new top-level page.
+- **URLs**: `trailingSlash: 'never'` + `build.format: 'file'`, served with `html_handling: "drop-trailing-slash"`. Canonicals, the sitemap and RSS links have no trailing slash. Trailing-slash forms of any path 308 via the generic rules in `public/_redirects`; add a `/:a/:b/:c/` rule if a URL ever goes deeper than two segments.
 - **Check against Cloudflare locally** with `npm run cf:preview` (wrangler dev), not only `astro preview`: redirects, headers and the 404 page come from the asset router.
 - **No server code.** If some ever becomes necessary, add a Worker entry (`main`, `assets.binding: "ASSETS"`, `assets.run_worker_first` for its paths) rather than a Pages Function. Runtime secrets are Worker secrets, not build variables.
 - **SEO**: every page goes through `SiteLayout` → `BaseLayout` → `Seo.astro`. Pass `title`, `description` and JSON-LD per page.

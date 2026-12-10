@@ -213,9 +213,13 @@ site (reference: CharanMN7/charan-final-boss#7):
   instead of 404ing.
 - No scheduled rebuild: posts are MDX in this repo, so a new post is a
   commit and deploys on push.
+- Trailing slashes: two generic rules (`/:a/`, `/:a/:b/`) 308 any path,
+  unknown ones included, with the query kept, as Next did (aligned with
+  business.charan.dev and charan.dev on 10 Dec). `public/_headers` also sends
+  `X-Robots-Tag: noindex` on `https://:version.:subdomain.workers.dev/*`.
 - Verified 10 Dec with `npm run cf:preview` (wrangler dev): every page 200;
-  `/blog/`, `/resources/`, `/projects/` and `/blog/<slug>/` 308 to the
-  clean URL; `.html` and `/index` 307 to the clean URL; `/nope`, `/nope/`,
+  known and unknown trailing-slash URLs (`/blog/?utm_source=x`, `/nope/?ref=abc`,
+  `/blog/nope/`) 308 to the clean URL with the query kept; `.html` and `/index` 307 to the clean URL; `/nope`, `/nope/`,
   `/blog/nope` 404 with the 404 page (noindex); `/_astro/*` CSS, JS and font
   `public, max-age=31536000, immutable`; security headers on every response;
   `_headers`/`_redirects` not served. `npx wrangler deploy --dry-run` passes

@@ -13,10 +13,10 @@
   "compatibility_date": "2026-12-10",
   "assets": {
     "directory": "./dist",
-    // Same URL shape as the Next.js site: /blog serves blog.html. The
-    // trailing-slash forms (/blog/, /resources/, /blog/<slug>/) 308 to the
-    // clean URL through public/_redirects, as Next did; .html forms redirect
-    // to the clean URL too (Next answered 404 for them).
+    // Same URL shape as the Next.js site: /blog serves blog.html. Any path
+    // ending in a slash 308s to the clean URL through public/_redirects, as
+    // Next did; .html forms redirect to the clean URL too (Next answered 404
+    // for them).
     "html_handling": "drop-trailing-slash",
     // Unknown paths get dist/404.html with a 404 status.
     "not_found_handling": "404-page"
