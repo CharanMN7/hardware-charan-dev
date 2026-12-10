@@ -7,13 +7,16 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.23.4"
+    "node": ">=22.23.4",
+    "npm": ">=10"
   },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "cf:preview": "astro build && wrangler dev",
+    "cf:deploy": "astro build && wrangler deploy",
     "format": "prettier --write \"**/*.{js,ts,json,md}\"",
     "clean:dotfiles": "find . -type f -name '._*' -exec rm -f {} +"
   },
@@ -36,6 +39,7 @@
     "@astrojs/check": "^0.9.12",
     "@types/react": "^19",
     "prettier": "^3.5.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.173.0"
   }
 }

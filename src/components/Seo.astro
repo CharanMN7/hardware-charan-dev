@@ -2,7 +2,7 @@
 /**
  * Every page's search and social tags: title, description, canonical URL,
  * Open Graph, Twitter card and JSON-LD. Canonicals are absolute, without a
- * trailing slash, matching how Cloudflare Pages serves the build.
+ * trailing slash, matching how the Cloudflare Worker serves the build.
  */
 import { SITE } from '@/lib/site';
 
@@ -26,7 +26,7 @@ const { title, description, type = 'website', image, imageAlt, publishedTime, ta
 
 const fullTitle = title ? `${title} | ${SITE.name}` : SITE.name;
 const desc = description ?? SITE.description;
-// With build.format 'file' the pathname can be `/index` or end in `.html`; Pages serves both at the bare path.
+// With build.format 'file' the pathname can be `/index` or end in `.html`; the Worker serves both at the bare path.
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/(^|\/)index$/, '').replace(/\/$/, '') || '/';
 const canonical = new URL(path, SITE.url).toString();
 const imageUrl = image ? new URL(image, SITE.url).toString() : null;

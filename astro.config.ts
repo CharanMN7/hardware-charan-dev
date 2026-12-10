@@ -3,10 +3,11 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, fontProviders } from 'astro/config';
 
-// A fully static site for Cloudflare Pages: no adapter, no server code.
-// `build.format: 'file'` writes /blog.html and /blog/<slug>.html, which Pages
-// serves at /blog and /blog/<slug>: the same URLs, without trailing slashes,
-// that the Next.js site used.
+// A fully static site, deployed as an assets-only Cloudflare Worker
+// (wrangler.jsonc): no adapter, no server code. `build.format: 'file'` writes
+// /blog.html and /blog/<slug>.html, which the Worker serves at /blog and
+// /blog/<slug> (html_handling: drop-trailing-slash): the same URLs, without
+// trailing slashes, that the Next.js site used.
 export default defineConfig({
   site: 'https://hardware.charan.dev',
   output: 'static',

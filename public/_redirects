@@ -1,0 +1,6 @@
+# Trailing-slash URLs redirect permanently (308) to the clean URL, as the
+# Next.js site did. Workers' own trailing-slash handling would answer 307.
+/blog/ /blog 308
+/resources/ /resources 308
+/projects/ /projects 308
+/blog/:slug/ /blog/:slug 308

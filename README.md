@@ -1,6 +1,6 @@
 # Hardware with Charan
 
-A public learning journal for exploring electronics and hardware — blog posts, curated resources, and small projects. A static [Astro](https://astro.build) site, deployed on Cloudflare Pages. The blog is [Inkform](https://github.com/inkform-dev/framework)'s, through `@inkform/astro`.
+A public learning journal for exploring electronics and hardware — blog posts, curated resources, and small projects. A static [Astro](https://astro.build) site, deployed as an assets-only Cloudflare Worker. The blog is [Inkform](https://github.com/inkform-dev/framework)'s, through `@inkform/astro`.
 
 ## Quick start
 
@@ -21,12 +21,14 @@ Open [http://localhost:4321](http://localhost:4321).
 | `npm run build` | Build the static site into `dist/` |
 | `npm run preview` | Serve `dist/` locally |
 | `npm run check` | Type-check `.astro` and `.ts` files |
+| `npm run cf:preview` | Build, then serve `dist/` through Cloudflare's asset router (`wrangler dev`) |
+| `npm run cf:deploy` | Build and deploy by hand (`wrangler deploy`) |
 
 ## Project structure
 
 ```
 content/blog/        # MDX blog posts (Inkform format)
-public/              # Icons, manifest, Cloudflare Pages _headers
+public/              # Icons, manifest, Cloudflare _headers and _redirects
 src/
   pages/             # /, /blog, /blog/<slug>, /resources, /projects, 404, rss.xml, robots.txt
   layouts/           # BaseLayout (head, SEO, font), SiteLayout (header, footer)
@@ -36,7 +38,7 @@ src/
   styles/global.css  # Tailwind v4 and the color tokens
 ```
 
-Pages ship no JavaScript, except the home page's carousel (Embla, about 7 KB gzipped). Blog posts render at build time.
+Every page ships no JavaScript except the home page, for its carousel (Embla, about 7 KB gzipped). Blog posts render at build time.
 
 ## Blog
 
@@ -61,13 +63,43 @@ status: published
 
 Each page has a canonical URL, Open Graph and Twitter tags, and JSON-LD (`WebSite` and `Person` on the home page, `Blog` on `/blog`, `BlogPosting` and `BreadcrumbList` on posts). `/sitemap-index.xml` and `/robots.txt` are generated at build.
 
-## Deploy (Cloudflare Pages)
+## Deploy (Cloudflare Workers)
 
-- Build command `npm run build`, output directory `dist`, environment variable `NODE_VERSION=22.23.4`.
-- No adapter and no Functions: every route is a static file. With `build.format: 'file'`, `/blog` is `blog.html` and Pages serves it without a trailing slash, as the old site did.
-- `public/_headers` sets long-lived caching for `/_astro/*` and basic security headers.
-- Analytics: turn on Cloudflare Web Analytics for the Pages project; it injects its own beacon.
-- Custom domain: add `hardware.charan.dev` in the Pages project first, then a `CNAME hardware → <project>.pages.dev` at the DNS provider.
+The site is an assets-only Worker (`wrangler.jsonc`): no code runs, and every request is a free static request. This is Cloudflare's current recommendation for new sites, in place of Pages. Workers Builds builds and deploys it from Git.
+
+### 1. Connect the repository
+
+Cloudflare dashboard → **Workers & Pages** → **Create** → **Import a repository** → `CharanMN7/hardware-charan-dev`.
+
+| Setting | Value |
+| --- | --- |
+| Project name | `hardware-charan-dev` (must match `name` in `wrangler.jsonc`) |
+| Production branch | `main` |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Build variables | None. The posts are MDX files in this repo, so nothing is fetched at build time. |
+| Runtime secrets | None. There's no server code. |
+
+Node comes from `.nvmrc` (Workers Builds would otherwise use Node 24). Every push to `main` deploys; other branches get preview URLs. A new post is a commit, so it deploys like any other change, and no scheduled rebuild is needed.
+
+### 2. Go live, in this order
+
+1. **charan.dev's zone is active on Cloudflare.** The zone moves once, during the charan.dev go-live; this site needs no Namecheap change of its own.
+2. **Delete the old `hardware` CNAME** (the one pointing at Vercel) in the Cloudflare DNS for charan.dev, if the import brought it across. The next step fails while a CNAME for the hostname exists.
+3. **Connect the repo in Workers Builds** (step 1 above), or redeploy if it's already connected. `routes` in `wrangler.jsonc` attaches `hardware.charan.dev` as a custom domain: Cloudflare creates the DNS record and the certificate on deploy.
+
+### 3. After it's live
+
+- **Analytics:** **Web Analytics** → **Add a site** → `hardware.charan.dev` → automatic setup. Cloudflare injects the beacon at its edge; there's no code to add.
+- **Search Console:** add `hardware.charan.dev` and submit `https://hardware.charan.dev/sitemap-index.xml`.
+- **Vercel:** disconnect this repo from the old Vercel project, so pull requests stop getting a Vercel check.
+
+### How URLs are served
+
+- `build.format: 'file'` writes `blog.html`; `html_handling: "drop-trailing-slash"` serves it at `/blog`, the URL shape the Next.js site had.
+- Trailing-slash URLs (`/blog/`, `/resources/`, `/projects/`, `/blog/<slug>/`) 308 to the clean URL through `public/_redirects`, as Next did. `.html` URLs redirect to the clean URL (Next answered 404).
+- Unknown paths get `404.html` with a 404 status (`not_found_handling: "404-page"`).
+- `public/_headers` caches `/_astro/*` for a year (immutable) and adds basic security headers.
 
 ## License
 

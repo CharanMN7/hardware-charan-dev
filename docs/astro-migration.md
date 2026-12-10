@@ -99,8 +99,12 @@ island.
    `/dashboard`, `/api/callback`, `middleware.ts`, `utils/supabase`,
    `supabase/`, the Upstash rate limiter and their env vars. If the site ever
    needs a database, use Neon.
-2. **Hosting: Cloudflare Pages**, with a CNAME for `hardware.charan.dev` at
-   Namecheap. charan.dev's DNS stays where it is.
+2. ~~**Hosting: Cloudflare Pages**, with a CNAME for `hardware.charan.dev` at
+   Namecheap. charan.dev's DNS stays where it is.~~ **Superseded 10 Dec
+   2026:** an assets-only Cloudflare Worker built by Workers Builds, with
+   `hardware.charan.dev` as a custom domain in `wrangler.jsonc`.
+   charan.dev's DNS moves to Cloudflare once, during the charan.dev
+   go-live. See "Hosting (10 Dec)" below.
 3. **Port first, redesign after.** PR 1 is a faithful Astro port of today's
    look, so SEO and speed can be compared one for one. Charan has the redesign
    idea and will brief it once the port is merged. That is a separate PR to
@@ -189,7 +193,35 @@ Proposed Inkform PR (shape to settle while building it):
   opt-in there.
 - Tests in `packages/astro`, a CHANGELOG entry, a minor release (0.3.0).
 
-## Hosting: Cloudflare Pages vs Workers
+## Hosting (10 Dec): Cloudflare Workers with static assets
+
+Charan's 10 Dec plan, shared across charan.dev, business.charan.dev and this
+site (reference: CharanMN7/charan-final-boss#7):
+
+- An assets-only Worker (`wrangler.jsonc`, no `main`): every request is a
+  free static request. Workers Builds runs `npm run build` and
+  `npx wrangler deploy`; Node comes from `.nvmrc`.
+- `routes: [{ pattern: "hardware.charan.dev", custom_domain: true }]`.
+  Go-live order: charan.dev zone active on Cloudflare → delete the old
+  `hardware` CNAME → connect the repo in Workers Builds.
+- The old Next build, tested 10 Dec with `next start`: trailing-slash URLs
+  308 to the clean URL, `.html` and `/index` paths 404, unknown paths 404,
+  `/_next/static/*` cached immutable. The Worker matches that with
+  `html_handling: "drop-trailing-slash"`, 308 rules in `public/_redirects`,
+  `not_found_handling: "404-page"` and `/_astro/*` immutable in
+  `public/_headers`. One difference: `.html` URLs redirect to the clean URL
+  instead of 404ing.
+- No scheduled rebuild: posts are MDX in this repo, so a new post is a
+  commit and deploys on push.
+- Verified 10 Dec with `npm run cf:preview` (wrangler dev): every page 200;
+  `/blog/`, `/resources/`, `/projects/` and `/blog/<slug>/` 308 to the
+  clean URL; `.html` and `/index` 307 to the clean URL; `/nope`, `/nope/`,
+  `/blog/nope` 404 with the 404 page (noindex); `/_astro/*` CSS, JS and font
+  `public, max-age=31536000, immutable`; security headers on every response;
+  `_headers`/`_redirects` not served. `npx wrangler deploy --dry-run` passes
+  (28 files, no bindings). Page HTML unchanged (same asset hashes).
+
+## Hosting: Cloudflare Pages vs Workers (8 Dec, superseded)
 
 - Cloudflare now recommends Workers static assets for new projects and keeps
   Pages in maintenance. The Astro Cloudflare adapter deploys to Workers only.
@@ -210,10 +242,10 @@ Proposed Inkform PR (shape to settle while building it):
    auth removed, SEO gaps above fixed, `_headers`, `.nvmrc`, README and
    AGENTS.md updated. Verified against the baseline from `astro build`
    output and `astro preview`.
-3. Charan: create the Pages project (Git-connected to the repo, build
-   `npm run build`, output `dist`, `NODE_VERSION=22.23.4`), add
-   `hardware.charan.dev` as a custom domain in Pages, then the CNAME at
-   Namecheap. Turn on Web Analytics for the project.
+3. Charan (10 Dec plan): with charan.dev's zone active on Cloudflare,
+   delete the old `hardware` CNAME, then import the repo in Workers Builds
+   (build `npm run build`, deploy `npx wrangler deploy`). The custom domain
+   comes from `wrangler.jsonc`. Turn on Web Analytics.
 4. Lighthouse on the live URL against the baseline; submit the sitemap in
    Search Console.
 5. Redesign PR from Charan's brief.
