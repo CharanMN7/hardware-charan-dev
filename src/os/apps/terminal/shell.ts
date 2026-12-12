@@ -20,16 +20,27 @@ import { settings, updateSettings, type PerfSetting } from '@os/core/settings'
 import { themeManifests } from '@os/core/themes'
 import type { AppManifest } from '@os/core/types'
 import { openApp, wm } from '@os/core/wm'
+import { led, ohm, resistor } from './hardware'
+
+/** The blog's index (a static JSON file written at build time). */
+async function fetchPosts(): Promise<{ slug: string; title: string; date: string }[]> {
+  try {
+    const r = await fetch('/data/posts.json')
+    return r.ok ? ((await r.json()) as { slug: string; title: string; date: string }[]) : []
+  } catch {
+    return []
+  }
+}
 
 export const USER = 'guest'
-export const HOST = 'os'
+export const HOST = 'hardware'
 /** Most lines the terminal keeps; older ones are dropped (bounded memory). */
 export const CAP = 500
 /** `cat` refuses files bigger than this: open them in Notes instead. */
 const CAT_MAX = 1024 * 1024
 const WIN_HOME = 'C:\\Users\\guest'
 const SYSTEM = new Set([ROOT, DOCS, PICS, DESKTOP])
-const KNOWN_THEMES = ['retro', 'exp', 'os7', 'newos']
+const KNOWN_THEMES = ['glass', 'newos']
 
 export type Style = 'unix' | 'win'
 export type Tone = 'err' | 'dim' | 'ok'
@@ -409,13 +420,19 @@ const HELP: [string, string][] = [
   ['theme [name]', 'show or switch the theme'],
   ['perf [auto|full|lite]', 'show or set the performance mode'],
   ['about', 'a summary of this system'],
+  ['blog [search]', 'open the blog, or a post whose title matches'],
+  ['posts', 'list the blog posts'],
+  ['resources', 'open the resources'],
+  ['ohm V=5 R=220', "Ohm's law: give two of V, I, R"],
+  ['resistor <bands…>', 'read a resistor colour code (brown black red gold)'],
+  ['led <V> <Vf> <I>', 'series resistor for an LED (led 5 2 20m)'],
   ['exit', 'close this window'],
 ]
 
-const LOGO = String.raw`  ___  ___
- / _ \/ __|
-| (_) \__ \
- \___/|___/`
+const LOGO = String.raw`  ┌┬┬┬┬┐
+ ─┤ hw ├─
+ ─┤    ├─
+  └┴┴┴┴┘`
 
 function findApp(q: string): AppManifest | undefined {
   const k = q.trim().toLowerCase()
@@ -921,8 +938,9 @@ const about: Cmd = async (_args, c) => {
   const rows: [string, string][] = [
     ['', `${USER}@${HOST}`],
     ['', '-'.repeat(USER.length + HOST.length + 1)],
-    ['OS', 'os, a desktop in your browser'],
-    ['Shell', 'osh'],
+    ['OS', 'Hardware with Charan, a learning journal'],
+    ['Author', 'Charan Manikanta Nalla'],
+    ['Shell', 'hwsh'],
     ['Theme', t?.name ?? c.s.themeName],
     ['Layout', `${e.form}, ${e.input} input, ${e.scheme}`],
     ['Performance', `${set}${set === 'auto' ? ` (now ${e.perf}${e.perfReason ? `: ${e.perfReason}` : ''})` : ''}`],
@@ -954,6 +972,25 @@ const COMMANDS: Record<string, Cmd> = {
   clear: (_a, c) => ((c.out.lines = []), (c.out.cleared = true), 0),
   history: historyCmd, date, whoami: (_a, c) => (c.out.print(c.s.style === 'win' ? `${HOST}\\${USER}` : USER), 0),
   theme, perf, about,
+  blog: async (args, c) => {
+    const q = args.join(' ').trim().toLowerCase()
+    if (!q) return (openApp('blog'), 0)
+    const posts = await fetchPosts()
+    const hit = posts.find(p => p.slug === q || p.title.toLowerCase().includes(q))
+    if (!hit) return (c.out.err(`no post matches “${q}”; try posts`), 1)
+    openApp('blog', { slug: hit.slug })
+    return 0
+  },
+  posts: async (_a, c) => {
+    const posts = await fetchPosts()
+    for (const p of posts) c.out.print(`${p.date}  ${p.title}`)
+    c.out.note('blog <words> opens one')
+    return 0
+  },
+  resources: () => (openApp('resources'), 0),
+  ohm: (args, c) => (ohm(args).forEach(l => c.out.print(l)), 0),
+  resistor: (args, c) => (resistor(args).forEach(l => c.out.print(l)), 0),
+  led: (args, c) => (led(args).forEach(l => c.out.print(l)), 0),
   exit: (_a, c) => ((c.out.exit = true), 0),
 }
 
@@ -1154,7 +1191,7 @@ export function banner(style: Style, themeId: string, themeName: string): LineDa
     const ver = themeId === 'exp' ? '1.0' : themeId === 'os7' ? '7.0' : '1.0' // our own versions, not the originals' build numbers
     return [
       { kind: 'text', text: `${themeName} [Version ${ver}]` },
-      { kind: 'text', text: '(C) os. All rights reserved.' },
+      { kind: 'text', text: '(C) Hardware with Charan.' },
       { kind: 'text', text: '' },
       { kind: 'text', text: 'Type help for a list of commands.', tone: 'dim' },
       { kind: 'text', text: '' },

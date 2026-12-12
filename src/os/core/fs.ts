@@ -38,16 +38,15 @@ export const byKindName = (a: FsNode, b: FsNode) => (a.kind === b.kind ? collato
 const now = () => Date.now()
 const uid = () => (crypto.randomUUID?.() ?? `${now().toString(36)}${Math.random().toString(36).slice(2)}`)
 
-const WELCOME = `Welcome to os.
+const WELCOME = `Welcome to Hardware with Charan.
 
-This is a real file, saved on this device (in your browser's storage).
-- Files lives in the dock, taskbar or home screen.
-- Notes edits text files like this one.
-- Paint saves pictures to Pictures.
-- Switch the whole look in Settings › Appearance.
-- Slow machine? Settings › Performance › Lite.
+This desktop is a learning journal about electronics and hardware.
+- Blog has the posts: notes from learning circuits, PCBs and firmware.
+- Resources has the links I learn from.
+- Terminal knows a few tricks: try ohm, resistor and led.
+- Make it yours in Settings: light or dark, accent colour, glass, wallpaper.
 
-Nothing here is uploaded anywhere.`
+This is a real file, saved in your browser on this device. Nothing here is uploaded anywhere.`
 
 export function ensureFs(): Promise<void> {
   if (fsStore.get().ready) return Promise.resolve()
