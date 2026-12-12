@@ -1,0 +1,100 @@
+---
+/**
+ * Every page is the desktop. The route decides which app opens first
+ * (`open` + `args` on #root, read by src/os/core/launch.ts) and passes its own
+ * SEO tags. `<slot />` is the page's static content: it sits under the
+ * desktop for search engines and is the whole page without JavaScript.
+ */
+import Seo, { type Props as SeoProps } from '@/components/Seo.astro';
+import { SITE } from '@/lib/site';
+
+export type Props = SeoProps & {
+  /** App id to open on load, e.g. "blog". */
+  open?: string;
+  /** Arguments for that app, e.g. { slug }. */
+  args?: Record<string, unknown>;
+};
+
+const { open, args, ...seo } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-theme="newos" data-form="desktop" data-input="mouse" data-perf="full" data-scheme="light" data-motion="full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f4f5" />
+    <Seo {...seo} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} — Blog`} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <script is:inline>
+      // Runs before first paint: apply saved theme + device attributes so the
+      // boot screen and first frame already match (from os's index.html).
+      (function () {
+        var d = document.documentElement, s = {};
+        try { s = JSON.parse(localStorage.getItem('os.settings') || '{}') || {}; } catch (e) {}
+        var q = new URLSearchParams(location.search);
+        ['theme', 'form', 'input', 'perf', 'scheme'].forEach(function (k) { if (q.get(k)) s[k] = q.get(k); });
+        if (s.theme) d.dataset.theme = s.theme;
+        if (s.accent) d.dataset.accent = s.accent;
+        var mm = function (q) { return window.matchMedia(q).matches; };
+        var touch = mm('(pointer: coarse)') || (navigator.maxTouchPoints > 1 && !mm('(pointer: fine)'));
+        var form = s.form && s.form !== 'auto' ? s.form : (window.innerWidth < 640 ? 'phone' : touch ? 'tablet' : 'desktop');
+        d.dataset.form = form;
+        d.dataset.input = s.input && s.input !== 'auto' ? s.input : (touch ? 'touch' : 'mouse');
+        var dark = s.scheme === 'dark' || (s.scheme !== 'light' && mm('(prefers-color-scheme: dark)'));
+        d.dataset.scheme = dark ? 'dark' : 'light';
+        d.dataset.motion = mm('(prefers-reduced-motion: reduce)') ? 'reduced' : 'full';
+        d.dataset.transparency = mm('(prefers-reduced-transparency: reduce)') ? 'reduced' : 'full';
+        var tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.content = dark ? '#09090b' : '#f4f4f5';
+        if (s.perf === 'lite') d.dataset.perf = 'lite';
+        else if (s.perf !== 'full') {
+          var n = navigator, mem = n.deviceMemory, tier = n.cpuPerformance, cores = n.hardwareConcurrency, c = n.connection, pr = null;
+          try { pr = JSON.parse(localStorage.getItem('os.perfProbe') || 'null'); } catch (e) {}
+          var lite = (c && c.saveData) || (mem && mem <= (/Android/i.test(n.userAgent) ? 2 : 4)) || tier === 1 ||
+            (tier === 2 && mem && mem <= 4) || (!tier && mem !== undefined && cores && cores <= 2) ||
+            (pr && pr.slow && pr.ua === n.userAgent && Date.now() - pr.at < 6048e5);
+          if (lite) d.dataset.perf = 'lite';
+        }
+      })();
+    </script>
+    <style is:inline>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #f4f4f5; }
+      html[data-scheme="dark"] body { background: #09090b; }
+      #root { position: fixed; inset: 0; z-index: 1; }
+      #boot { position: fixed; inset: 0; display: grid; place-items: center; background: inherit; }
+      #boot i { width: 120px; height: 3px; border-radius: 3px; background: rgba(127,127,127,.25); overflow: hidden; position: relative; }
+      #boot i::after { content: ""; position: absolute; inset: 0; width: 40%; background: rgba(127,127,127,.7); animation: boot 1s ease-in-out infinite; }
+      @keyframes boot { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      @media (prefers-reduced-motion: reduce) { #boot i::after { animation: none; } }
+      .static-page { max-width: 42rem; margin: 0 auto; padding: 2rem 1rem; font: 16px/1.6 system-ui, sans-serif; color: #18181b; }
+      html[data-booted] .static-page { display: none; }
+    </style>
+    <noscript><style>#root { display: none; } html, body { overflow: auto; height: auto; }</style></noscript>
+    {
+      // Dev only: the React Fast Refresh preamble. Astro injects it for
+      // islands; the desktop boots from a plain module script instead.
+      import.meta.env.DEV && (
+        <script is:inline type="module" set:html={`import RefreshRuntime from '/@react-refresh'; RefreshRuntime.injectIntoGlobalHook(window); window.$RefreshReg$ = () => {}; window.$RefreshSig$ = () => (type) => type; window.__vite_plugin_react_preamble_installed__ = true;`} />
+      )
+    }
+  </head>
+  <body>
+    <main class="static-page">
+      <slot />
+    </main>
+    <div id="root" data-open={open} data-args={args ? JSON.stringify(args) : undefined}>
+      <div id="boot" aria-label="Starting"><i></i></div>
+    </div>
+    <script>
+      import '@os/main';
+    </script>
+  </body>
+</html>

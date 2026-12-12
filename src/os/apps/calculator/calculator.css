@@ -1,0 +1,49 @@
+/* Calculator: layout only. Colours come from theme tokens and the .os-btn skin. */
+.calc-root {
+  container-type: size;
+  display: flex; flex-direction: column; gap: 6px;
+  height: 100%; min-height: 0; padding: 8px; outline: none;
+  font-variant-numeric: tabular-nums;
+}
+.calc-display {
+  flex: none; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px;
+  min-height: 64px; padding: 6px 10px;
+  background: var(--os-field-bg); color: var(--os-fg);
+  border: 1px solid var(--os-border); border-radius: var(--os-radius);
+  overflow: hidden;
+}
+.calc-meta { display: flex; align-items: baseline; gap: 8px; min-height: 1.3em; font-size: 12px; color: var(--os-fg-muted); }
+.calc-mem { flex: none; font-weight: 700; }
+.calc-expr { flex: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calc-value {
+  display: block; text-align: right; white-space: nowrap; overflow: hidden;
+  font-size: calc(30px * var(--calc-k, 1)); line-height: 1.15; font-weight: 400;
+  user-select: text; -webkit-user-select: text;
+}
+.calc-value[data-error] { font-size: 18px; }
+
+.calc-keys {
+  flex: 1; min-height: 0;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 4px;
+}
+/* Beat the theme's fixed control height so keys fill their grid cells. */
+.calc-root .calc-keys > .os-btn.calc-key { height: auto; min-height: 0; min-width: 0; width: auto; padding: 0; margin: 0; font-size: 15px; }
+.calc-root .calc-keys > .os-btn.calc-key[data-kind="digit"] { font-size: 17px; }
+.calc-root .calc-keys > .os-btn.calc-key[data-k^="m"] { font-size: 12px; }
+.calc-key[data-k="="] { grid-row: span 2; }
+.calc-key[data-k="0"] { grid-column: span 2; }
+.calc-key[data-flash] { transform: scale(0.94); }
+
+/* Phone: big display on top, near-square keys pinned to the bottom (thumb reach). */
+.calc-root[data-form="phone"] { padding: 12px 14px; gap: 12px; }
+.calc-root[data-form="phone"] .calc-display { flex: 1 1 auto; min-height: 96px; border: 0; background: none; padding: 4px 6px; }
+.calc-root[data-form="phone"] .calc-meta { font-size: 16px; }
+.calc-root[data-form="phone"] .calc-value { font-size: calc(min(64px, 15cqw) * var(--calc-k, 1)); font-weight: 300; }
+.calc-root[data-form="phone"] .calc-value[data-error] { font-size: 28px; }
+.calc-root[data-form="phone"] .calc-keys { flex: none; height: min(72cqh, 112cqw); gap: 10px; }
+.calc-root[data-form="phone"] .calc-keys > .os-btn.calc-key { font-size: 22px; }
+.calc-root[data-form="phone"] .calc-keys > .os-btn.calc-key[data-kind="digit"] { font-size: 26px; }
+.calc-root[data-form="phone"] .calc-keys > .os-btn.calc-key[data-k^="m"] { font-size: 16px; }
+
+/* Tablet / touch windows: a little more air between keys. */
+[data-input="touch"] .calc-root:not([data-form="phone"]) .calc-keys { gap: 6px; }

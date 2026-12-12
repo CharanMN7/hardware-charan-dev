@@ -1,0 +1,8 @@
+.about-root { height: 100%; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 20px 16px; text-align: center; }
+.about-name { margin: 6px 0 0; font-size: 1.55em; font-weight: 700; letter-spacing: -.01em; }
+.about-sub { margin: 0 0 6px; color: var(--os-fg-muted); }
+.about-specs { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 4px 0 10px; text-align: left; font-size: .92em; }
+.about-specs dt { text-align: right; font-weight: 600; }
+.about-specs dd { margin: 0; color: var(--os-fg-muted); }
+.about-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin: 6px 0 0; font-size: .9em; }
+.about-legal { margin: auto 0 0; padding-top: 8px; font-size: .78em; color: var(--os-fg-muted); }

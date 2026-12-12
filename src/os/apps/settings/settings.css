@@ -1,0 +1,27 @@
+/* Layout only: every colour/border comes from theme tokens or primitives. */
+.set-root { display: grid; grid-template-columns: 200px 1fr; height: 100%; min-height: 0; background: var(--os-bg); }
+.set-root[data-form="phone"] { grid-template-columns: 1fr; }
+.set-root > .os-sidebar { min-height: 0; overflow: auto; }
+.set-pane { min-height: 0; overflow: auto; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+.set-section { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.set-h { margin: 0; font-size: 1.08em; font-weight: 700; }
+.set-section > .os-hint { margin: 0; max-width: 60ch; }
+.set-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; width: 100%; }
+.set-theme { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; text-align: center; }
+.set-theme-preview { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; outline: 1px solid var(--os-border); }
+.set-theme[aria-checked="true"] .set-theme-preview { outline: 3px solid var(--os-accent); outline-offset: 1px; }
+.set-theme-win { position: absolute; left: 22%; top: 22%; width: 56%; height: 52%; border-radius: 3px; border: 2px solid; }
+.set-theme-name { font-weight: 600; }
+.set-walls { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; width: 100%; }
+.set-wall { position: relative; aspect-ratio: 16 / 10; border-radius: 6px; border: 0; padding: 0; outline: 1px solid var(--os-border); display: flex; align-items: flex-end; overflow: hidden; background-size: cover; }
+.set-wall[aria-pressed="true"] { outline: 3px solid var(--os-accent); outline-offset: 1px; }
+.set-wall > span { width: 100%; padding: 2px 6px; font-size: 11px; background: var(--os-bg); color: var(--os-fg); opacity: .92; text-align: left; }
+.set-wall-custom { align-items: center; justify-content: center; background: var(--os-bg-2); }
+.set-wall-custom > span { background: none; text-align: center; }
+.set-row { display: flex; gap: 8px; width: 100%; max-width: 520px; }
+.set-row > .os-input { flex: 1; min-width: 0; }
+.set-steps { margin: 0; padding-left: 18px; max-width: 64ch; display: flex; flex-direction: column; gap: 6px; }
+.set-stack { display: flex; flex-direction: column; gap: 8px; }
+.set-phone-list { display: flex; flex-direction: column; padding: 8px; gap: 2px; overflow: auto; }
+.set-phone-list .os-sidebar-item { min-height: 48px; }
+.os-field { display: flex; flex-direction: column; gap: 4px; }

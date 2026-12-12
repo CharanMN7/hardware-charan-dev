@@ -1,0 +1,89 @@
+/*
+ * Terminal. Layout only, plus the terminal surface: a terminal's text area is
+ * content, and terminals traditionally own their colours. Every colour starts
+ * from theme tokens (paper look: retro and any future theme); the console look
+ * (exp, OS 7) and the dark ink look (new os) override them locally.
+ */
+.terminal-root {
+  --term-bg: var(--os-field-bg, var(--os-bg));
+  --term-fg: var(--os-fg);
+  --term-dim: var(--os-fg-muted, var(--os-fg));
+  --term-user: var(--os-fg);
+  --term-dir: var(--os-fg);
+  --term-err: var(--os-danger, var(--os-fg));
+  --term-ok: var(--os-fg);
+  --term-sel-bg: var(--os-selection-bg);
+  --term-sel-fg: var(--os-selection-fg);
+  flex: 1; min-height: 0; height: 100%;
+  display: flex; flex-direction: column;
+  background: var(--term-bg); color: var(--term-fg);
+  font-family: var(--os-font-mono); font-size: var(--terminal-fs, 13px); line-height: 1.38;
+  font-variant-ligatures: none;
+}
+/* iOS zooms into fields under 16px: on touch the whole surface stays at least that big. */
+[data-input="touch"] .terminal-root { font-size: max(16px, var(--terminal-fs, 13px)); }
+
+.terminal-root[data-look="dark"] {
+  --term-bg: #0c0c0e; --term-fg: #e4e4e7; --term-dim: #8e8e98;
+  --term-user: #4ade80; --term-dir: #7cb4ff; --term-err: #fb7185; --term-ok: #4ade80;
+  --term-sel-bg: rgb(255 255 255 / 0.2); --term-sel-fg: #fff;
+  color-scheme: dark;
+}
+.terminal-root[data-look="console"] {
+  --term-bg: #000; --term-fg: #c0c0c0; --term-dim: #808080;
+  --term-user: #c0c0c0; --term-dir: #c0c0c0; --term-err: #c0c0c0; --term-ok: #c0c0c0;
+  /* Console selection inverts, as in the real thing. */
+  --term-sel-bg: #c0c0c0; --term-sel-fg: #000;
+  color-scheme: dark;
+}
+.terminal-root ::selection { background: var(--term-sel-bg); color: var(--term-sel-fg); }
+
+.terminal-scroll {
+  flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  padding: 6px 8px 12px; cursor: text; scrollbar-color: var(--term-dim) transparent;
+}
+.terminal-root[data-look="dark"] .terminal-scroll { padding: 10px 12px 14px; }
+.terminal-root[data-look="console"] .terminal-scroll { padding: 2px 4px 8px; }
+
+.terminal-out { display: block; }
+.terminal-line { min-height: 1.38em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.terminal-line[data-tone="err"] { color: var(--term-err); }
+.terminal-line[data-tone="dim"], .terminal-dim { color: var(--term-dim); }
+.terminal-line[data-tone="ok"] { color: var(--term-ok); }
+
+.terminal-ph { color: var(--term-user); }
+.terminal-pd { color: var(--term-dir); }
+.terminal-root[data-look="dark"] :is(.terminal-ph, .terminal-pd) { font-weight: 600; }
+
+/* The live line: the prompt, then a borderless field that is part of the text. */
+.terminal-inputline { display: flex; flex-wrap: wrap; align-items: baseline; }
+.terminal-prompt { flex: none; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.terminal-input {
+  flex: 1 1 8ch; min-width: 8ch; height: auto; margin: 0; padding: 0; border: 0; border-radius: 0;
+  outline: none; box-shadow: none; background: transparent; color: inherit; font: inherit; line-height: inherit;
+  caret-color: var(--term-user);
+}
+.terminal-root:is([data-look="console"], [data-look="paper"]) .terminal-input { caret-shape: block; }
+
+/* ls: equal columns sized to the longest name, like a real terminal. */
+.terminal-cols { display: grid; grid-template-columns: repeat(auto-fill, min(var(--w, 16ch), 100%)); }
+.terminal-cols > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; padding-right: 1ch; }
+.terminal-cols > [data-dir] { color: var(--term-dir); }
+.terminal-root[data-look="dark"] .terminal-cols > [data-dir] { font-weight: 600; }
+
+/* about: logo + facts side by side; they stack on narrow windows. */
+.terminal-fetch { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px 3ch; padding: 4px 0 6px; }
+.terminal-logo { margin: 0; font: inherit; line-height: 1.2; color: var(--term-user); white-space: pre; }
+.terminal-rows { min-width: 0; flex: 1 1 28ch; }
+.terminal-rows > div { white-space: pre-wrap; overflow-wrap: anywhere; }
+.terminal-key { color: var(--term-user); font-weight: 600; }
+.terminal-root[data-look="console"] .terminal-key { color: #fff; }
+
+/* Touch key bar: keys a phone keyboard lacks. Chrome colours come from the theme's buttons. */
+.terminal-keys {
+  flex: none; display: flex; gap: 4px; padding: 4px 6px; overflow-x: auto; scrollbar-width: none;
+  background: var(--os-bg-2); border-top: 1px solid var(--os-border); color: var(--os-fg);
+  font-family: var(--os-font); font-size: var(--os-font-size, 13px);
+}
+.terminal-keys::-webkit-scrollbar { display: none; }
+.terminal-keys > .os-btn { flex: 1 0 auto; min-width: 44px; min-height: 44px; padding-inline: 8px; font-family: var(--os-font-mono); }
