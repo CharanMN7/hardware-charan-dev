@@ -58,7 +58,7 @@ function WindowImpl({ id }: { id: string }) {
 
   // Open animation once, on mount.
   useLayoutEffect(() => {
-    if (ref.current && win && win.mode !== 'minimized') animateOpen(ref.current, theme.features.openAnimation, launchOrigin)
+    if (ref.current && win && win.mode !== 'minimized') animateOpen(ref.current, theme.features.openAnimation, launchOrigin, theme.features.motion?.open)
     launchOrigin = null
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -67,7 +67,7 @@ function WindowImpl({ id }: { id: string }) {
   useLayoutEffect(() => {
     if (!win) return
     if (prevMode.current === 'minimized' && win.mode !== 'minimized' && ref.current)
-      animateRestore(ref.current, minimizeTarget(id, win.appId))
+      animateRestore(ref.current, minimizeTarget(id, win.appId), theme.features.motion?.restore)
     prevMode.current = win.mode
   }, [win?.mode, id, win])
 
@@ -77,19 +77,19 @@ function WindowImpl({ id }: { id: string }) {
         if (!(await canClose(id))) return
         const el = ref.current
         if (!el) return closeWin(id)
-        await animateClose(el, theme.features.openAnimation)
+        await animateClose(el, theme.features.openAnimation, theme.features.motion?.close)
         closeWin(id)
       },
       minimize: () => {
         const el = ref.current
         const w = el && win ? minimizeTarget(id, win.appId) : null
         if (!el || !w) return minimize(id)
-        void animateMinimize(el, w).then(() => minimize(id))
+        void animateMinimize(el, w, theme.features.motion?.minimize).then(() => minimize(id))
       },
       toggleMaximize: () => toggleMaximize(id),
       toggleCollapse: () => toggleCollapse(id),
     }),
-    [id, theme.features.openAnimation, win],
+    [id, theme.features, win],
   )
 
   const doubleTap = useMemo(

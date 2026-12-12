@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useWindowMenus } from '@os/core/appkit'
 import { useEnv } from '@os/core/env'
 import { dither } from '@os/core/dither'
@@ -11,29 +11,50 @@ import type { AppProps, IconName } from '@os/core/types'
 import { Button, Checkbox, Field, Group, Input, Segmented, Select, Sidebar, SidebarItem, Switch } from '@os/ui'
 import './settings.css'
 
-type Tab = 'appearance' | 'performance' | 'desktop' | 'device' | 'clock'
+type Tab = 'appearance' | 'theme' | 'performance' | 'desktop' | 'device' | 'clock'
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'appearance', label: 'Appearance', icon: 'paint' },
   { id: 'performance', label: 'Performance', icon: 'about' },
-  { id: 'desktop', label: 'Make it your desktop', icon: 'computer' },
   { id: 'device', label: 'Device', icon: 'drive' },
   { id: 'clock', label: 'Date & time', icon: 'clock' },
 ]
 
+/**
+ * The section list for the active theme: a theme with its own SettingsPanel
+ * gets an extra section after Appearance, and the general one is renamed so
+ * the two never share a label.
+ */
+function useTabs() {
+  const theme = useTheme()
+  return useMemo(() => {
+    if (!theme.SettingsPanel) return TABS
+    const label = theme.settingsLabel ?? theme.name
+    return TABS.flatMap(t =>
+      t.id === 'appearance'
+        ? [{ ...t, label: label === t.label ? 'Theme & Wallpaper' : t.label }, { id: 'theme' as const, label, icon: 'paint' as const }]
+        : [t],
+    )
+  }, [theme])
+}
+
 export default function SettingsApp({ winId, args }: AppProps) {
-  const [tab, setTab] = useState<Tab>((args?.tab as Tab) ?? 'appearance')
+  const tabs = useTabs()
+  // hardware.charan.dev: open on the theme's own Appearance section when it has one.
+  const [want, setTab] = useState<Tab>((args?.tab as Tab) ?? (tabs.some(t => t.id === 'theme') ? 'theme' : 'appearance'))
+  // A theme section only exists while its theme is active.
+  const tab = tabs.some(t => t.id === want) ? want : 'appearance'
   const form = useEnv('form')
   const [phoneList, setPhoneList] = useState(form === 'phone' && !args?.tab)
   // Settings is a single window: every new open request (new args object) switches tab.
   useEffect(() => {
     if (args?.tab) setTab(args.tab as Tab)
   }, [args])
-  useWindowMenus(winId, useMemo(() => [{ label: 'View', items: TABS.map(t => ({ label: t.label, checked: t.id === tab, onSelect: () => setTab(t.id) })) }], [tab]))
+  useWindowMenus(winId, useMemo(() => [{ label: 'View', items: tabs.map(t => ({ label: t.label, checked: t.id === tab, onSelect: () => setTab(t.id) })) }], [tab, tabs]))
 
   if (form === 'phone' && phoneList)
     return (
       <div className="set-phone-list os-scroll">
-        {TABS.map(t => (
+        {tabs.map(t => (
           <SidebarItem key={t.id} icon={t.icon} label={t.label} onClick={() => { setTab(t.id); setPhoneList(false) }} />
         ))}
       </div>
@@ -43,7 +64,7 @@ export default function SettingsApp({ winId, args }: AppProps) {
     <div className="set-root" data-form={form}>
       {form !== 'phone' && (
         <Sidebar label="Settings sections">
-          {TABS.map(t => (
+          {tabs.map(t => (
             <SidebarItem key={t.id} icon={t.icon} label={t.label} current={t.id === tab} onClick={() => setTab(t.id)} />
           ))}
         </Sidebar>
@@ -55,6 +76,7 @@ export default function SettingsApp({ winId, args }: AppProps) {
           </Button>
         )}
         {tab === 'appearance' && <Appearance />}
+        {tab === 'theme' && <ThemePanel />}
         {tab === 'performance' && <Performance />}
         {tab === 'desktop' && <MakeDesktop />}
         {tab === 'device' && <Device />}
@@ -75,6 +97,16 @@ function Section({ title, children, hint }: { title: string; hint?: ReactNode; c
 }
 
 /* ------------------------------------------------------------ appearance */
+
+/** The active theme's own settings (ThemeModule.SettingsPanel), possibly lazy. */
+function ThemePanel() {
+  const Panel = useTheme().SettingsPanel
+  return Panel ? (
+    <Suspense fallback={<div className="os-app-loading" aria-busy="true" />}>
+      <Panel />
+    </Suspense>
+  ) : null
+}
 
 function Appearance() {
   const current = useSetting('theme')

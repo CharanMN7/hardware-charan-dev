@@ -1,5 +1,5 @@
 import { env } from '@os/core/env'
-import type { ThemeFeatures } from '@os/core/types'
+import type { ThemeFeatures, WindowMotion } from '@os/core/types'
 
 /**
  * Window open/close/minimize animations with the Web Animations API on
@@ -14,39 +14,40 @@ export const motionOK = () => {
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
 const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)'
 
-export function animateOpen(el: HTMLElement, kind: ThemeFeatures['openAnimation'], from?: DOMRect | null) {
-  if (!motionOK() || kind === 'none') return
+/** Optional per-theme timing (ThemeFeatures.motion) overrides the defaults below; ms 0 skips. */
+export function animateOpen(el: HTMLElement, kind: ThemeFeatures['openAnimation'], from?: DOMRect | null, m?: WindowMotion) {
+  if (!motionOK() || kind === 'none' || m?.ms === 0) return
   if (kind === 'zoomrect') return zoomRects(from ?? null, el.getBoundingClientRect())
   const base = getComputedStyle(el).transform
   const t = base === 'none' ? '' : base
   el.animate(
     kind === 'scale'
       ? [
-          { opacity: 0, transform: `${t} scale(0.96)` },
+          { opacity: 0, transform: `${t} scale(${m?.scale ?? 0.96})` },
           { opacity: 1, transform: `${t} scale(1)` },
         ]
       : [{ opacity: 0 }, { opacity: 1 }],
-    { duration: kind === 'scale' ? 220 : 160, easing: EASE_OUT },
+    { duration: m?.ms ?? (kind === 'scale' ? 220 : 160), easing: m?.easing ?? EASE_OUT },
   )
 }
 
-export function animateClose(el: HTMLElement, kind: ThemeFeatures['openAnimation']): Promise<void> {
-  if (!motionOK() || kind === 'none' || kind === 'zoomrect') return Promise.resolve()
+export function animateClose(el: HTMLElement, kind: ThemeFeatures['openAnimation'], m?: WindowMotion): Promise<void> {
+  if (!motionOK() || kind === 'none' || kind === 'zoomrect' || m?.ms === 0) return Promise.resolve()
   const base = getComputedStyle(el).transform
   const t = base === 'none' ? '' : base
   const a = el.animate(
     [
       { opacity: 1, transform: `${t} scale(1)` },
-      { opacity: 0, transform: `${t} scale(${kind === 'scale' ? 0.96 : 1})` },
+      { opacity: 0, transform: `${t} scale(${kind === 'scale' ? (m?.scale ?? 0.96) : 1})` },
     ],
-    { duration: 150, easing: 'ease-in', fill: 'forwards' },
+    { duration: m?.ms ?? 150, easing: m?.easing ?? 'ease-in', fill: 'forwards' },
   )
   return a.finished.then(() => undefined, () => undefined)
 }
 
 /** Shrink a window into its taskbar button / dock icon. */
-export function animateMinimize(el: HTMLElement, target: DOMRect | null): Promise<void> {
-  if (!motionOK() || !target) return Promise.resolve()
+export function animateMinimize(el: HTMLElement, target: DOMRect | null, m?: WindowMotion): Promise<void> {
+  if (!motionOK() || !target || m?.ms === 0) return Promise.resolve()
   const r = el.getBoundingClientRect()
   const sx = Math.max(0.05, target.width / r.width)
   const sy = Math.max(0.05, target.height / r.height)
@@ -60,7 +61,7 @@ export function animateMinimize(el: HTMLElement, target: DOMRect | null): Promis
       { transform: `${t}`, opacity: 1 },
       { transform: `translate(${dx}px, ${dy}px) ${t} scale(${sx}, ${sy})`, opacity: 0 },
     ],
-    { duration: 260, easing: EASE_IN_OUT, fill: 'forwards' },
+    { duration: m?.ms ?? 260, easing: m?.easing ?? EASE_IN_OUT, fill: 'forwards' },
   )
   return a.finished.then(
     () => {
@@ -71,8 +72,8 @@ export function animateMinimize(el: HTMLElement, target: DOMRect | null): Promis
   )
 }
 
-export function animateRestore(el: HTMLElement, from: DOMRect | null) {
-  if (!motionOK() || !from) return
+export function animateRestore(el: HTMLElement, from: DOMRect | null, m?: WindowMotion) {
+  if (!motionOK() || !from || m?.ms === 0) return
   const r = el.getBoundingClientRect()
   const sx = Math.max(0.05, from.width / r.width)
   const sy = Math.max(0.05, from.height / r.height)
@@ -84,7 +85,7 @@ export function animateRestore(el: HTMLElement, from: DOMRect | null) {
       { transform: `translate(${from.left - r.left}px, ${from.top - r.top}px) ${t} scale(${sx}, ${sy})`, opacity: 0 },
       { transform: t || 'none', opacity: 1 },
     ],
-    { duration: 240, easing: EASE_OUT },
+    { duration: m?.ms ?? 240, easing: m?.easing ?? EASE_OUT },
   )
   a.finished.then(() => (el.style.transformOrigin = ''), () => undefined)
 }

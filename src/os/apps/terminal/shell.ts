@@ -40,7 +40,7 @@ export const CAP = 500
 const CAT_MAX = 1024 * 1024
 const WIN_HOME = 'C:\\Users\\guest'
 const SYSTEM = new Set([ROOT, DOCS, PICS, DESKTOP])
-const KNOWN_THEMES = ['glass', 'newos']
+const KNOWN_THEMES = ['glass']
 
 export type Style = 'unix' | 'win'
 export type Tone = 'err' | 'dim' | 'ok'

@@ -6,7 +6,8 @@
 import { createFile, DOCS, ensureFs, PICS } from './fs'
 import { kv } from './kv'
 import { openNode } from './open'
-import { openApp } from './wm'
+import { ephemeral, settings, updateSettings } from './settings'
+import { openApp, wm } from './wm'
 
 type LaunchParams = { files: FileSystemFileHandle[] }
 
@@ -16,7 +17,10 @@ type LaunchParams = { files: FileSystemFileHandle[] }
  */
 export function handlePageLaunch(root: HTMLElement) {
   const app = root.dataset.open
-  if (!app) return
+  if (!app) {
+    welcome()
+    return
+  }
   if (app === 'notfound') {
     void import('./notify').then(({ notify }) =>
       notify({ title: 'Page not found', body: `Nothing lives at ${location.pathname}.`, icon: 'search' }),
@@ -31,6 +35,26 @@ export function handlePageLaunch(root: HTMLElement) {
     args = undefined
   }
   openApp(app, args)
+}
+
+/**
+ * First visit to the desktop (/) with nothing restored: open the Blog and
+ * say hello once. Later visits start where the visitor left off.
+ */
+function welcome() {
+  if (settings.get().onboarded || ephemeral) return
+  updateSettings({ onboarded: true })
+  if (Object.keys(wm.get().wins).length) return
+  openApp('blog')
+  void import('./notify').then(({ notify }) =>
+    notify({
+      title: 'Welcome to Hardware with Charan',
+      body: 'A learning journal you can poke around in. Make it yours in Settings.',
+      icon: 'about',
+      duration: 8000,
+      action: { label: 'Settings', run: () => openApp('settings') },
+    }),
+  )
 }
 
 export function handleLaunch() {

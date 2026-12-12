@@ -1,6 +1,6 @@
 import type { ComponentType, MouseEvent as RMouseEvent, PointerEvent as RPointerEvent, ReactNode } from 'react'
 
-export type ThemeId = 'retro' | 'exp' | 'os7' | 'newos'
+export type ThemeId = 'retro' | 'exp' | 'os7' | 'newos' | 'glass'
 export type Form = 'desktop' | 'tablet' | 'phone'
 export type Input = 'mouse' | 'touch'
 export type Scheme = 'light' | 'dark'
@@ -142,6 +142,13 @@ export interface Wallpaper {
   scheme?: Scheme
 }
 
+/** One window animation's timing: duration, CSS easing (linear() springs welcome) and start/end scale. */
+export interface WindowMotion {
+  ms: number
+  easing: string
+  scale?: number
+}
+
 export interface ThemeFeatures {
   /** Focused window's menus render in a global menu bar (retro, newos). */
   globalMenuBar: boolean
@@ -159,6 +166,12 @@ export interface ThemeFeatures {
   dark: boolean
   /** Window-shade (collapse to title bar) on double-click / collapse box. */
   windowShade: boolean
+  /**
+   * Optional timing overrides for the window animations (shell/anim.ts). Read at
+   * animation time, so a theme can back them with getters that follow its own
+   * preferences. `ms: 0` skips that animation.
+   */
+  motion?: Partial<Record<'open' | 'close' | 'minimize' | 'restore', WindowMotion>>
 }
 
 export interface ThemeModule {
@@ -187,6 +200,15 @@ export interface ThemeModule {
   }
   /** Optional font loading: called once when the theme activates. */
   fonts?: () => Promise<unknown>
+  /**
+   * Optional theme-specific settings (e.g. accent, glass level), shown by the
+   * Settings app as an extra section while this theme is active. May be lazy
+   * (React.lazy): Settings renders it inside Suspense. Build it from @/ui
+   * primitives so it reads like the rest of Settings.
+   */
+  SettingsPanel?: ComponentType
+  /** Sidebar label for SettingsPanel (default: the theme's name). */
+  settingsLabel?: string
 }
 
 export interface ThemeManifest {

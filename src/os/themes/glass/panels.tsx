@@ -12,41 +12,45 @@ import { Icon, themeManifests } from '@os/core/themes'
 import { closeAll, openApp } from '@os/core/wm'
 import { motionOK } from '@os/shell/anim'
 import { launchOrFocus, searchApps } from '@os/shell/parts'
-import { Segmented } from '@os/ui'
-import { G, Glyph } from './icons'
-import { accent, ACCENTS, closePanel, history, togglePanel, type Accent, type Panel } from './state'
-import { wallpapers } from './wallpapers'
+import { G, Glyph, type GlyphSpec } from './icons'
+import css from './panels.css?inline'
+import { closePanel, history, prefs, setPrefs, togglePanel, type Panel } from './state'
+
+/** The panels' own CSS, in the document only while a panel is open. */
+const Style = () => <style>{css}</style>
 
 /* ---------------------------------------------------------------- helpers */
 
-const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)'
+/** Spec 9.1 "glass" spring (d .35, bounce .2) for popovers. */
+const SPRING = 'linear(0, .052, .17, .316, .463, .598, .712, .804, .875, .927, .963, .988, 1.002, 1.011, 1.014, 1.015, 1.014, 1.012, 1.01, 1.008, 1.006, 1.004, 1.003, 1.002, 1)'
+const EASE_IN = 'cubic-bezier(.4, 0, 1, 1)'
 
 /** Enter animation, only when opened by pointer (keyboard-opened panels appear instantly). */
-function useEnter(ref: RefObject<HTMLElement | null>, anim: boolean, frames: Keyframe[], ms: number) {
+function useEnter(ref: RefObject<HTMLElement | null>, anim: boolean, frames: Keyframe[], ms: number, easing = SPRING) {
   useLayoutEffect(() => {
-    if (anim && motionOK()) ref.current?.animate(frames, { duration: ms, easing: EASE })
+    if (anim && motionOK()) ref.current?.animate(frames, { duration: ms, easing })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 }
 
-/** Exit faster than the entry (Emil), then unmount. */
+/** Exit faster than the entry, then unmount. */
 function useLeave(ref: RefObject<HTMLElement | null>, frames: Keyframe[], ms: number, id: Panel) {
   const done = () => closePanel(id)
   return useCallback(() => {
     const el = ref.current
     if (!el || !motionOK() || el.dataset.leaving) return done()
     el.dataset.leaving = ''
-    el.animate(frames, { duration: ms, easing: EASE, fill: 'forwards' }).finished.then(done, done)
+    el.animate(frames, { duration: ms, easing: EASE_IN, fill: 'forwards' }).finished.then(done, done)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 }
 
-/** Close on a pointerdown outside (ignoring the panel's own trigger) and on Escape. */
+/** Close on a pointerdown outside (ignoring the panel's own trigger and open menus) and on Escape. */
 function useDismiss(ref: RefObject<HTMLElement | null>, close: () => void, trigger: string, esc = true) {
   useEffect(() => {
     const down = (e: PointerEvent) => {
       const t = e.target as Element
-      if (ref.current?.contains(t) || t.closest?.(`[data-nos-trigger="${trigger}"], .os-menu`)) return
+      if (ref.current?.contains(t) || t.closest?.(`[data-g-trigger="${trigger}"], .os-menu`)) return
       close()
     }
     const key = (e: globalThis.KeyboardEvent) => {
@@ -77,7 +81,11 @@ function score(text: string, q: string): number {
   return j === q.length && q.length > 1 ? 1 : 0
 }
 
-const glyph = (d: string) => <Glyph d={d} size={18} />
+const glyph = (g: GlyphSpec) => (
+  <span className="g-sp-glyph">
+    <Glyph g={g} size={18} />
+  </span>
+)
 /** Keyword hit: 2 at a word start, 1 inside a word. */
 const words = (kw: string, q: string) => {
   const i = q ? kw.indexOf(q) : -1
@@ -94,37 +102,38 @@ function build(raw: string, nodes: Record<string, FsNode>, dark: boolean, lite: 
     apps
       .filter(a => a.launcher !== false)
       .map(a => {
-        const name = appName(a, 'newos')
+        const name = appName(a, 'glass')
         const kw = q && [a.description ?? '', ...(a.keywords ?? [])].some(k => k.toLowerCase().includes(q)) ? 1 : 0
-        return { id: `app:${a.id}`, group: 'Applications', title: name, sub: 'Application', icon: <Icon name={a.icon} size={24} />, s: Math.max(score(name, q), kw), run: () => launchOrFocus(a.id) }
+        return { id: `app:${a.id}`, group: 'Applications', title: name, sub: 'Application', icon: <Icon name={a.icon} size={32} />, s: Math.max(score(name, q), kw), run: () => launchOrFocus(a.id) }
       }),
-    q ? 6 : 20,
+    q ? 6 : 8,
   )
 
-  const action = (id: string, title: string, kw: string, d: string, run: Row['run'], onlyOnQuery = false): Row => ({
+  const action = (id: string, title: string, kw: string, g: GlyphSpec, run: Row['run'], onlyOnQuery = false): Row => ({
     id,
     group: 'Actions',
     title,
     sub: 'Action',
-    icon: glyph(d),
+    icon: glyph(g),
     s: onlyOnQuery && !q ? 0 : Math.max(score(title, q), words(kw, q)),
     run,
   })
   add(
     [
       action('dark', dark ? 'Switch to Light Mode' : 'Switch to Dark Mode', 'toggle dark mode appearance light night scheme', dark ? G.sun : G.moon, () => updateSettings({ scheme: dark ? 'light' : 'dark' })),
-      action('lite', lite ? 'Turn Off Lite Mode' : 'Turn On Lite Mode', 'performance lite mode faster battery', G.gauge, () => updateSettings({ perf: lite ? 'full' : 'lite' })),
+      action('lite', lite ? 'Turn Off Lite Mode' : 'Turn On Lite Mode', 'performance lite mode faster battery', G.bolt, () => updateSettings({ perf: lite ? 'full' : 'lite' })),
       ...(themeManifests.length > 1 ? [action('theme', 'Switch Theme…', 'theme look skin style', G.palette, () => (setQ('theme '), 'keep'))] : []),
       ...themeManifests
-        .filter(t => t.id !== 'newos')
+        .filter(t => t.id !== 'glass')
         .map(t => action(`theme:${t.id}`, `Switch Theme to ${t.name}`, `theme ${t.name.toLowerCase()} ${t.id}`, G.palette, () => updateSettings({ theme: t.id }), true)),
+      action('glass', 'Appearance Settings', 'glass accent colour color icons dock tint highlight', G.drop, () => void openApp('settings', { tab: 'theme' })),
       action('apps', 'Show Apps', 'launcher launchpad all apps grid', G.grid, () => togglePanel('apps', false)),
-      action('controls', 'Open Controls', 'control center settings toggles', G.sliders, () => togglePanel('controls', false)),
-      action('note', 'New Note', 'create write text', G.notes, () => void openApp('notes', { new: true })),
+      action('controls', 'Open Control Center', 'control center settings toggles', G.cc, () => togglePanel('controls', false)),
+      action('note', 'New Note', 'create write text', G.note, () => void openApp('notes', { new: true })),
       action('folder', 'New Folder on Desktop', 'create directory', G.folder, () => void mkdir(DESKTOP, 'New Folder')),
       action('close', 'Close All Windows', 'quit windows', G.x, () => void closeAll()),
     ],
-    q ? 5 : 8,
+    q ? 5 : 6,
   )
 
   if (q.length > 1) {
@@ -136,7 +145,7 @@ function build(raw: string, nodes: Record<string, FsNode>, dark: boolean, lite: 
           group: 'Files',
           title: n.name,
           sub: n.parent ? pathOf(n.parent) : '',
-          icon: <Icon name={iconForNode(n)} size={20} />,
+          icon: <Icon name={iconForNode(n)} size={32} />,
           s: score(n.name, q),
           run: (alt: boolean) => void (alt && n.parent ? openApp('files', { folder: n.parent }) : openNode(n)),
         })),
@@ -153,8 +162,14 @@ function build(raw: string, nodes: Record<string, FsNode>, dark: boolean, lite: 
   return groups.map((g, i) => ({ g, i, top: g[0]?.s ?? 0 })).sort((a, b) => b.top - a.top || a.i - b.i).flatMap(x => x.g)
 }
 
+/**
+ * Spotlight, 27 style (spec 5.11): a "Search or Ask" capsule at 22 % of the
+ * screen height; results appear in a separate glass panel below it once
+ * there is a query (↓ on an empty bar shows suggestions). Opens instantly.
+ */
 export function Spotlight({ onClose }: { onClose(): void }) {
   const [q, setQ] = useState(lastQuery)
+  const [browse, setBrowse] = useState(false)
   const [sel, setSel] = useState(0)
   const box = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -165,10 +180,11 @@ export function Spotlight({ onClose }: { onClose(): void }) {
   const mac = useShortcutStyle() === 'mac'
   const query = q.trim()
   const rows = useMemo(() => build(query, nodes, dark, lite, setQ), [query, nodes, dark, lite])
-  const cur = rows[Math.min(sel, rows.length - 1)]
+  const open = !!query || browse
+  const cur = open ? rows[Math.min(sel, rows.length - 1)] : undefined
 
   useEffect(() => void ensureFs(), [])
-  // Opens instantly with the previous query selected (macOS).
+  // Opens instantly with the previous query selected.
   useLayoutEffect(() => {
     input.current?.focus()
     input.current?.select()
@@ -206,20 +222,20 @@ export function Spotlight({ onClose }: { onClose(): void }) {
     const last = rows.length - 1
     const go = (i: number) => {
       e.preventDefault()
+      if (!open) return setBrowse(true)
       setSel(Math.max(0, Math.min(last, i)))
     }
     const k = e.key
     if (k === 'ArrowDown' || (e.ctrlKey && k === 'n')) go(e.metaKey ? last : e.altKey ? groupStart(sel, 1) : sel + 1)
     else if (k === 'ArrowUp' || (e.ctrlKey && k === 'p')) go(e.metaKey ? 0 : e.altKey ? groupStart(sel, -1) : sel - 1)
-    else if (k === 'Home') go(0)
-    else if (k === 'End') go(last)
     else if (k === 'Enter') {
       e.preventDefault()
-      run(sel, e.metaKey || e.ctrlKey)
+      if (open) run(sel, e.metaKey || e.ctrlKey)
     } else if (k === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
       if (q) setQ('')
+      else if (browse) setBrowse(false)
       else onClose()
     }
   }
@@ -227,16 +243,17 @@ export function Spotlight({ onClose }: { onClose(): void }) {
   let group = ''
   return (
     <div ref={box} className="os-spotlight" role="dialog" aria-label="Search">
-      <div className="nos-sp-input">
-        <Glyph d={G.search} size={20} />
+      <Style />
+      <div className="g-sp-bar">
+        <Glyph g={G.search} size={20} w={1.5} />
         <input
           ref={input}
           value={q}
-          placeholder="Search apps, files, actions and the web"
+          placeholder="Search or Ask"
           role="combobox"
-          aria-expanded
-          aria-controls="nos-sp-list"
-          aria-activedescendant={cur ? `nos-sp-${sel}` : undefined}
+          aria-expanded={open}
+          aria-controls="g-sp-list"
+          aria-activedescendant={cur ? `g-sp-${sel}` : undefined}
           aria-autocomplete="list"
           spellCheck={false}
           autoComplete="off"
@@ -244,63 +261,77 @@ export function Spotlight({ onClose }: { onClose(): void }) {
           onKeyDown={onKeyDown}
         />
       </div>
-      {rows.length ? (
-        <div ref={list} id="nos-sp-list" className="nos-sp-list" role="listbox" aria-label="Results">
-          {rows.map((r, i) => {
-            const head = r.group !== group && (group = r.group)
-            return (
-              <div key={r.id} role="presentation">
-                {head && <div className="nos-sp-heading">{head}</div>}
-                <div
-                  id={`nos-sp-${i}`}
-                  role="option"
-                  aria-selected={i === sel}
-                  className="nos-sp-item"
-                  onPointerMove={() => i !== sel && setSel(i)}
-                  onPointerDown={e => e.preventDefault()}
-                  onClick={e => run(i, e.metaKey || e.ctrlKey)}
-                >
-                  <span className="nos-sp-icon">{r.icon}</span>
-                  <span className="nos-sp-title">{r.title}</span>
-                  {r.sub && <span className="nos-sp-sub">{r.sub}</span>}
-                </div>
-              </div>
-            )
-          })}
+      {open && (
+        <div className="g-sp-panel">
+          {rows.length ? (
+            <div ref={list} id="g-sp-list" className="g-sp-list" role="listbox" aria-label="Results">
+              {rows.map((r, i) => {
+                const head = r.group !== group && (group = r.group)
+                return (
+                  <div key={r.id} role="presentation">
+                    {head && <div className="g-sp-heading">{head}</div>}
+                    <div
+                      id={`g-sp-${i}`}
+                      role="option"
+                      aria-selected={i === sel}
+                      className="g-sp-item"
+                      onPointerMove={() => i !== sel && setSel(i)}
+                      onPointerDown={e => e.preventDefault()}
+                      onClick={e => run(i, e.metaKey || e.ctrlKey)}
+                    >
+                      <span className="g-sp-icon">{r.icon}</span>
+                      <span className="g-sp-title">{r.title}</span>
+                      {r.sub && <span className="g-sp-sub">{r.sub}</span>}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="g-sp-empty">No results</div>
+          )}
+          <footer className="g-sp-foot">
+            <span>
+              <kbd className="os-kbd">↑</kbd>
+              <kbd className="os-kbd">↓</kbd> Navigate
+            </span>
+            <span>
+              <kbd className="os-kbd">↵</kbd> Open
+            </span>
+            {cur?.group === 'Files' && (
+              <span>
+                <kbd className="os-kbd">{mac ? '⌘↵' : 'Ctrl ↵'}</kbd> Show in Files
+              </span>
+            )}
+          </footer>
         </div>
-      ) : (
-        <div className="nos-sp-empty">No results.</div>
       )}
-      <footer className="nos-sp-foot">
-        <span>
-          <kbd className="os-kbd">↑</kbd>
-          <kbd className="os-kbd">↓</kbd> Navigate
-        </span>
-        <span>
-          <kbd className="os-kbd">↵</kbd> Open
-        </span>
-        {cur?.group === 'Files' && (
-          <span>
-            <kbd className="os-kbd">{mac ? '⌘↵' : 'Ctrl ↵'}</kbd> Show in Files
-          </span>
-        )}
-        <span>
-          <kbd className="os-kbd">esc</kbd> {q ? 'Clear' : 'Close'}
-        </span>
-      </footer>
     </div>
   )
 }
 
-/* --------------------------------------------------------------- controls */
+/* --------------------------------------------------------- control center */
 
-function Toggle({ d, label, sub, on, disabled, onClick }: { d: string; label: string; sub: string; on: boolean; disabled?: boolean; onClick(): void }) {
+/** A 1×1 control (spec 5.8): 48 px glass circle, label under it. */
+function Toggle({ g, label, on, disabled, onClick }: { g: GlyphSpec; label: string; on: boolean; disabled?: boolean; onClick(): void }) {
   return (
-    <button type="button" className="nos-cc-row" aria-pressed={on} disabled={disabled} onClick={onClick}>
-      <span className="nos-cc-btn">
-        <Glyph d={d} />
+    <button type="button" className="g-cc-toggle" aria-pressed={on} disabled={disabled} onClick={onClick}>
+      <span className="g-cc-dot">
+        <Glyph g={g} size={20} w={1.3} />
       </span>
-      <span className="nos-cc-text">
+      <span className="g-cc-label">{label}</span>
+    </button>
+  )
+}
+
+/** A row of a 2×1 tile: 32 px circle, title, status. */
+function Row({ g, label, sub, on, onClick }: { g: GlyphSpec; label: string; sub: string; on: boolean; onClick(): void }) {
+  return (
+    <button type="button" className="g-cc-row" aria-pressed={on} onClick={onClick}>
+      <span className="g-cc-dot">
+        <Glyph g={g} size={16} />
+      </span>
+      <span className="g-cc-text">
         <b>{label}</b>
         <small>{sub}</small>
       </span>
@@ -308,109 +339,89 @@ function Toggle({ d, label, sub, on, disabled, onClick }: { d: string; label: st
   )
 }
 
-function Tile({ d, label, on, onClick }: { d: string; label: string; on: boolean; onClick(): void }) {
-  return (
-    <button type="button" className="nos-mod nos-mod-tile" aria-pressed={on} onClick={onClick}>
-      <span className="nos-cc-btn">
-        <Glyph d={d} />
-      </span>
-      {label}
-    </button>
-  )
-}
+/** Remembered level for the Glass toggle (off = fully tinted). */
+let glassBefore = 0.5
 
-export function Controls({ anim }: { anim: boolean }) {
+export function ControlCenter({ anim }: { anim: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEnter(ref, anim, [{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], 150)
-  const close = useLeave(ref, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.97)' }], 100, 'controls')
+  useEnter(ref, anim, [{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }], 300)
+  const close = useLeave(ref, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.97)' }], 150, 'controls')
   useDismiss(ref, close, 'controls')
   const s = useStore(settings, x => x)
-  const tint = useStore(accent, x => x)
+  const level = useStore(prefs, p => p.glass)
+  const scheme = useEnv('scheme')
   const perf = useEnv('perf')
-  const reason = useEnv('perfReason')
+  const reduced = useEnv('transparency') === 'reduced'
   const full = useStore(pwa, x => x.fullscreen)
-  const live = !!wallpapers.find(w => w.id === (s.wallpaper.newos ?? 'haze'))?.live
-  const gpu = 'gpu' in navigator
-  const motion = s.liveWallpaper && live && gpu
   const flip = (k: 'clock24' | 'showSeconds' | 'sounds' | 'restoreSession') => () => updateSettings(x => ({ [k]: !x[k] }))
+  const glassOn = level < 1 && !reduced
 
   return (
-    <div ref={ref} className="nos-panel nos-cc" role="dialog" aria-label="Controls">
-      <div className="nos-cc-grid">
-        <div className="nos-mod nos-mod-list">
-          <Toggle
-            d={G.spark}
-            label="Wallpaper"
-            sub={!gpu ? 'Needs WebGPU' : perf === 'lite' ? 'Still in Lite' : motion ? 'Motion on' : 'Motion off'}
-            on={motion && perf === 'full'}
-            disabled={!gpu || perf === 'lite'}
-            onClick={() => updateSettings(x => (motion ? { liveWallpaper: false } : { liveWallpaper: true, wallpaper: live ? x.wallpaper : { ...x.wallpaper, newos: 'aurora' } }))}
-          />
-          <Toggle d={G.expand} label="Full Screen" sub={full ? 'On' : 'Off'} on={full} onClick={() => void toggleFullscreen()} />
-        </div>
-        <Tile d={G.clock} label="24-Hour" on={s.clock24} onClick={flip('clock24')} />
-        <Tile d={G.timer} label="Seconds" on={s.showSeconds} onClick={flip('showSeconds')} />
-        <Tile d={G.bell} label="Sounds" on={s.sounds} onClick={flip('sounds')} />
-        <Tile d={G.history} label="Reopen" on={s.restoreSession} onClick={flip('restoreSession')} />
-        <div className="nos-mod nos-mod-wide">
-          <span className="nos-mod-title">Appearance</span>
-          <Segmented
-            label="Appearance"
-            value={s.scheme}
-            onChange={v => updateSettings({ scheme: v })}
-            options={[
-              { id: 'light', label: 'Light' },
-              { id: 'dark', label: 'Dark' },
-              { id: 'auto', label: 'Auto' },
-            ]}
-          />
-        </div>
-        <div className="nos-mod nos-mod-wide">
-          <span className="nos-mod-title">Accent</span>
-          <div className="nos-swatches" role="radiogroup" aria-label="Accent colour">
-            {(Object.keys(ACCENTS) as Accent[]).map(a => (
-              <button key={a} type="button" role="radio" aria-checked={tint === a} aria-label={a} title={a} style={{ ['--c' as string]: ACCENTS[a] }} onClick={() => accent.set(a)} />
-            ))}
-          </div>
-        </div>
-        <div className="nos-mod nos-mod-wide">
-          <span className="nos-mod-title">Performance{s.perf === 'auto' && reason ? ` · Lite: ${reason}` : ''}</span>
-          <Segmented
-            label="Performance"
-            value={s.perf}
-            onChange={v => updateSettings({ perf: v })}
-            options={[
-              { id: 'auto', label: 'Auto' },
-              { id: 'full', label: 'Full' },
-              { id: 'lite', label: 'Lite' },
-            ]}
-          />
-        </div>
+    <div ref={ref} className="g-panel g-cc" role="dialog" aria-label="Control Center">
+      <Style />
+      <div className="g-cc-tile g-cc-wide">
+        <Row g={G.clock} label="24-Hour" sub={s.clock24 ? 'Clock on' : 'Clock off'} on={s.clock24} onClick={flip('clock24')} />
+        <Row g={G.timer} label="Seconds" sub={s.showSeconds ? (perf === 'lite' ? 'Off in Lite' : 'On') : 'Off'} on={s.showSeconds} onClick={flip('showSeconds')} />
       </div>
-      <div className="nos-cc-foot">
-        <span className="os-hint">⌥C Controls · ⌥N Notifications</span>
+      <div className="g-cc-tile g-cc-wide g-cc-center">
+        <Row g={G.history} label="Reopen" sub={s.restoreSession ? 'Windows on' : 'Windows off'} on={s.restoreSession} onClick={flip('restoreSession')} />
+      </div>
+      <Toggle g={G.moon} label="Dark Mode" on={scheme === 'dark'} onClick={() => updateSettings({ scheme: scheme === 'dark' ? 'light' : 'dark' })} />
+      <Toggle
+        g={G.drop}
+        label="Glass"
+        on={glassOn}
+        disabled={reduced}
+        onClick={() => {
+          if (glassOn) {
+            glassBefore = level
+            setPrefs({ glass: 1 })
+          } else setPrefs({ glass: glassBefore < 1 ? glassBefore : 0.5 })
+        }}
+      />
+      <Toggle g={G.bolt} label="Lite Mode" on={perf === 'lite'} onClick={() => updateSettings({ perf: perf === 'lite' ? 'full' : 'lite' })} />
+      <Toggle g={G.expand} label="Full Screen" on={full} onClick={() => void toggleFullscreen()} />
+      <div className="g-cc-slider">
+        <b>Glass</b>
+        <label className="g-cc-track" style={{ ['--v' as string]: 1 - level }}>
+          <i aria-hidden />
+          <Glyph g={G.drop} size={16} />
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={1 - level}
+            disabled={reduced}
+            aria-label="Glass clarity"
+            onChange={e => setPrefs({ glass: 1 - Number(e.target.value) })}
+          />
+        </label>
+      </div>
+      <div className="g-cc-foot">
+        <span className="os-hint">⌥C Control Center · ⌥N Notifications</span>
         <button
           type="button"
           className="os-btn"
           data-variant="ghost"
           data-size="sm"
           onClick={() => {
-            openApp('settings')
+            openApp('settings', { tab: 'theme' })
             closePanel('controls')
           }}
         >
-          Settings…
+          Appearance…
         </button>
       </div>
     </div>
   )
 }
 
-/* ---------------------------------------------------------- notifications */
+/* ---------------------------------------------------- notification center */
 
 const ago = (at: number, now: number) => {
   const m = Math.floor((now - at) / 60000)
-  return m < 1 ? 'now' : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h`
+  return m < 1 ? 'now' : m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ago`
 }
 
 function Month({ d }: { d: Date }) {
@@ -421,11 +432,8 @@ function Month({ d }: { d: Date }) {
   // 1 Jan 2023 was a Sunday: localised narrow weekday names.
   const names = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'narrow' }))
   return (
-    <section className="nos-widget nos-w-cal" aria-label="Calendar">
-      <header>
-        <b>{d.toLocaleDateString(undefined, { month: 'long' })}</b>
-        <span>{y}</span>
-      </header>
+    <section className="g-widget g-w-cal" aria-label="Calendar">
+      <header>{d.toLocaleDateString(undefined, { month: 'long' }).toUpperCase()}</header>
       <ol>
         {names.map((n, i) => (
           <li key={`n${i}`}>{n}</li>
@@ -443,10 +451,10 @@ function Month({ d }: { d: Date }) {
   )
 }
 
-export function Notifications({ anim }: { anim: boolean }) {
+export function NotificationCenter({ anim }: { anim: boolean }) {
   const ref = useRef<HTMLElement>(null)
-  const away = 'translateX(calc(100% + 8px))'
-  useEnter(ref, anim, [{ transform: away }, { transform: 'none' }], 250)
+  const away = 'translateX(calc(100% + 12px))'
+  useEnter(ref, anim, [{ transform: away }, { transform: 'none' }], 450)
   const close = useLeave(ref, [{ transform: 'none' }, { transform: away }], 200, 'notifs')
   useDismiss(ref, close, 'notifs')
   const list = useStore(history, h => h)
@@ -454,40 +462,38 @@ export function Notifications({ anim }: { anim: boolean }) {
   const h24 = useSetting('clock24')
   const d = new Date(now)
   return (
-    <aside ref={ref} className="nos-panel nos-nc nos-scroll" aria-label="Notifications" onWheel={e => e.deltaX > 40 && close()}>
-      <header className="nos-nc-head">
-        <h2>{d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
+    <aside ref={ref} className="g-nc" aria-label="Notification Center" onWheel={e => e.deltaX > 40 && close()}>
+      <Style />
+      <div className="g-nc-list">
         {list.length > 0 && (
-          <button type="button" className="os-btn" data-variant="ghost" data-size="sm" onClick={() => history.set([])}>
-            Clear
-          </button>
+          <header className="g-nc-head">
+            <h2>Notifications</h2>
+            <button type="button" className="g-nc-clear" aria-label="Clear all" onClick={() => history.set([])}>
+              <Glyph g={G.x} size={12} w={1.8} />
+            </button>
+          </header>
         )}
-      </header>
-      <div className="nos-nc-list">
-        {list.length ? (
-          list.map(n => (
-            <article key={n.id} className="nos-nc-card">
-              {n.icon ? <Icon name={n.icon} size={18} /> : <Glyph d={G.bell} size={18} />}
-              <div>
-                <div className="nos-nc-top">
-                  <strong>{n.title}</strong>
-                  <time>{ago(n.at, now)}</time>
-                </div>
-                {n.body && <p>{n.body}</p>}
+        {list.map(n => (
+          <article key={n.id} className="g-nc-card">
+            <span className="g-nc-icon">{n.icon ? <Icon name={n.icon} size={32} /> : <Glyph g={G.bell} size={18} />}</span>
+            <div>
+              <div className="g-nc-top">
+                <strong>{n.title}</strong>
+                <time>{ago(n.at, now)}</time>
               </div>
-            </article>
-          ))
-        ) : (
-          <p className="nos-nc-empty">No notifications</p>
-        )}
+              {n.body && <p>{n.body}</p>}
+            </div>
+          </article>
+        ))}
       </div>
-      <div className="nos-nc-widgets">
-        <Month d={d} />
-        <section className="nos-widget nos-w-clock" aria-label="Clock">
+      <div className="g-nc-widgets">
+        <section className="g-widget g-w-clock" aria-label="Clock">
           <small>{d.toLocaleDateString(undefined, { weekday: 'long' })}</small>
           <time>{formatTime(now, { h24 }).replace(/\s?[AP]M$/i, '')}</time>
           <small>{d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}</small>
         </section>
+        <Month d={d} />
+        {!list.length && <p className="g-nc-empty">No Notifications</p>}
       </div>
     </aside>
   )
@@ -495,21 +501,23 @@ export function Notifications({ anim }: { anim: boolean }) {
 
 /* ------------------------------------------------------------------- apps */
 
+/** Apps view (spec 5.10): full-screen blurred backdrop, a search field and a grid of up to 7 columns. */
 export function AppsGrid({ anim }: { anim: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLDivElement>(null)
   const [q, setQ] = useState('')
-  const list = useMemo(() => searchApps(q, 'newos'), [q])
-  useEnter(ref, anim, [{ opacity: 0 }, { opacity: 1 }], 200)
-  useEnter(grid, anim, [{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], 200)
-  const close = useLeave(ref, [{ opacity: 1 }, { opacity: 0 }], 150, 'apps')
+  const list = useMemo(() => searchApps(q, 'glass'), [q])
+  useEnter(ref, anim, [{ opacity: 0 }, { opacity: 1 }], 220, 'ease-out')
+  useEnter(grid, anim, [{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 1, transform: 'none' }], 420)
+  const close = useLeave(ref, [{ opacity: 1 }, { opacity: 0 }], 160, 'apps')
   useDismiss(ref, close, 'apps')
   const launch = (id: string, el?: HTMLElement | null) => {
     launchOrFocus(id, el ?? undefined)
     closePanel('apps')
   }
   return (
-    <div ref={ref} className="nos-apps" role="dialog" aria-label="Apps" onPointerDown={e => (e.target === e.currentTarget || e.target === grid.current) && close()}>
+    <div ref={ref} className="g-apps" role="dialog" aria-label="Apps" onPointerDown={e => (e.target === e.currentTarget || e.target === grid.current) && close()}>
+      <Style />
       <input
         className="os-input"
         data-kind="search"
@@ -521,16 +529,16 @@ export function AppsGrid({ anim }: { anim: boolean }) {
         onChange={e => setQ(e.target.value)}
         onKeyDown={e => e.key === 'Enter' && list[0] && launch(list[0].id, grid.current?.querySelector('.os-icon-img'))}
       />
-      <div ref={grid} className="nos-apps-grid nos-scroll" role="list">
+      <div ref={grid} className="g-apps-grid" role="list">
         {list.map((a, i) => (
-          <button key={a.id} type="button" role="listitem" className="nos-apps-item" data-first={(q && i === 0) || undefined} onClick={e => launch(a.id, e.currentTarget.querySelector<HTMLElement>('.os-icon-img'))}>
+          <button key={a.id} type="button" role="listitem" className="g-apps-item" data-first={(q && i === 0) || undefined} onClick={e => launch(a.id, e.currentTarget.querySelector<HTMLElement>('.os-icon-img'))}>
             <span className="os-icon-img">
-              <Icon name={a.icon} size={64} />
+              <Icon name={a.icon} size={80} />
             </span>
-            <span className="nos-apps-label">{appName(a, 'newos')}</span>
+            <span className="g-apps-label">{appName(a, 'glass')}</span>
           </button>
         ))}
-        {!list.length && <p className="nos-apps-none">No apps match “{q}”.</p>}
+        {!list.length && <p className="g-apps-none">No apps match “{q}”.</p>}
       </div>
     </div>
   )

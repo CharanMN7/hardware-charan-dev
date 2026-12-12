@@ -8,7 +8,7 @@ import type { ThemeId } from '@os/core/types'
 /** retro: 1-bit + patterns; classic: the two-row 28-colour box; modern: 12 refined colours + a colour well. */
 export type PaletteKind = 'retro' | 'classic' | 'modern'
 
-export const kindFor = (theme: ThemeId): PaletteKind => (theme === 'retro' ? 'retro' : theme === 'newos' ? 'modern' : 'classic')
+export const kindFor = (theme: ThemeId): PaletteKind => (theme === 'retro' ? 'retro' : theme === 'newos' || theme === 'glass' ? 'modern' : 'classic')
 
 export interface Swatch { hex: string; name: string }
 

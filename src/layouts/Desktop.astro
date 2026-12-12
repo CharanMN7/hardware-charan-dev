@@ -19,12 +19,12 @@ const { open, args, ...seo } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en" data-theme="newos" data-form="desktop" data-input="mouse" data-perf="full" data-scheme="light" data-motion="full">
+<html lang="en" data-theme="glass" data-form="desktop" data-input="mouse" data-perf="full" data-scheme="light" data-motion="full">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f4f4f5" />
+    <meta name="theme-color" content="#f2f2f2" />
     <Seo {...seo} />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
@@ -43,7 +43,6 @@ const { open, args, ...seo } = Astro.props;
         var q = new URLSearchParams(location.search);
         ['theme', 'form', 'input', 'perf', 'scheme'].forEach(function (k) { if (q.get(k)) s[k] = q.get(k); });
         if (s.theme) d.dataset.theme = s.theme;
-        if (s.accent) d.dataset.accent = s.accent;
         var mm = function (q) { return window.matchMedia(q).matches; };
         var touch = mm('(pointer: coarse)') || (navigator.maxTouchPoints > 1 && !mm('(pointer: fine)'));
         var form = s.form && s.form !== 'auto' ? s.form : (window.innerWidth < 640 ? 'phone' : touch ? 'tablet' : 'desktop');
@@ -53,7 +52,7 @@ const { open, args, ...seo } = Astro.props;
         d.dataset.scheme = dark ? 'dark' : 'light';
         d.dataset.motion = mm('(prefers-reduced-motion: reduce)') ? 'reduced' : 'full';
         d.dataset.transparency = mm('(prefers-reduced-transparency: reduce)') ? 'reduced' : 'full';
-        var tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.content = dark ? '#09090b' : '#f4f4f5';
+        var tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.content = dark ? '#1e1e1e' : '#f2f2f2';
         if (s.perf === 'lite') d.dataset.perf = 'lite';
         else if (s.perf !== 'full') {
           var n = navigator, mem = n.deviceMemory, tier = n.cpuPerformance, cores = n.hardwareConcurrency, c = n.connection, pr = null;
@@ -66,8 +65,8 @@ const { open, args, ...seo } = Astro.props;
       })();
     </script>
     <style is:inline>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #f4f4f5; }
-      html[data-scheme="dark"] body { background: #09090b; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #e9d6c4; }
+      html[data-scheme="dark"] body { background: #17121b; }
       #root { position: fixed; inset: 0; z-index: 1; }
       #boot { position: fixed; inset: 0; display: grid; place-items: center; background: inherit; }
       #boot i { width: 120px; height: 3px; border-radius: 3px; background: rgba(127,127,127,.25); overflow: hidden; position: relative; }

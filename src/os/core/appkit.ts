@@ -47,10 +47,10 @@ export function saveWindowArgs(winId: string, args: Record<string, unknown>) {
   setArgs(winId, { ...cur, ...args })
 }
 
-/** "mac" themes show ⌘ shortcuts, "win" themes show Ctrl+. */
+/** "mac" themes (a global menu bar: retro, new os, glass) show ⌘ shortcuts, "win" themes show Ctrl+. */
 export function useShortcutStyle(): 'mac' | 'win' {
   const t = useTheme()
-  return t.id === 'retro' || t.id === 'newos' ? 'mac' : 'win'
+  return t.features.globalMenuBar ? 'mac' : 'win'
 }
 
 /**

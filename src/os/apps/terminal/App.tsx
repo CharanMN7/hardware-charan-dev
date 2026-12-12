@@ -11,10 +11,10 @@ import { Button } from '@os/ui'
 import { alive, banner, CAP, complete, history, promptFor, pushHistory, resolve, run, terminalName, USER, type Line, type LineData, type Prompt, type Session, type Style } from './shell'
 import './terminal.css'
 
-/** Terminal surface per theme: a black console (exp, OS 7), a dark ink panel (new os), paper (retro and any future theme). */
+/** Terminal surface per theme: a black console (exp, OS 7), a dark ink panel (new os, glass), paper (retro and any future theme). */
 type Look = 'console' | 'dark' | 'paper'
 
-const lookFor = (id: string): Look => (id === 'exp' || id === 'os7' ? 'console' : id === 'newos' ? 'dark' : 'paper')
+const lookFor = (id: string): Look => (id === 'exp' || id === 'os7' ? 'console' : id === 'newos' || id === 'glass' ? 'dark' : 'paper')
 const styleFor = (id: string): Style => (id === 'exp' || id === 'os7' ? 'win' : 'unix')
 const baseSize = (id: string) => (id === 'retro' ? 16 : 13)
 

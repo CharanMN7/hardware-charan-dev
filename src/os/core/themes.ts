@@ -15,7 +15,7 @@ import { insets, retitleForTheme } from './wm'
  */
 const modules = import.meta.glob<{ default: ThemeManifest }>('../themes/*/manifest.ts', { eager: true })
 
-const ORDER: ThemeId[] = ['retro', 'exp', 'os7', 'newos']
+const ORDER: ThemeId[] = ['retro', 'exp', 'os7', 'newos', 'glass']
 export const themeManifests: ThemeManifest[] = Object.values(modules)
   .map(m => m.default)
   .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
@@ -87,6 +87,12 @@ function applyInsets(m: ThemeModule) {
   st.setProperty('--os-work-right', `${i.right}px`)
   st.setProperty('--os-work-bottom', `${i.bottom}px`)
   st.setProperty('--os-work-left', `${i.left}px`)
+}
+
+/** Re-apply the active theme's work-area insets, e.g. after a theme preference changed its Dock size. */
+export function refreshInsets() {
+  const m = theme.get().module
+  if (m) applyInsets(m)
 }
 
 export async function activateTheme(id: ThemeId) {

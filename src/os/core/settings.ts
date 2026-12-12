@@ -30,7 +30,7 @@ export interface Settings {
 const KEY = 'os.settings'
 
 const DEFAULTS: Settings = {
-  theme: 'newos',
+  theme: 'glass',
   perf: 'auto',
   form: 'auto',
   input: 'auto',

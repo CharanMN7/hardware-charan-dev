@@ -14,6 +14,8 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   site: 'https://hardware.charan.dev',
   output: 'static',
+  // The desktop fills the viewport; Astro's dev toolbar would sit on top of the Dock.
+  devToolbar: { enabled: false },
   trailingSlash: 'never',
   build: { format: 'file' },
   integrations: [
