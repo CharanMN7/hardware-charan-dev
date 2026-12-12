@@ -1,6 +1,6 @@
 # Hardware with Charan
 
-A public learning journal for exploring electronics and hardware — blog posts, curated resources, and small projects. A static [Astro](https://astro.build) site, deployed as an assets-only Cloudflare Worker. The blog is [Inkform](https://github.com/inkform-dev/framework)'s, through `@inkform/astro`.
+A public learning journal for exploring electronics and hardware, built as a desktop in the browser: the blog, resources and (soon) a parts cabinet and courses are apps that open in windows. The look is **Glass**, modelled on the latest macOS with original artwork, and you can make it yours in Settings (light/dark, accent colour, glass level, wallpaper, Dock). Static [Astro](https://astro.build) + React, deployed as an assets-only Cloudflare Worker. The blog is [Inkform](https://github.com/inkform-dev/framework)'s, through `@inkform/astro`.
 
 ## Quick start
 
@@ -28,17 +28,20 @@ Open [http://localhost:4321](http://localhost:4321).
 
 ```
 content/blog/        # MDX blog posts (Inkform format)
-public/              # Icons, manifest, Cloudflare _headers and _redirects
+docs/design/         # the Glass theme's design research and static sample
+public/              # icons, manifest, Cloudflare _headers and _redirects
 src/
-  pages/             # /, /blog, /blog/<slug>, /resources, /projects, 404, rss.xml, robots.txt
-  layouts/           # BaseLayout (head, SEO, font), SiteLayout (header, footer)
-  components/        # Seo, Icon, Carousel, blog cards
-  data/resources.ts  # The resources page's links
-  lib/               # Site facts, shadcn class recipes, icon SVGs
-  styles/global.css  # Tailwind v4 and the color tokens
+  pages/             # /, /blog, /blog/<slug>, /resources, 404, rss.xml, robots.txt, data/*.json
+  layouts/Desktop.astro  # head + SEO, pre-paint boot script, static content, desktop root
+  os/                # the desktop (React), ported from github.com/devsForFun/os
+    core/            # state, settings, window manager, themes, apps, virtual files
+    shell/, ui/      # shell parts and the controls apps are built from
+    themes/glass/    # the Glass theme
+    apps/            # blog, resources, about + files, notes, terminal, paint, calculator, clock, settings, trash
+  data/resources.ts  # the Resources app's links
 ```
 
-Every page ships no JavaScript except the home page, for its carousel (Embla, about 7 KB gzipped). Blog posts render at build time.
+Each URL opens the desktop with its app: `/blog/<slug>` opens that post in the Blog window. Each page still ships its title, description, JSON-LD and text as static HTML for search engines and visitors without JavaScript.
 
 ## Blog
 
@@ -57,7 +60,7 @@ status: published
 ---
 ```
 
-`@inkform/astro` loads them (`getBlogPosts()`) and renders each body with the framework's MDX pipeline and components (`<Content>`), inside this site's layout. Drafts (`status: draft`) and posts scheduled for a later date are left out. Every post is in the sitemap and the RSS feed (`/rss.xml`).
+`@inkform/astro` loads them (`getBlogPosts()`) and renders each body with the framework's MDX pipeline at build time into `/data/posts/<slug>.json`, which the Blog app displays. Drafts (`status: draft`) and posts scheduled for a later date are left out. Every post is in the sitemap and the RSS feed (`/rss.xml`).
 
 ## SEO
 

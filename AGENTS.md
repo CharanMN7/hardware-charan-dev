@@ -3,18 +3,26 @@
 ## Stack
 
 - Astro 7, fully static (`output: 'static'`, no adapter), deployed as an assets-only Cloudflare Worker (`wrangler.jsonc`, no `main`) by Workers Builds. Node 22.23.4+ (`.nvmrc`).
-- Tailwind CSS v4 through `@tailwindcss/vite`; color tokens in `src/styles/global.css`.
-- The shadcn/ui look is kept as class recipes in `src/lib/ui.ts` (`button()`, `badge()`), used from `.astro` files. There is no React on the client.
-- Icons are inline SVG strings in `src/lib/icons.ts`, rendered by `src/components/Icon.astro`.
+- **The site is a desktop.** Every route renders `src/layouts/Desktop.astro`, which boots `src/os/main.tsx`: a React web desktop (window manager, menu bar, Dock, apps) ported from Charan's `os` repo (github.com/devsForFun/os). The route only picks the first app (`open`/`args` on `#root`, read by `src/os/core/launch.ts`).
+- Look: the **Glass** theme (`src/os/themes/glass`), modelled on the latest macOS with original artwork. Its spec is `docs/design/macos-research.md`; the static reference is `docs/design/sample/`. Themes are swappable (a Tron theme is planned): a theme is `src/os/themes/<id>/` (manifest + ThemeModule + scoped CSS), see the os repo's `docs/architecture/`.
+
+## Layout
+
+- `src/os/core`: framework-free state and services (store, settings, env, window manager, themes, apps, fs).
+- `src/os/shell`, `src/os/ui`: theme-agnostic shell and the control primitives apps use (`@os/ui`).
+- `src/os/apps/<id>/`: one folder per app (`manifest.ts` eager, `App.tsx` lazy). Site apps: `blog`, `resources`, `about`. From os: files, notes, terminal (with hardware commands in `apps/terminal/hardware.ts`), paint, calculator, clock, settings, trash, viewer, gallery.
+- `src/pages`: one Astro page per route (`/`, `/blog`, `/blog/<slug>`, `/resources`, `404`), plus build-time data for apps: `/data/posts.json`, `/data/posts/<slug>.json`, and `rss.xml`, `robots.txt`.
+- `src/layouts/Desktop.astro`: head tags (`Seo.astro`), the pre-paint boot script (theme, scheme, form, perf), static page content for search engines and no-JS visitors, and the desktop root.
 
 ## Project-specific notes
 
-- **Blog**: `content/blog/*.mdx`, loaded and rendered by `@inkform/astro` with `docs: false` (`getBlogPosts()`, `<Content>`). React runs at build time only, for Inkform's MDX components. Changes Inkform needs go to `inkform-dev/framework` as PRs.
-- **No JavaScript by default.** Only the home carousel ships a script (vanilla Embla). Add client code only where a page needs it, and prefer an Astro `<script>` over a React island.
-- **URLs**: `trailingSlash: 'never'` + `build.format: 'file'`, served with `html_handling: "drop-trailing-slash"`. Canonicals, the sitemap and RSS links have no trailing slash. Trailing-slash forms of any path 308 via the generic rules in `public/_redirects`; add a `/:a/:b/:c/` rule if a URL ever goes deeper than two segments.
-- **Check against Cloudflare locally** with `npm run cf:preview` (wrangler dev), not only `astro preview`: redirects, headers and the 404 page come from the asset router.
-- **No server code.** If some ever becomes necessary, add a Worker entry (`main`, `assets.binding: "ASSETS"`, `assets.run_worker_first` for its paths) rather than a Pages Function. Runtime secrets are Worker secrets, not build variables.
-- **SEO**: every page goes through `SiteLayout` → `BaseLayout` → `Seo.astro`. Pass `title`, `description` and JSON-LD per page.
+- **Imports**: `@os/*` → `src/os/*`, `@/*` → `src/*`.
+- **Blog**: `content/blog/*.mdx`, loaded and rendered by `@inkform/astro` with `docs: false` at build time into JSON; the Blog app shows that HTML with Inkform's prose CSS mapped onto theme tokens. Changes Inkform needs go to `inkform-dev/framework` as PRs.
+- **Apps use only `@os/ui` primitives and `--os-*` tokens**, never theme markup or raw colours, so they look right in every theme.
+- **Porting from os**: core/shell/ui/theme files are copies. Local changes to them: `core/types.ts` (site icon names), `core/launch.ts` (`handlePageLaunch`), `main.tsx`, `core/fs.ts` (welcome note), `apps/terminal/*`, `apps/about/*`, `core/brand.ts`. Re-apply these when syncing from os.
+- **SEO is secondary** but kept: each route has its title, description, canonical and JSON-LD, and its content as static HTML under the desktop.
+- **URLs**: `trailingSlash: 'never'` + `build.format: 'file'`, served with `html_handling: "drop-trailing-slash"`. Trailing-slash forms of any path 308 via the generic rules in `public/_redirects`.
+- **Check against Cloudflare locally** with `npm run cf:preview` (wrangler dev): redirects, headers and the 404 page come from the asset router.
+- **No server code.** If some becomes necessary, add a Worker entry (`main`, `assets.binding: "ASSETS"`, `assets.run_worker_first`) rather than a Pages Function.
 - **No auth and no database.** If one is ever needed, use Neon.
-- **Images**: placeholders come from `placehold.co`; swap for real assets before launch.
-- **Port**: `astro dev` on 4321.
+- **Dev server**: `npm run dev` (`astro dev`); the Claude launch config is `hardware-dev` on port 4330. QA overrides that don't touch saved settings: `/?theme=glass&scheme=dark&form=phone&perf=lite`.
