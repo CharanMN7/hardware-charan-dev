@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1600" viewBox="0 0 2560 1600">
+  <!-- Graphite: original artwork for the Glass theme (os). Baked to WebP by scripts/bake-wallpapers.mjs. -->
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#3A3B40"/><stop offset=".55" stop-color="#2C2D31"/><stop offset="1" stop-color="#1D1E21"/></linearGradient>
+    <linearGradient id="r1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#55575E"/><stop offset="1" stop-color="#3E4046"/></linearGradient>
+    <linearGradient id="r2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2A2C31"/><stop offset="1" stop-color="#4A4D55"/></linearGradient>
+    <linearGradient id="r3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#686B73"/><stop offset="1" stop-color="#A9ACB3"/></linearGradient>
+    <filter id="soft" filterUnits="userSpaceOnUse" x="-600" y="-600" width="3760" height="2800"><feGaussianBlur stdDeviation="60"/></filter>
+    <filter id="mist" filterUnits="userSpaceOnUse" x="-600" y="-600" width="3760" height="2800"><feGaussianBlur stdDeviation="120"/></filter>
+    <filter id="edge" filterUnits="userSpaceOnUse" x="-600" y="-600" width="3760" height="2800"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="hair" filterUnits="userSpaceOnUse" x="-600" y="-600" width="3760" height="2800"><feGaussianBlur stdDeviation="1.5"/></filter>
+  </defs>
+  <rect width="2560" height="1600" fill="url(#base)"/>
+  <g transform="rotate(4 1280 800)">
+    <ellipse cx="1300" cy="200" rx="900" ry="520" fill="rgb(255 255 255 / .06)" filter="url(#mist)"/>
+    <path d="M-200 1350 C 500 900, 1100 1300, 1700 700 S 2700 250, 2900 450" stroke="url(#r1)" stroke-width="520" fill="none" filter="url(#soft)"/>
+    <path d="M-200 500 C 600 800, 1300 300, 2000 650 S 2700 1150, 2900 1000" stroke="url(#r2)" stroke-width="360" fill="none" filter="url(#soft)" opacity=".85"/>
+    <path d="M-100 1100 C 700 700, 1400 1050, 2100 520 S 2600 300, 2800 330" stroke="url(#r3)" stroke-width="140" fill="none" filter="url(#edge)"/>
+    <path d="M-100 1035 C 700 635, 1400 985, 2100 455 S 2600 235, 2800 265" stroke="rgb(255 255 255 / .22)" stroke-width="3" fill="none" filter="url(#hair)"/>
+  </g>
+</svg>

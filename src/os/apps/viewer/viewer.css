@@ -1,0 +1,36 @@
+/* Viewer: layout only; colours from theme tokens. */
+.viewer-root { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--os-fg); background: var(--os-bg); outline: none; }
+.viewer-root > .os-toolbar { flex: none; }
+.viewer-spacer { flex: 1; }
+.viewer-meta { min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: pre; font-variant-numeric: tabular-nums; }
+.viewer-pct { display: inline-block; min-width: 4.5ch; text-align: center; font-variant-numeric: tabular-nums; }
+.viewer-glyph { display: block; flex: none; }
+:where(.viewer-root) .os-toolbar-btn:disabled { opacity: .4; }
+[data-input="touch"] .viewer-root .os-toolbar-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+
+/* The stage owns every gesture (touch-action: none) and never re-lays out its parent. */
+.viewer-stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; contain: strict; touch-action: none; background: var(--os-bg-2); }
+.viewer-stage[data-pannable="true"] { cursor: grab; }
+.viewer-stage[data-grabbing] { cursor: grabbing; }
+.viewer-img {
+  position: absolute; left: 0; top: 0; max-width: none; max-height: none; transform-origin: 0 0;
+  user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+  transition: opacity var(--os-dur, 160ms) var(--os-ease, ease-out);
+}
+.viewer-stage[data-loading="true"] .viewer-img { opacity: 0; transition: none; }
+.viewer-stage[data-pixels="true"] .viewer-img { image-rendering: pixelated; }
+
+/* Phone: controls at the bottom, within thumb reach. */
+.viewer-root[data-form="phone"] > .os-toolbar { order: 3; justify-content: space-between; border-top: 1px solid var(--os-border); border-bottom: 0; }
+.viewer-root[data-form="phone"] > .viewer-count { order: 2; flex: none; padding: 6px; text-align: center; background: var(--os-bg-2); font-variant-numeric: tabular-nums; }
+
+/* Info card (non-pictures, missing files, undecodable pictures). */
+.viewer-center { align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; overflow: auto; }
+.viewer-center > p { margin: 0; }
+/* An undecodable picture: a note inside the stage, so the toolbar, keys and swipes keep working. */
+.viewer-failed { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.viewer-info-name { margin: 4px 0 0; max-width: 100%; font-size: 1.25em; font-weight: 600; overflow-wrap: anywhere; }
+.viewer-info-meta { display: grid; grid-template-columns: auto minmax(0, auto); gap: 4px 14px; margin: 6px 0; text-align: left; }
+.viewer-info-meta dt { color: var(--os-fg-muted); text-align: right; }
+.viewer-info-meta dd { margin: 0; overflow-wrap: anywhere; }
+.viewer-info-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }

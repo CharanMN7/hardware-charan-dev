@@ -1,0 +1,215 @@
+/*
+ * Paint layout. Colours come from theme tokens; the only literal colours are
+ * picture content (swatches set --sw / --pat inline). Theme families:
+ * [data-kind="retro"] (1-bit + patterns), "classic" (28-colour box), "modern".
+ */
+.paint-root {
+  --paint-btn: 28px;
+  --paint-sw: 16px;   /* swatch visual size */
+  --paint-sw-hit: 16px; /* swatch hit size */
+  position: relative; display: grid; height: 100%; min-height: 0; min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas: "side view" "pal pal" "status status";
+  background: var(--os-bg); color: var(--os-fg);
+}
+[data-input="touch"] .paint-root { --paint-btn: 44px; --paint-sw: 28px; --paint-sw-hit: 44px; }
+.paint-root > .os-statusbar { grid-area: status; min-width: 0; overflow: hidden; white-space: nowrap; }
+.paint-root > .os-statusbar > .os-statusbar-cell:first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.paint-pos { display: inline-block; min-width: 7ch; font-variant-numeric: tabular-nums; }
+.paint-glyph { display: block; flex: none; }
+
+/* ---------------------------------------------------------------- tools */
+.paint-side {
+  grid-area: side; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 6px; min-height: 0; overflow-x: hidden; overflow-y: auto;
+  background: var(--os-bg-2); border-right: 1px solid var(--os-border);
+}
+.paint-root .paint-side .paint-tools.os-toolbar,
+.paint-root .paint-side .paint-opt-group.os-toolbar {
+  display: grid; grid-template-columns: repeat(2, var(--paint-btn)); grid-auto-rows: var(--paint-btn);
+  gap: 2px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; min-height: 0;
+}
+.paint-root .paint-side :is(.paint-tool, .paint-opt).os-toolbar-btn {
+  width: var(--paint-btn); height: var(--paint-btn); min-width: 0; min-height: 0; padding: 0; margin: 0;
+  display: grid; place-items: center; gap: 0;
+}
+/* Fill styles stack in one column of wide buttons, like the classic option box. */
+.paint-root .paint-side .paint-opt-group[data-fill].os-toolbar { grid-template-columns: calc(var(--paint-btn) * 2 + 2px); }
+.paint-root .paint-side .paint-opt-group[data-fill] .paint-opt.os-toolbar-btn { width: 100%; }
+.paint-root .paint-tools-sep.os-toolbar-sep { grid-column: 1 / -1; width: auto; height: 1px; margin: 3px 2px; align-self: center; }
+.paint-opts {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px;
+  border: 1px solid var(--os-border); border-radius: var(--os-radius); min-height: calc(var(--paint-btn) + 10px);
+}
+.paint-opts[data-empty] { visibility: hidden; }
+.paint-opt-num { font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1; }
+/* The chosen tool must be unmistakable. Retro inverts it (black tile, white glyph) and new os
+   uses its solid primary; exp/os7 use their theme's own pressed toolbar button (fallback below). */
+.paint-root:is([data-kind="retro"], [data-kind="modern"]) .paint-side :is(.paint-tool, .paint-opt)[aria-pressed="true"] {
+  background: var(--os-accent); color: var(--os-accent-fg);
+}
+/* Fallback for exp/os7 if the theme leaves pressed toolbar buttons unstyled: a pale selection tile.
+   Specificity (0,2,1) sits above a theme's base `.os-toolbar-btn` rule and below its pressed rule. */
+:where(.paint-root[data-kind="classic"] .paint-side) button:is(.paint-tool, .paint-opt)[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--os-selection-bg) 22%, var(--os-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--os-selection-bg) 75%, var(--os-fg));
+}
+
+/* ------------------------------------------------------------ the view */
+.paint-view {
+  grid-area: view; position: relative; display: flex; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; outline: none;
+  background: var(--os-bg-2);
+}
+/* Classic painters: a darker work area around the page (mixed from tokens, no theme colour). */
+.paint-root[data-kind="classic"] .paint-view { background: color-mix(in srgb, var(--os-fg-muted) 55%, var(--os-bg-2)); }
+/* new os: the page floats on a muted canvas with room around it; chrome sits on the plain surface. */
+.paint-root[data-kind="modern"] :is(.paint-side, .paint-palette) { background: var(--os-bg); }
+.paint-root[data-kind="modern"] .paint-view { padding: 16px; }
+.paint-root[data-kind="modern"][data-form="phone"] .paint-view { padding: 8px; }
+.paint-root[data-kind="modern"] .paint-stage { box-shadow: 0 0 0 1px var(--os-border), 0 1px 2px color-mix(in srgb, var(--os-fg) 8%, transparent), 0 8px 24px -8px color-mix(in srgb, var(--os-fg) 18%, transparent); }
+[data-perf="lite"] .paint-root[data-kind="modern"] .paint-stage { box-shadow: 0 0 0 1px var(--os-border); }
+.paint-view:focus-visible { box-shadow: inset 0 0 0 2px var(--os-accent); }
+.paint-stage {
+  position: relative; flex: none; margin: auto; touch-action: none; cursor: crosshair;
+  box-shadow: 0 0 0 1px var(--os-border);
+  /* canvases are their own layer; nothing inside the stage reflows the window */
+  contain: layout size;
+}
+/* Classic painters keep the picture in the top-left corner of the work area. */
+.paint-root:is([data-kind="retro"], [data-kind="classic"]):not([data-form="phone"]) .paint-stage { margin: 8px auto auto 8px; }
+.paint-stage[data-tool="text"] { cursor: text; }
+.paint-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.paint-stage[data-pixelated] > canvas { image-rendering: pixelated; }
+.paint-over { pointer-events: none; }
+.paint-root .paint-stage .paint-text {
+  position: absolute; z-index: 2; box-sizing: content-box; width: 6ch; min-width: 4ch; height: auto; min-height: 0;
+  margin: -2px 0 0 -2px; padding: 0 1px; border: 1px dashed var(--os-fg); border-radius: 0;
+  background: transparent; box-shadow: none; outline: none; line-height: 1; font-weight: 400;
+  --paint-ts-px: calc(var(--paint-ts, 24) * var(--paint-zoom, 1));
+  font-size: calc(var(--paint-ts-px) * 1px);
+}
+/* iOS zooms the whole page into an input whose text is under 16px: on touch (and phones) the box
+   keeps a 16px+ font and is scaled down to the on-canvas size instead. */
+[data-input="touch"] .paint-root .paint-stage .paint-text,
+.paint-root[data-form="phone"] .paint-stage .paint-text {
+  font-size: calc(max(16, var(--paint-ts-px)) * 1px);
+  transform: scale(calc(var(--paint-ts-px) / max(16, var(--paint-ts-px))));
+  transform-origin: 0 0;
+}
+
+/* ------------------------------------------------------------- palette */
+.paint-palette {
+  grid-area: pal; display: flex; align-items: center; gap: 10px; min-width: 0;
+  padding: 6px 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+  background: var(--os-bg-2); border-top: 1px solid var(--os-border);
+}
+.paint-current { position: relative; flex: none; width: 36px; height: 36px; margin: 0; padding: 0; border: 0; background: none; }
+[data-input="touch"] .paint-current { width: 48px; height: 48px; }
+.paint-cur { position: absolute; width: 58%; height: 58%; border: 1px solid var(--os-fg); pointer-events: none; }
+.paint-cur-1 { left: 2px; top: 2px; }
+.paint-cur-2 { right: 2px; bottom: 2px; }
+.paint-current:focus-visible { outline: 2px solid var(--os-accent); outline-offset: 1px; }
+
+.paint-swatches { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, var(--paint-sw-hit)); grid-auto-columns: var(--paint-sw-hit); gap: 2px; flex: none; }
+.paint-swatch, .paint-pattern { display: grid; place-items: center; margin: 0; padding: 0; border: 0; background: none; }
+.paint-swatch::before {
+  content: ""; display: block; width: var(--paint-sw); height: var(--paint-sw);
+  background: var(--sw); box-shadow: inset 0 0 0 1px var(--os-border);
+}
+.paint-swatch[aria-pressed="true"]::before { box-shadow: inset 0 0 0 1px var(--os-fg), 0 0 0 1px var(--os-fg); }
+:is(.paint-swatch, .paint-pattern):focus-visible { outline: 2px solid var(--os-accent); outline-offset: 0; }
+
+/* retro: the ink pair stacked, then two rows of patterns */
+.paint-swatches[data-set="retro"] { grid-template-rows: repeat(2, calc(var(--paint-sw-hit) - 2px)); }
+.paint-swatches[data-set="retro"] .paint-swatch::before { width: 22px; height: 14px; box-shadow: inset 0 0 0 1px var(--os-fg); }
+.paint-patterns { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 16px); grid-auto-columns: 24px; gap: 2px; flex: none; }
+[data-input="touch"] .paint-patterns { grid-template-rows: repeat(2, 44px); grid-auto-columns: 44px; }
+.paint-pattern::before {
+  content: ""; display: block; width: 22px; height: 14px;
+  background: var(--pat) 0 0 / 16px 16px; image-rendering: pixelated; box-shadow: inset 0 0 0 1px var(--os-fg);
+}
+[data-input="touch"] .paint-pattern::before { width: 34px; height: 28px; }
+.paint-pattern[aria-checked="true"]::before { outline: 2px solid var(--os-fg); outline-offset: 1px; }
+
+/* modern: one row of round swatches, overlapping round current colours */
+.paint-root[data-kind="modern"] { --paint-sw: 18px; --paint-sw-hit: 26px; }
+[data-input="touch"] .paint-root[data-kind="modern"] { --paint-sw: 28px; --paint-sw-hit: 44px; }
+.paint-swatches[data-set="modern"] { grid-template-rows: var(--paint-sw-hit); gap: 4px; }
+/* The ring is mixed from the text colour so ink-on-dark and paper-on-light swatches both keep an edge. */
+.paint-swatches[data-set="modern"] .paint-swatch::before { border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--os-fg) 18%, transparent); }
+.paint-swatches[data-set="modern"] .paint-swatch[aria-pressed="true"]::before { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--os-fg) 18%, transparent), 0 0 0 2px var(--os-bg), 0 0 0 3.5px var(--os-fg); }
+.paint-root[data-kind="modern"] .paint-cur { border-radius: 50%; border-color: color-mix(in srgb, var(--os-fg) 22%, transparent); box-shadow: 0 0 0 2px var(--os-bg); }
+/* `safe`: when the row overflows (narrow window) it scrolls from its start instead of clipping it. */
+.paint-root[data-kind="modern"] .paint-palette { justify-content: safe center; }
+
+.paint-well { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; }
+[data-input="touch"] .paint-well { width: 44px; height: 44px; }
+.paint-well > input { width: 24px; height: 24px; margin: 0; padding: 0; border: 1px solid var(--os-border); border-radius: var(--os-radius); background: none; }
+[data-input="touch"] .paint-well > input { width: 36px; height: 36px; }
+/* new os: the well is a hue ring (picture content colours) over an invisible native input. */
+.paint-root[data-kind="modern"] .paint-well > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.paint-well-ring {
+  width: var(--paint-sw); height: var(--paint-sw); border-radius: 50%; pointer-events: none;
+  background: conic-gradient(#ef4444, #facc15, #22c55e, #14b8a6, #0ea5e9, #6366f1, #a855f7, #ec4899, #ef4444);
+  -webkit-mask: radial-gradient(circle, transparent 45%, #000 47%); mask: radial-gradient(circle, transparent 45%, #000 47%);
+}
+.paint-well:focus-within .paint-well-ring { outline: 2px solid var(--os-accent); outline-offset: 2px; }
+.paint-well > input::-webkit-color-swatch-wrapper { padding: 2px; }
+.paint-well > input::-webkit-color-swatch { border: 0; border-radius: inherit; }
+.paint-well > input::-moz-color-swatch { border: 0; border-radius: inherit; }
+
+/* -------------------------------------------------------- busy, dialogs */
+.paint-busy {
+  position: absolute; z-index: 5; top: 10px; left: 50%; transform: translateX(-50%);
+  padding: 4px 12px; border-radius: 999px; pointer-events: none;
+  background: var(--os-bg); color: var(--os-fg); border: 1px solid var(--os-border); box-shadow: var(--os-shadow-menu);
+}
+.paint-modal {
+  position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px;
+  background: color-mix(in srgb, var(--os-bg) 55%, transparent);
+}
+.paint-modal > .os-dialog.paint-dialog {
+  display: flex; flex-direction: column; gap: 14px; width: min(400px, 100%); max-height: 100%; margin: 0; padding: 18px;
+  background: var(--os-bg); color: var(--os-fg); border: 1px solid var(--os-border);
+  border-radius: var(--os-radius-window); box-shadow: var(--os-shadow-menu);
+}
+.paint-dialog .os-dialog-message { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.paint-dialog .os-field { display: flex; flex-direction: column; gap: 6px; }
+.paint-dialog .os-hint { margin: 0; }
+.paint-dialog-title { margin: 0; font-size: 1.08em; font-weight: 700; }
+.paint-modal .paint-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.paint-spacer { flex: 1; }
+.paint-open { min-height: 0; }
+.paint-root .paint-open-list.os-list { height: min(260px, 40vh); overflow: auto; }
+
+/* ------------------------------------------------------------- phone */
+/* One column: picture, palette, then options and tools along the bottom edge. */
+.paint-root[data-form="phone"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas: "view" "pal" "side";
+}
+.paint-root[data-form="phone"] .paint-side {
+  flex-direction: column-reverse; align-items: stretch; gap: 4px; padding: 4px 8px;
+  border-right: 0; border-top: 1px solid var(--os-border); overflow: visible;
+}
+/* Rows of buttons that share the width: every tool stays visible on a 360 px phone (buttons keep
+   the full 44 px height on touch and shrink in width only down to 30 px, then the row scrolls). */
+.paint-root[data-form="phone"] .paint-side .paint-tools.os-toolbar,
+.paint-root[data-form="phone"] .paint-side .paint-opt-group.os-toolbar {
+  display: flex; justify-content: safe center; height: var(--paint-btn);
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+.paint-root[data-form="phone"] .paint-side :is(.paint-tool, .paint-opt).os-toolbar-btn { flex: 1 1 0; width: auto; min-width: 30px; max-width: var(--paint-btn); height: 100%; }
+.paint-root[data-form="phone"] .paint-tools-sep.os-toolbar-sep { flex: none; width: 1px; height: 60%; margin: 0 4px; }
+/* The options row keeps its height for every tool, so the picture never jumps when switching
+   tools; tools without options show their hint there (phones have no status bar). */
+.paint-root[data-form="phone"] .paint-opts { flex-direction: row; justify-content: center; gap: 12px; min-height: var(--paint-btn); padding: 0; border: 0; }
+.paint-root[data-form="phone"] .paint-opts[data-empty] { visibility: visible; }
+.paint-opts-hint.os-hint { margin: 0; padding: 0 8px; align-self: center; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.paint-root[data-form="phone"] .paint-palette { padding: 4px 8px; gap: 8px; justify-content: safe center; }
+.paint-root[data-form="phone"] .paint-swatches,
+.paint-root[data-form="phone"] .paint-patterns { grid-template-rows: var(--paint-sw-hit); }
+.paint-root[data-form="phone"] .paint-swatches[data-set="retro"] { grid-template-rows: var(--paint-sw-hit); }
+.paint-root[data-form="phone"] .paint-modal > .os-dialog.paint-dialog { width: 100%; }

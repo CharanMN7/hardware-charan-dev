@@ -1,0 +1,163 @@
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from 'react'
+import { useEnv } from '@os/core/env'
+import { useTheme } from '@os/core/themes'
+import type { WinState } from '@os/core/types'
+import { canClose, closeWin, focus, minimize, toggleCollapse, toggleMaximize, useIsFocused, useMenus, useWin, useZ } from '@os/core/wm'
+import { animateClose, animateMinimize, animateOpen, animateRestore, minimizeTarget } from './anim'
+import { makeDoubleTap, NO_DRAG, startMove, startResize, type Edge } from './drag'
+import { HostSlot } from './AppHosts'
+
+const EDGES: Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
+
+/** Where the open animation starts (the icon that was clicked), set by launchers. */
+let launchOrigin: DOMRect | null = null
+export function setLaunchOrigin(r: DOMRect | null) {
+  launchOrigin = r
+}
+
+function WindowImpl({ id }: { id: string }) {
+  const win = useWin(id) as WinState | undefined
+  const active = useIsFocused(id)
+  const z = useZ(id)
+  const menus = useMenus(id)
+  const theme = useTheme()
+  const perf = useEnv('perf')
+  const input = useEnv('input')
+  const ref = useRef<HTMLElement>(null)
+  const prevMode = useRef(win?.mode)
+  const lastFocus = useRef<HTMLElement | null>(null)
+
+  // Native listeners: app content is a portal, so its React events don't bubble here.
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const down = () => focus(id)
+    const focusin = (e: FocusEvent) => {
+      if (e.target !== el) lastFocus.current = e.target as HTMLElement
+    }
+    el.addEventListener('pointerdown', down, true)
+    el.addEventListener('focusin', focusin)
+    return () => {
+      el.removeEventListener('pointerdown', down, true)
+      el.removeEventListener('focusin', focusin)
+    }
+  }, [id])
+
+  // Keyboard follows the active window: when this window becomes active from
+  // elsewhere (taskbar, dock, Alt+\`, another window closing), move DOM focus
+  // into it — back to the control that had focus last time.
+  useEffect(() => {
+    const el = ref.current
+    if (!active || !el || el.contains(document.activeElement)) return
+    const target = lastFocus.current?.isConnected && el.contains(lastFocus.current) ? lastFocus.current : el
+    target.focus({ preventScroll: true })
+  }, [active])
+
+  const outline = theme.features.outlineDrag || perf === 'lite'
+  const snap = theme.features.snap
+
+  // Open animation once, on mount.
+  useLayoutEffect(() => {
+    if (ref.current && win && win.mode !== 'minimized') animateOpen(ref.current, theme.features.openAnimation, launchOrigin, theme.features.motion?.open)
+    launchOrigin = null
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Restore animation when coming back from minimized.
+  useLayoutEffect(() => {
+    if (!win) return
+    if (prevMode.current === 'minimized' && win.mode !== 'minimized' && ref.current)
+      animateRestore(ref.current, minimizeTarget(id, win.appId), theme.features.motion?.restore)
+    prevMode.current = win.mode
+  }, [win?.mode, id, win])
+
+  const actions = useMemo(
+    () => ({
+      close: async () => {
+        if (!(await canClose(id))) return
+        const el = ref.current
+        if (!el) return closeWin(id)
+        await animateClose(el, theme.features.openAnimation, theme.features.motion?.close)
+        closeWin(id)
+      },
+      minimize: () => {
+        const el = ref.current
+        const w = el && win ? minimizeTarget(id, win.appId) : null
+        if (!el || !w) return minimize(id)
+        void animateMinimize(el, w, theme.features.motion?.minimize).then(() => minimize(id))
+      },
+      toggleMaximize: () => toggleMaximize(id),
+      toggleCollapse: () => toggleCollapse(id),
+    }),
+    [id, theme.features, win],
+  )
+
+  const doubleTap = useMemo(
+    () => makeDoubleTap(() => (theme.features.windowShade ? toggleCollapse(id) : toggleMaximize(id))),
+    [id, theme.features.windowShade],
+  )
+
+  const lastPointer = useRef('mouse')
+  const onTitlePointerDown = useCallback(
+    (e: RPointerEvent) => {
+      lastPointer.current = e.pointerType
+      if ((e.target as HTMLElement).closest(NO_DRAG)) return
+      // The pointerdown that completes a double-tap toggles; it must not also start a drag.
+      if (doubleTap(e)) return
+      if (ref.current) startMove(e, id, ref.current, { outline, snap })
+    },
+    [doubleTap, id, outline, snap],
+  )
+  const onTitleDoubleClick = useCallback(
+    (e: RMouseEvent) => {
+      // Touch double-taps are handled by makeDoubleTap; browsers also fire dblclick for them.
+      if (lastPointer.current !== 'mouse' || (e.target as HTMLElement).closest('button')) return
+      if (theme.features.windowShade) toggleCollapse(id)
+      else toggleMaximize(id)
+    },
+    [id, theme.features.windowShade],
+  )
+  const dragHandle = useMemo(
+    () => ({ onPointerDown: onTitlePointerDown, onDoubleClick: onTitleDoubleClick }),
+    [onTitlePointerDown, onTitleDoubleClick],
+  )
+
+  if (!win) return null
+  const normal = win.mode === 'normal'
+  const style: CSSProperties = normal
+    ? { transform: `translate(${win.x}px,${win.y}px)`, width: win.w, height: win.collapsed ? undefined : win.h, zIndex: 10 + z }
+    : { zIndex: 10 + z }
+
+  const Frame = theme.WindowFrame
+  return (
+    <section
+      ref={ref}
+      className="os-window"
+      role="dialog"
+      aria-labelledby={`${id}-title`}
+      data-win={id}
+      data-app={win.appId}
+      data-active={active}
+      data-state={win.mode}
+      data-collapsed={win.collapsed || undefined}
+      data-snap={win.snap ?? undefined}
+      style={style}
+      tabIndex={-1}
+    >
+      <Frame win={win} active={active} touch={input === 'touch'} dragHandle={dragHandle} actions={actions} menus={menus}>
+        <HostSlot id={id} />
+      </Frame>
+      {normal && win.resizable && !win.collapsed &&
+        EDGES.map(edge => (
+          <div
+            key={edge}
+            className="os-resize"
+            data-edge={edge}
+            onPointerDown={e => ref.current && startResize(e, id, edge, ref.current, { outline })}
+          />
+        ))}
+    </section>
+  )
+}
+
+export const Window = memo(WindowImpl)

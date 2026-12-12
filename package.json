@@ -1,6 +1,6 @@
 {
   "name": "hardware-charan-dev",
-  "description": "Hardware with Charan \u2014 notes, projects, and resources for learning electronics and hardware",
+  "description": "Hardware with Charan — notes, projects, and resources for learning electronics and hardware",
   "author": "Charan Manikanta Nalla",
   "website": "https://hardware.charan.dev",
   "version": "0.2.0",
@@ -21,23 +21,22 @@
     "clean:dotfiles": "find . -type f -name '._*' -exec rm -f {} +"
   },
   "dependencies": {
+    "@astrojs/react": "^7.1.10",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.7",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@fontsource-variable/inter": "^5.3.1",
     "@inkform/astro": "^0.3.0",
-    "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.14",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "embla-carousel": "^8.6.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.3",
-    "tailwindcss": "^4.3.5"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/react": "^19",
+    "@types/react-dom": "^19.3.0",
+    "@webgpu/types": "^0.1.74",
     "prettier": "^3.5.1",
     "typescript": "^5",
     "wrangler": "^4.173.0"

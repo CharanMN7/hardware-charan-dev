@@ -1,0 +1,79 @@
+/* Notes: layout only. Surfaces, borders and text colours are theme tokens or primitive skins. */
+.notes-root {
+  position: relative; display: grid; grid-template-columns: minmax(180px, 32%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%; min-height: 0; background: var(--os-bg);
+}
+.notes-root > .os-statusbar { grid-column: 1 / -1; }
+
+/* ------------------------------------------------------------- list pane */
+.notes-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--os-field-bg); border-right: 1px solid var(--os-border); }
+.notes-search { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px; }
+.notes-search > .os-input { flex: 1; min-width: 0; }
+.notes-side > .os-list.notes-list { flex: 1; min-height: 0; margin: 0; overflow: auto; border-width: 1px 0 0; border-radius: 0; }
+.notes-list > .os-list-item.notes-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 1px 8px;
+  height: auto; min-height: 44px; padding: 6px 10px; cursor: default;
+}
+.notes-item-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.notes-list > .notes-item > .notes-item-date { margin: 0; font-size: .88em; color: inherit; opacity: .7; white-space: nowrap; }
+.notes-item-preview { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92em; opacity: .7; }
+.notes-none { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center; }
+.notes-none > .os-hint { margin: 0; }
+
+/* ----------------------------------------------------------- editor pane */
+.notes-pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.notes-pane > .os-textarea.notes-editor {
+  flex: 1; min-height: 0; width: 100%; height: auto; margin: 0; padding: 12px 16px;
+  border: 0; border-radius: 0; box-shadow: none; outline: none; resize: none;
+  background: var(--os-field-bg); color: var(--os-fg);
+  font-size: var(--notes-fs, 1em); line-height: 1.5; tab-size: 4;
+}
+.notes-pane > .os-textarea.notes-editor:focus-visible { box-shadow: none; outline: none; }
+.notes-pane > .os-textarea.notes-editor[data-mono] { font-family: var(--os-font-mono); }
+.notes-pane > .os-textarea.notes-editor[wrap="off"] { white-space: pre; overflow-x: auto; }
+.notes-pane > .notes-editor[hidden] { display: none; }
+/* iOS zooms into fields under 16px: keep touch text at least that big. */
+[data-input="touch"] .notes-pane > .os-textarea.notes-editor { font-size: max(16px, var(--notes-fs, 16px)); }
+
+.notes-find { flex: none; }
+.notes-find > .os-toolbar { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+.notes-find .os-input { flex: 1; min-width: 60px; }
+.notes-find-count { flex: none; min-width: 64px; text-align: center; font-size: .9em; opacity: .75; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.notes-find .os-toolbar-btn { flex: none; justify-content: center; min-width: 28px; }
+.notes-glyph { display: block; flex: none; }
+[data-input="touch"] .notes-find .os-toolbar-btn { min-width: 44px; min-height: 44px; }
+
+/* --------------------------------------------------------- rename dialog */
+.notes-modal {
+  position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px;
+  background: color-mix(in srgb, var(--os-bg) 55%, transparent);
+}
+.notes-modal > .os-dialog.notes-dialog {
+  display: flex; flex-direction: column; gap: 14px; width: min(360px, 100%); margin: 0; padding: 18px;
+  background: var(--os-bg); color: var(--os-fg); border: 1px solid var(--os-border);
+  border-radius: var(--os-radius-window); box-shadow: var(--os-shadow-menu);
+}
+.notes-dialog .os-field { display: flex; flex-direction: column; gap: 6px; }
+.notes-dialog .os-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ----------------------------------------------------------------- phone */
+/* One pane at a time: list screen → editor screen (with its own back button). */
+.notes-root[data-form="phone"] { grid-template-columns: minmax(0, 1fr); }
+.notes-root[data-form="phone"][data-screen="list"] > .notes-pane,
+.notes-root[data-form="phone"][data-screen="editor"] > .notes-side,
+.notes-root[data-form="phone"][data-screen="list"] > .os-statusbar { display: none; }
+.notes-root[data-form="phone"] > .notes-side { border-right: 0; }
+.notes-root[data-form="phone"] .notes-list > .os-list-item.notes-item { min-height: 64px; padding: 10px 16px; }
+.notes-root[data-form="phone"] .notes-item-name { font-size: 16px; }
+.notes-root[data-form="phone"] .notes-search { padding: 8px 12px; }
+.notes-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 2px 4px; border-bottom: 1px solid var(--os-border); }
+.notes-bar > .os-btn { gap: 2px; }
+
+/* Find: current-match overlay (see FindMark). Text is transparent; only the mark paints. */
+.notes-markbox { position: absolute; z-index: 1; overflow: hidden; pointer-events: none; }
+.notes-markbox > div { color: transparent; }
+.notes-mark {
+  color: transparent; border-radius: 2px;
+  background: color-mix(in srgb, var(--os-accent) 28%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--os-accent) 65%, transparent);
+}

@@ -1,0 +1,36 @@
+/*
+ * Glass Settings › Appearance panel layout, loaded with settings.tsx (a lazy
+ * chunk) and mounted with the panel.
+ */
+[data-theme=glass] .g-set { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 620px; }
+[data-theme=glass] .g-set .os-group { padding: 0; }
+[data-theme=glass] .g-set-h { margin: 4px 0 -6px; font: 700 13px/16px var(--os-font); }
+[data-theme=glass] .g-set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 8px 14px; }
+[data-theme=glass] .g-set-row + .g-set-row { border-top: .5px solid var(--g-sep); }
+[data-theme=glass] .g-set-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+[data-theme=glass] .g-set-control { display: flex; align-items: center; justify-content: flex-end; flex: none; }
+[data-theme=glass] .g-set-row > .os-switch { flex: 1; flex-direction: row-reverse; justify-content: space-between; gap: 16px; }
+[data-theme=glass] .g-set-slider { display: flex; flex-direction: column; gap: 4px; width: 220px; }
+[data-theme=glass] .g-set-ticks { display: flex; justify-content: space-between; font-size: 11px; line-height: 14px; color: var(--g-label-2); }
+[data-theme=glass] .g-set-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+[data-theme=glass] .g-set-icons { display: flex; gap: 6px; padding: 6px 8px; border-radius: 14px; background: var(--g-wp-strait-lite); }
+[data-theme=glass][data-glass-icons=clear] .g-set-icons { background: var(--g-wp-tide-lite); }
+[data-theme=glass] .g-set-actions { display: flex; justify-content: flex-end; }
+[data-theme=glass] .g-ap-list { display: flex; gap: 14px; }
+[data-theme=glass] .g-ap { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--g-label-2); font: 400 11px/14px var(--os-font); outline: none; }
+[data-theme=glass] .g-ap[aria-checked=true] { color: var(--g-label); font-weight: 600; }
+[data-theme=glass] .g-ap-thumb { position: relative; width: 68px; height: 44px; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 .5px var(--g-ring); background: #f6ebdd; }
+[data-theme=glass] .g-ap-thumb[data-kind=dark] { background: #15101a; }
+[data-theme=glass] .g-ap-thumb[data-kind=auto] { background: linear-gradient(90deg, #f6ebdd 50%, #15101a 50%); }
+[data-theme=glass] .g-ap-thumb > i { position: absolute; left: 10px; top: 10px; width: 40px; height: 26px; border-radius: 5px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
+[data-theme=glass] .g-ap-thumb[data-kind=dark] > i { background: #2c2c2e; }
+[data-theme=glass] .g-ap-thumb[data-kind=auto] > i { background: linear-gradient(90deg, #fff 50%, #2c2c2e 50%); }
+[data-theme=glass] .g-ap-thumb > i::before { content: ""; position: absolute; left: 4px; top: 4px; width: 10px; height: 3px; border-radius: 2px; background: var(--os-accent); }
+[data-theme=glass] .g-ap[aria-checked=true] .g-ap-thumb { box-shadow: 0 0 0 3px var(--os-accent); }
+[data-theme=glass] .g-ap:focus-visible .g-ap-thumb { box-shadow: var(--os-focus); }
+[data-theme=glass] .g-swatches { display: flex; gap: 9px; }
+[data-theme=glass] .g-swatches button { position: relative; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .18); outline: none; }
+[data-theme=glass] .g-swatches [data-accent=multicolor] { background: conic-gradient(#e0383e, #f7821b, #ffc600, #62ba46, #0088ff, #953d96, #f74f9e, #e0383e); }
+[data-theme=glass] .g-swatches [aria-checked=true]::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #fff; }
+[data-theme=glass] .g-swatches button:focus-visible { box-shadow: 0 0 0 3px var(--g-focus); }
+

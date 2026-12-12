@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en" data-scheme="light" data-accent="multicolor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass theme sample</title>
+<link rel="stylesheet" href="glass.css">
+<script>
+  // ?scheme=dark&accent=purple&glass=0..1&panel=menu|cc|notif|none
+  (function () {
+    var q = new URLSearchParams(location.search), d = document.documentElement;
+    d.dataset.scheme = q.get('scheme') || 'light';
+    d.dataset.accent = q.get('accent') || 'multicolor';
+    if (q.get('glass')) d.style.setProperty('--glass', q.get('glass'));
+    d.dataset.panel = q.get('panel') || 'menu';
+  })();
+</script>
+<style>
+  html:not([data-panel="menu"]) .menu, html:not([data-panel="menu"]) #view-title[aria-expanded] { display: none; }
+  html[data-panel="menu"] #view-title { background: var(--mb-hi); }
+  html:not([data-panel="cc"]) .cc { display: none; }
+  html:not([data-panel="notif"]) .notif { display: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".3" stop-color="#fff" stop-opacity=".15"/>
+      <stop offset=".7" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/>
+    </linearGradient>
+    <linearGradient id="g-files" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#63B8FF"/><stop offset="1" stop-color="#1D74F5"/></linearGradient>
+    <linearGradient id="g-apps" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAFAFC"/><stop offset="1" stop-color="#DADAE0"/></linearGradient>
+    <linearGradient id="g-blog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB84D"/><stop offset="1" stop-color="#FF6B2C"/></linearGradient>
+    <linearGradient id="g-res" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3EDBC6"/><stop offset="1" stop-color="#0A93A8"/></linearGradient>
+    <linearGradient id="g-notes" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF4"/><stop offset="1" stop-color="#F3EDDC"/></linearGradient>
+    <linearGradient id="g-term" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#48484C"/><stop offset="1" stop-color="#1C1C1E"/></linearGradient>
+    <linearGradient id="g-calc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A5A60"/><stop offset="1" stop-color="#2A2A2E"/></linearGradient>
+    <linearGradient id="g-clock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6E6EA"/></linearGradient>
+    <linearGradient id="g-set" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9BEC7"/><stop offset="1" stop-color="#6B717C"/></linearGradient>
+    <linearGradient id="g-paint" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EDEBF2"/></linearGradient>
+
+    <!-- every tile: body 52/64 (81%), radius 23% of the body, rim + 27 darker edge (8.1) -->
+    <symbol id="tile-edge" viewBox="0 0 64 64">
+      <rect x="6.5" y="6.5" width="51" height="51" rx="11.6" fill="none" stroke="url(#rim)" stroke-width="1"/>
+      <rect x="6.25" y="6.25" width="51.5" height="51.5" rx="11.8" fill="none" stroke="#000" stroke-opacity=".1" stroke-width=".5"/>
+    </symbol>
+
+    <symbol id="i-files" viewBox="0 0 64 64">
+      <rect x="6" y="6" width="52" height="52" rx="12" fill="url(#g-files)"/>
+      <path d="M15 22.5a3 3 0 0 1 3-3h8.5l3.5 3.5h16a3 3 0 0 1 3 3V43a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3z" fill="#fff" fill-opacity=".95"/>
+      <path d="M15 27h34" stroke="#1D74F5" stroke-opacity=".25" stroke-width="1.5"/>
+      <use href="#tile-edge"/>
+    </symbol>
+    <symbol id="i-apps" viewBox="0 0 64 64">
+      <rect x="6" y="6" width="52" height="52" rx="12" fill="url(#g-apps)"/>
+      <g>
+        <circle cx="21" cy="21" r="4.6" fill="#FF5A52"/><circle cx="32" cy="21" r="4.6" fill="#FFB020"/><circle cx="43" cy="21" r="4.6" fill="#2BC85A"/>
+        <circle cx="21" cy="32" r="4.6" fill="#1D8CFF"/><circle cx="32" cy="32" r="4.6" fill="#A54CF0"/><circle cx="43" cy="32" r="4.6" fill="#13C2D9"/>
+        <circle cx="21" cy="43" r="4.6" fill="#FF4F9A"/><circle cx="32" cy="43" r="4.6" fill="#8BCF2E"/><circle cx="43" cy="43" r="4.6" fill="#5B5FF0"/>
+      </g>
+      <use href="#tile-edge"/>
+    </symbol>
+    <symbol id="i-blog" viewBox="0 0 64 64">
+      <rect x="6" y="6" width="52" height="52" rx="12" fill="url(#g-blog)"/>
+      <rect x="17" y="14" width="25" height="34" rx="3.5" fill="#fff" fill-opacity=".96"/>
+      <path d="M22 22h15M22 27.5h15M22 33h10" stroke="#FF7A2F" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+      <path d="M34.5 45.5l13-13 4 4-13 13-5.5 1.5z" fill="#3A2A1F"/>
+      <path d="M45.5 34.5l4 4" stroke="#FFD9A8" stroke-width="1.6"/>
+      <use href="#tile-edge"/>
+    </symbol>
+    <symbol id="i-resources" viewBox="0 0 64 64">
+      <rect x="6" y="6" width="52" height="52" rx="12" fill="url(#g-res)"/>
+      <path d="M24 15h20a2.5 2.5 0 0 1 2.5 2.5V48l-12.5-7.5L21.5 48V17.5A2.5 2.5 0 0 1 24 15z" fill="#fff" fill-opacity=".96"/>
+      <path d="M17.5 20v28l3.5-2" stroke="#fff" stroke-opacity=".6" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="34" cy="26" r="3.6" fill="#0A93A8" fill-opacity=".55"/>
+      <use href="#tile-edge"/>
+    </symbol>
+    <symbol id="i-notes" viewBox="0 0 64 64">
+      <rect x="6" y="6" width="52" height="52" rx="12" fill="url(#g-notes)"/>
+      <path d="M6 18V18a12 12 0 0 1 12-12h28a12 12 0 0 1 12 12v2H6z" fill="#FFCF33"/>
+      <path d="M15 29h34M15 36h34M15 43h22" stroke="#000" stroke-opacity=".14" stroke-width="1.6" stroke-linecap="round"/>
+      <use href="#tile-edge"/>
+    </symbol>
+    <symbol id="i-terminal" viewBox="0 0 64 64">
+      <rect x="6" y="6" width="52" height="52" rx="12" fill="url(#g-term)"/>
+      <path d="M17 24l7 6-7 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M28 38h12" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round"/>
+      <use href="#tile-edge"/>
+    </symbol>
+    <symbol id="i-calc" viewBox="0 0 64 64">
+      <rect x="6" y="6" width="52" height="52" rx="12" fill="url(#g-calc)"/>
+      <g fill="#8E8E93"><circle cx="21" cy="22" r="4.4"/><circle cx="32" cy="22" r="4.4"/><circle cx="21" cy="33" r="4.4"/><circle cx="32" cy="33" r="4.4"/><circle cx="21" cy="44" r="4.4"/><circle cx="32" cy="44" r="4.4"/></g>
+      <g fill="#FF9F0A"><circle cx="43" cy="22" r="4.4"/><circle cx="43" cy="33" r="4.4"/><circle cx="43" cy="44" r="4.4"/></g>
+      <use href="#tile-edge"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 64 64">
+      <rect x="6" y="6" width="52" height="52" rx="12" fill="url(#g-clock)"/>
+      <g stroke="#1C1C1E" stroke-linecap="round"><path d="M32 13v3.5M32 47.5V51M13 32h3.5M47.5 32H51" stroke-width="2"/></g>
+      <path d="M32 32V20.5M32 32l8 5" stroke="#1C1C1E" stroke-width="3" stroke-linecap="round"/>
+      <path d="M32 32l-7.5 10" stroke="#FF9500" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="32" cy="32" r="2.2" fill="#FF9500"/>
+      <use href="#tile-edge"/>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 64 64">
+      <rect x="6" y="6" width="52" height="52" rx="12" fill="url(#g-set)"/>
+      <g transform="translate(32 32)" fill="#F2F3F5">
+        <path d="M-2.8-15h5.6l1 4.2a11 11 0 0 1 3.4 2l4.1-1.3 2.8 4.9-3.1 3a11 11 0 0 1 0 4l3.1 3-2.8 4.9-4.1-1.3a11 11 0 0 1-3.4 2L2.8 15h-5.6l-1-4.2a11 11 0 0 1-3.4-2l-4.1 1.3-2.8-4.9 3.1-3a11 11 0 0 1 0-4l-3.1-3 2.8-4.9 4.1 1.3a11 11 0 0 1 3.4-2z"/>
+        <circle r="5.2" fill="#7D838E"/>
+      </g>
+      <use href="#tile-edge"/>
+    </symbol>
+    <symbol id="i-paint" viewBox="0 0 64 64">
+      <rect x="6" y="6" width="52" height="52" rx="12" fill="url(#g-paint)"/>
+      <path d="M32 14c11 0 19 7 19 15.5 0 6-5 8-9 8h-3.5a3.5 3.5 0 0 0-2.5 6c1.6 1.8.3 4.5-2.5 4.5C21.5 48 13 40.5 13 31s8.5-17 19-17z" fill="#F4E9D8" stroke="#000" stroke-opacity=".12"/>
+      <circle cx="23" cy="26" r="3.6" fill="#FF3B30"/><circle cx="32" cy="21" r="3.6" fill="#FFCC00"/><circle cx="41" cy="25" r="3.6" fill="#34C759"/><circle cx="22" cy="36" r="3.6" fill="#0A84FF"/>
+      <use href="#tile-edge"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 64 64">
+      <linearGradient id="g-bin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
+      <path d="M18.5 20h27l-2.5 29.3a4 4 0 0 1-4 3.7H25a4 4 0 0 1-4-3.7z" fill="url(#g-bin)" stroke="#000" stroke-opacity=".22" stroke-width=".8"/>
+      <path d="M25 26.5l1 20.5M32 26.5V47M39 26.5l-1 20.5" stroke="#000" stroke-opacity=".28" stroke-width="1.5" stroke-linecap="round"/>
+      <rect x="16" y="15" width="32" height="5.2" rx="2.6" fill="#F4F4F6" stroke="#000" stroke-opacity=".22" stroke-width=".8"/>
+    </symbol>
+
+    <!-- line glyphs (8.3): 24 grid, ~1.6 stroke at 16 px -->
+    <symbol id="g-chip" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="4" y="4" width="8" height="8" rx="1.6"/><path d="M6.3 1.8v2.2M9.7 1.8v2.2M6.3 12v2.2M9.7 12v2.2M1.8 6.3H4M1.8 9.7H4M12 6.3h2.2M12 9.7h2.2"/></g></symbol>
+    <symbol id="g-wifi" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 6.2a9 9 0 0 1 12 0M4.3 8.6a5.7 5.7 0 0 1 7.4 0M6.6 11a2.3 2.3 0 0 1 2.8 0"/></g><circle cx="8" cy="13" r="1" fill="currentColor"/></symbol>
+    <symbol id="g-cc" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.8" y="3" width="12.4" height="4.4" rx="2.2"/><rect x="1.8" y="8.6" width="12.4" height="4.4" rx="2.2"/></g><circle cx="11.9" cy="5.2" r="1.3" fill="currentColor"/><circle cx="4.1" cy="10.8" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="g-search" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/></g></symbol>
+    <symbol id="g-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></g></symbol>
+    <symbol id="g-moon" viewBox="0 0 16 16"><path d="M13.5 9.8A6 6 0 0 1 6.2 2.5a6 6 0 1 0 7.3 7.3z" fill="currentColor"/></symbol>
+    <symbol id="g-speaker" viewBox="0 0 16 16"><path d="M2 6h2.5L8 3v10L4.5 10H2z" fill="currentColor"/><path d="M10.5 5.5a3.5 3.5 0 0 1 0 5M12.5 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="g-bt" viewBox="0 0 16 16"><path d="M5 5l6 6-3 2.5v-11L11 5l-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="g-focus" viewBox="0 0 16 16"><path d="M10.5 2.5a5.8 5.8 0 1 0 3 9.5 5 5 0 0 1-3-9.5z" fill="currentColor"/></symbol>
+    <symbol id="g-palette" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 2v12M2 8h12" stroke-opacity=".0"/></g><circle cx="8" cy="8" r="2.4" fill="currentColor"/></symbol>
+    <symbol id="g-image" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="1.8" y="3" width="12.4" height="10" rx="2"/><path d="M2.5 11.5l3.5-3.5 3 3 2-2 2.5 2.5"/></g><circle cx="10.5" cy="6.2" r="1.1" fill="currentColor"/></symbol>
+    <symbol id="g-dock" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.8" y="2.5" width="12.4" height="11" rx="2"/><path d="M4.5 11h7" stroke-linecap="round"/></g></symbol>
+    <symbol id="g-display" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="1.8" y="2.5" width="12.4" height="8.5" rx="1.6"/><path d="M6 14h4M8 11v3"/></g></symbol>
+    <symbol id="g-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></symbol>
+    <symbol id="g-hand" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.5V8l2.3 1.5"/></g></symbol>
+    <symbol id="g-doc" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M4 1.8h5.5L12.5 5v9.2H4z"/><path d="M6.2 8h4M6.2 10.6h4" stroke-linecap="round"/></g></symbol>
+    <symbol id="g-tag" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M2 8.6V2.8a.8.8 0 0 1 .8-.8h5.8l5.6 5.6-6.2 6.2z"/></g><circle cx="5.3" cy="5.3" r="1.1" fill="currentColor"/></symbol>
+    <symbol id="g-share" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10V1.8M5.2 4.4 8 1.6l2.8 2.8M4.5 7H3.8v7.2h8.4V7h-.7"/></g></symbol>
+    <symbol id="g-sidebar" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/><path d="M6 3v10"/></g></symbol>
+    <symbol id="g-back" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="g-fwd" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="desktop">
+  <!-- "Strait" wallpaper (10), original -->
+  <svg class="wallpaper" viewBox="0 0 2560 1600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="wp-base" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" style="stop-color:var(--wp-base-a)"/><stop offset=".55" style="stop-color:var(--wp-base-b)"/><stop offset="1" style="stop-color:var(--wp-base-c)"/></linearGradient>
+      <linearGradient id="r1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--r1a)"/><stop offset="1" style="stop-color:var(--r1b)"/></linearGradient>
+      <linearGradient id="r2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:var(--r2a)"/><stop offset="1" style="stop-color:var(--r2b)"/></linearGradient>
+      <linearGradient id="r3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--r3a)"/><stop offset="1" style="stop-color:var(--r3b)"/></linearGradient>
+      <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="60"/></filter>
+      <filter id="edge"><feGaussianBlur stdDeviation="6"/></filter>
+    </defs>
+    <rect width="2560" height="1600" fill="url(#wp-base)"/>
+    <path d="M-200 1350 C 500 900, 1100 1300, 1700 700 S 2700 250, 2900 450" stroke="url(#r1)" stroke-width="520" fill="none" filter="url(#soft)"/>
+    <path d="M-200 500 C 600 800, 1300 300, 2000 650 S 2700 1150, 2900 1000" stroke="url(#r2)" stroke-width="360" fill="none" filter="url(#soft)" opacity=".85"/>
+    <path d="M-100 1100 C 700 700, 1400 1050, 2100 520 S 2600 300, 2800 330" stroke="url(#r3)" stroke-width="140" fill="none" filter="url(#edge)"/>
+    <path d="M-100 1035 C 700 635, 1400 985, 2100 455 S 2600 235, 2800 265" style="stroke:var(--hl)" stroke-width="3" fill="none" filter="url(#edge)"/>
+  </svg>
+
+  <!-- menu bar (2.1): transparent, app name bold -->
+  <nav class="menubar" aria-label="Menu bar">
+    <span class="mb-item mb-mark"><svg width="16" height="16"><use href="#g-chip"/></svg></span>
+    <span class="mb-item mb-app">Settings</span>
+    <span class="mb-item">File</span>
+    <span class="mb-item">Edit</span>
+    <span class="mb-item" id="view-title">View</span>
+    <span class="mb-item">Window</span>
+    <span class="mb-item">Help</span>
+    <span class="mb-spacer"></span>
+    <span class="mb-item mb-status mb-batt" style="width:40px"><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".45"/><rect x="2" y="2" width="17" height="9" rx="2.2" fill="currentColor"/><rect x="24.5" y="4.3" width="1.6" height="4.4" rx=".8" fill="currentColor" fill-opacity=".45"/></svg></span>
+    <span class="mb-item mb-status"><svg width="16" height="16"><use href="#g-wifi"/></svg></span>
+    <span class="mb-item mb-status"><svg width="16" height="16"><use href="#g-search"/></svg></span>
+    <span class="mb-item mb-status"><svg width="16" height="16"><use href="#g-cc"/></svg></span>
+    <span class="mb-item mb-clock">Sat Dec 12&nbsp;&nbsp;7:41 PM</span>
+  </nav>
+
+  <!-- View menu (2.3) -->
+  <div class="menu glass" style="left: 232px; top: 26px;" role="menu">
+    <div class="menu-item"><span class="menu-check">✓</span><span>as Icons</span><span class="menu-key">⌘1</span></div>
+    <div class="menu-item"><span class="menu-check"></span><span>as List</span><span class="menu-key">⌘2</span></div>
+    <div class="menu-sep"></div>
+    <div class="menu-item" data-hover><span class="menu-check"></span><span>Show Sidebar</span><span class="menu-key">⌃⌘S</span></div>
+    <div class="menu-item"><span class="menu-check"></span><span>Show Toolbar</span><span class="menu-key">⌥⌘T</span></div>
+    <div class="menu-item" aria-disabled="true"><span class="menu-check"></span><span>Show Path Bar</span><span class="menu-key">⌥⌘P</span></div>
+    <div class="menu-sep"></div>
+    <div class="menu-item"><span class="menu-check"></span><span>Sidebar Icon Size</span><span class="menu-key menu-chev">›</span></div>
+    <div class="menu-item"><span class="menu-check"></span><span>Enter Full Screen</span><span class="menu-key">⌃⌘F</span></div>
+  </div>
+
+  <!-- Blog window, inactive, behind (3) -->
+  <section class="window" style="left: 64px; top: 70px; width: 820px; height: 560px; --side-w: 190px">
+    <div class="lights"><i class="tl"></i><i class="tl min"></i><i class="tl zoom"></i></div>
+    <aside class="win-side">
+      <div class="side-head">Blog</div>
+      <div class="side-item" aria-current="page"><svg><use href="#g-doc"/></svg>All Posts<span class="side-count">3</span></div>
+      <div class="side-head">Tags</div>
+      <div class="side-item"><svg><use href="#g-tag"/></svg>hardware<span class="side-count">3</span></div>
+      <div class="side-item"><svg><use href="#g-tag"/></svg>journey<span class="side-count">1</span></div>
+      <div class="side-item"><svg><use href="#g-tag"/></svg>roadmap<span class="side-count">1</span></div>
+    </aside>
+    <div class="win-main">
+      <div class="toolbar">
+        <div class="toolbar-title">My Starting Point</div>
+        <div class="toolbar-spacer"></div>
+        <div class="tb-group glass"><button class="tb-btn"><svg><use href="#g-share"/></svg></button></div>
+      </div>
+      <div style="display:flex; min-height:0; flex:1">
+        <div class="list">
+          <div class="list-item"><b>Day 1 of Learning Hardware</b><small>Jan 25</small><p>Picking tools, courses and a first project.</p></div>
+          <div class="list-item"><b>Learning Electronics &amp; Hardware</b><small>Jan 20</small><p>A rough map of the topics to cover.</p></div>
+          <div class="list-item" aria-selected="true"><b>My Starting Point</b><small>Jan 15</small><p>Why I'm starting Hardware with Charan.</p></div>
+        </div>
+        <div class="reader">
+          <h1>My Starting Point</h1>
+          <p class="meta">Jan 15, 2026 · 1 min read</p>
+          <p>Every new field feels overwhelming at first. There's too much to learn, too many tools, and everyone online seems to already have a fully stocked lab.</p>
+          <p>So I'm starting over, properly this time.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings window, active: Appearance pane, the controls showcase -->
+  <section class="window" data-active style="left: 560px; top: 92px; width: 700px; height: 690px; --side-w: 200px">
+    <div class="lights"><i class="tl"></i><i class="tl min"></i><i class="tl zoom"></i></div>
+    <aside class="win-side">
+      <div class="side-item"><svg><use href="#g-search"/></svg><span style="color:var(--label-2)">Search</span></div>
+      <div class="side-head">Personal</div>
+      <div class="side-item" aria-current="page"><svg><use href="#g-palette"/></svg>Appearance</div>
+      <div class="side-item"><svg><use href="#g-image"/></svg>Wallpaper</div>
+      <div class="side-item"><svg><use href="#g-dock"/></svg>Desktop &amp; Dock</div>
+      <div class="side-item"><svg><use href="#g-cc"/></svg>Control Center</div>
+      <div class="side-item"><svg><use href="#g-hand"/></svg>Clock</div>
+      <div class="side-head">System</div>
+      <div class="side-item"><svg><use href="#g-display"/></svg>Displays</div>
+      <div class="side-item"><svg><use href="#g-info"/></svg>About</div>
+    </aside>
+    <div class="win-main">
+      <div class="toolbar">
+        <div class="tb-group glass"><button class="tb-btn"><svg><use href="#g-back"/></svg></button><span class="tb-div"></span><button class="tb-btn"><svg><use href="#g-fwd"/></svg></button></div>
+        <div class="toolbar-title">Appearance</div>
+      </div>
+      <div class="pane">
+        <div class="group">
+          <div class="row">
+            <span>Appearance</span>
+            <div class="appearance" role="radiogroup">
+              <div class="ap" aria-checked="false"><div class="ap-thumb" style="background:linear-gradient(90deg,#F6EBDD 50%,#15101A 50%)"></div>Auto</div>
+              <div class="ap" aria-checked="true"><div class="ap-thumb" style="background:#F6EBDD"></div>Light</div>
+              <div class="ap" aria-checked="false"><div class="ap-thumb" style="background:#15101A"></div>Dark</div>
+            </div>
+          </div>
+          <div class="row">
+            <span class="row-label">Glass<span class="row-hint">How much the glass tints what's behind it</span></span>
+            <div class="slider" style="--v:.5"><div class="slider-track"><div class="slider-fill"></div><div class="slider-knob"></div></div><div class="slider-ticks"><span>Clear</span><span>Tinted</span></div></div>
+          </div>
+          <div class="row">
+            <span>Color</span>
+            <div class="swatches" role="radiogroup">
+              <span class="sw multi" aria-checked="true" title="Multicolor"></span>
+              <span class="sw" style="--c:#0088FF"></span><span class="sw" style="--c:#953D96"></span><span class="sw" style="--c:#F74F9E"></span>
+              <span class="sw" style="--c:#E0383E"></span><span class="sw" style="--c:#F7821B"></span><span class="sw" style="--c:#FFC600"></span>
+              <span class="sw" style="--c:#62BA46"></span><span class="sw" style="--c:#989898"></span>
+            </div>
+          </div>
+          <div class="row"><span>Text highlight color</span><span class="popup">Accent Color</span></div>
+        </div>
+        <div class="group">
+          <div class="row"><span>Icon &amp; widget style</span><div class="seg" role="radiogroup"><button aria-checked="true">Default</button><button>Dark</button><button>Clear</button><button>Tinted</button></div></div>
+          <div class="row"><span>Sidebar icon size</span><span class="popup">Medium</span></div>
+          <div class="row"><span class="row-label">Tint window background with wallpaper color</span><span class="switch" aria-checked="true"></span></div>
+          <div class="row"><span>Show scroll bars</span>
+            <div style="display:flex; flex-direction:column; gap:6px">
+              <span class="check radio" aria-checked="true"><i></i>Automatically</span>
+              <span class="check radio"><i></i>When scrolling</span>
+            </div>
+          </div>
+        </div>
+        <div class="group">
+          <div class="row"><span>Menu bar clock format</span><span class="field">EEE MMM d  h:mm a</span></div>
+          <div class="row"><span class="check" aria-checked="true"><i></i>Show seconds</span><span class="switch"></span></div>
+        </div>
+        <div class="btn-row"><button class="btn">Restore Defaults</button><button class="btn primary">Done</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Control Center (5.8) -->
+  <div class="cc glass" role="dialog" aria-label="Control Center">
+    <div class="cc-tile">
+      <div class="cc-row"><span class="cc-dot" data-on><svg><use href="#g-wifi"/></svg></span><span class="cc-t"><b>Wi-Fi</b><small>Workshop</small></span></div>
+      <div class="cc-row"><span class="cc-dot" data-on><svg><use href="#g-bt"/></svg></span><span class="cc-t"><b>Bluetooth</b><small>On</small></span></div>
+    </div>
+    <div class="cc-tile" style="justify-content:center">
+      <div class="cc-row"><span class="cc-dot"><svg><use href="#g-focus"/></svg></span><span class="cc-t"><b>Focus</b><small>Off</small></span></div>
+    </div>
+    <div class="cc-toggle"><span class="cc-dot" data-on><svg><use href="#g-moon"/></svg></span>Dark Mode</div>
+    <div class="cc-toggle"><span class="cc-dot"><svg><use href="#g-sun"/></svg></span>Night Shift</div>
+    <div class="cc-toggle"><span class="cc-dot"><svg><use href="#g-display"/></svg></span>Mirroring</div>
+    <div class="cc-toggle"><span class="cc-dot" data-on><svg><use href="#g-palette"/></svg></span>Glass</div>
+    <div class="cc-slider"><b>Display</b><div class="cc-track" style="--v:70%"><svg><use href="#g-sun"/></svg><i></i></div></div>
+    <div class="cc-slider"><b>Sound</b><div class="cc-track" style="--v:45%"><svg><use href="#g-speaker"/></svg><i></i></div></div>
+  </div>
+
+  <!-- notification banner (5.6) -->
+  <div class="notif glass" role="status">
+    <svg width="32" height="32"><use href="#i-blog"/></svg>
+    <div><b>New post</b><p>Day 1 of Learning Hardware — Choosing a Path</p></div>
+    <small>now</small>
+  </div>
+
+  <!-- Dock (4): clear glass shelf -->
+  <nav class="dock glass-clear" aria-label="Dock">
+    <span class="dock-item" data-running><svg><use href="#i-files"/></svg></span>
+    <span class="dock-item"><svg><use href="#i-apps"/></svg></span>
+    <span class="dock-item" data-running><svg><use href="#i-blog"/></svg></span>
+    <span class="dock-item"><svg><use href="#i-resources"/></svg></span>
+    <span class="dock-item"><svg><use href="#i-notes"/></svg></span>
+    <span class="dock-item"><svg><use href="#i-terminal"/></svg></span>
+    <span class="dock-item"><svg><use href="#i-paint"/></svg></span>
+    <span class="dock-item"><svg><use href="#i-calc"/></svg></span>
+    <span class="dock-item"><svg><use href="#i-clock"/></svg></span>
+    <span class="dock-item" data-running><svg><use href="#i-settings"/></svg></span>
+    <span class="dock-sep"></span>
+    <span class="dock-item"><svg><use href="#i-trash"/></svg></span>
+  </nav>
+</div>
+</body>
+</html>
