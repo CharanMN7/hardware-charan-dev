@@ -4,7 +4,7 @@ import { rootToken, saveWindowArgs, useThemeTick, useWindowMenus, useWindowTitle
 import { useEnv } from '@os/core/env'
 import { notify } from '@os/core/notify'
 import type { AppProps, MenuSpec } from '@os/core/types'
-import { Button, Input, Segmented, Select, Sidebar, SidebarItem, StatusBar, StatusCell } from '@os/ui'
+import { Button, Input, Segmented, Select, Sidebar, SidebarItem, StatusBar, StatusCell, Sym, Toolbar, ToolbarButton, ToolbarGroup } from '@os/ui'
 import type { CabinetHandle } from './cabinet'
 import { drawPart } from './drawings'
 import { loadLabelFont } from './fonts'
@@ -92,6 +92,8 @@ export default function Parts({ winId, args }: AppProps) {
   const [sel, setSel] = useState<string | null>(typeof args?.id === 'string' && byId.has(args.id) ? args.id : null)
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'kind', dir: 1 })
   const [text, setText] = useState(false)
+  // The Info pane on wide windows (narrow ones slide it in over the view when a part is picked).
+  const [info, setInfo] = useState(args?.info !== false)
   const searchRef = useRef<HTMLInputElement>(null)
   const part = sel ? (byId.get(sel) ?? null) : null
 
@@ -109,10 +111,10 @@ export default function Parts({ winId, args }: AppProps) {
   }, [args?.id])
 
   useEffect(() => {
-    saveWindowArgs(winId, { id: sel ?? undefined, view, kind: kind ?? undefined })
+    saveWindowArgs(winId, { id: sel ?? undefined, view, kind: kind ?? undefined, info })
     const path = sel ? `/parts/${sel}` : '/parts'
     if (location.pathname !== path) history.replaceState(null, '', path + location.search)
-  }, [sel, view, kind, winId])
+  }, [sel, view, kind, info, winId])
 
   useEffect(
     () => () => {
@@ -242,7 +244,7 @@ export default function Parts({ winId, args }: AppProps) {
 
   return (
     <div className="parts-wrap">
-      <div className="parts-root" data-info={part ? '' : undefined} onKeyDown={onKey}>
+      <div className="parts-root" data-info={info || undefined} data-sel={part ? '' : undefined} onKeyDown={onKey}>
         {!phone && (
           <Sidebar label="Kinds">
             <div className="os-sidebar-section">Cabinet</div>
@@ -262,15 +264,15 @@ export default function Parts({ winId, args }: AppProps) {
         )}
 
         <section className="parts-main" aria-label="Parts">
-          <div className="parts-bar">
+          <Toolbar label="Parts">
             <Segmented
               label="View"
               value={view}
               onChange={v => (v !== 'cabinet' || gl) && setView(v)}
               options={[
-                { id: 'cabinet', label: <span title={gl ? 'Cabinet' : 'The cabinet needs WebGL'}>Cabinet</span> },
-                { id: 'icons', label: 'Icons' },
-                { id: 'list', label: 'List' },
+                { id: 'cabinet', label: <ViewLabel sym="cabinet" text="Cabinet" /> },
+                { id: 'icons', label: <ViewLabel sym="grid" text="Icons" /> },
+                { id: 'list', label: <ViewLabel sym="list" text="List" /> },
               ]}
             />
             <div className="parts-kindpop">
@@ -287,7 +289,7 @@ export default function Parts({ winId, args }: AppProps) {
             <Input
               ref={searchRef}
               type="search"
-              data-kind="search"
+              className="parts-search"
               placeholder="Search parts"
               aria-label="Search parts"
               value={query}
@@ -296,7 +298,10 @@ export default function Parts({ winId, args }: AppProps) {
                 if (e.key === 'Enter' && shown[0]) setSel(shown[0].id)
               }}
             />
-          </div>
+            {!phone && (
+              <ToolbarButton sym="info" className="parts-info-btn" aria-label={info ? 'Hide Info' : 'Show Info'} aria-pressed={info} onClick={() => setInfo(v => !v)} />
+            )}
+          </Toolbar>
 
           <div className="parts-view" data-view={view}>
             {!ready ? (
@@ -330,13 +335,23 @@ export default function Parts({ winId, args }: AppProps) {
           </StatusBar>
         </section>
 
-        {part && ready && <Info part={part} onClose={() => setSel(null)} onStep={step} onKind={k => setKind(k)} onCopyLink={() => void copyLink()} />}
+        {ready && (!phone || part) && (
+          <Info part={part} onClose={() => setSel(null)} onStep={step} onKind={k => setKind(k)} onCopyLink={() => void copyLink()} />
+        )}
 
         {text && <InventorySheet onClose={() => setText(false)} />}
       </div>
     </div>
   )
 }
+
+/** A view switcher segment: the symbol, with its name for screen readers (and beside it on wide toolbars). */
+const ViewLabel = ({ sym, text }: { sym: 'cabinet' | 'grid' | 'list'; text: string }) => (
+  <span className="parts-seg">
+    <Sym name={sym} />
+    <span className="parts-seg-text">{text}</span>
+  </span>
+)
 
 function KindRow({ name, n, color }: { name: string; n: number; color?: string }) {
   return (
@@ -547,7 +562,7 @@ function Info({
   onKind,
   onCopyLink,
 }: {
-  part: Part
+  part: Part | null
   onClose(): void
   onStep(d: number): void
   onKind(k: KindId): void
@@ -556,69 +571,80 @@ function Info({
   const body = useRef<HTMLDivElement>(null)
   useEffect(() => {
     body.current?.scrollTo({ top: 0 })
-  }, [part.id])
+  }, [part?.id])
   return (
-    <aside className="parts-info" aria-label={`${part.name} info`}>
+    <aside className="parts-info" aria-label={part ? `${part.name} info` : 'Info'}>
       <div className="parts-info-bar">
-        <Button variant="ghost" className="parts-info-close" aria-label="Close Info" onClick={onClose}>
-          <span className="parts-back">‹ Parts</span>
-          <span className="parts-x" aria-hidden>
-            ✕
-          </span>
-        </Button>
         <span className="parts-info-title">Info</span>
-        <span className="parts-info-nav">
-          <Button variant="ghost" aria-label="Previous part" onClick={() => onStep(-1)}>
-            ‹
-          </Button>
-          <Button variant="ghost" aria-label="Next part" onClick={() => onStep(1)}>
-            ›
-          </Button>
-        </span>
+        <ToolbarGroup label="Browse parts">
+          <ToolbarButton sym="chevron-left" aria-label="Previous part" onClick={() => onStep(-1)} />
+          <ToolbarButton sym="chevron-right" aria-label="Next part" onClick={() => onStep(1)} />
+        </ToolbarGroup>
+        <ToolbarButton className="parts-info-done" onClick={onClose}>
+          Done
+        </ToolbarButton>
       </div>
-      <div className="parts-info-body" ref={body} aria-live="polite">
-        <div className="parts-info-art" data-wide={part.wide || undefined}>
-          <Art part={part} k={part.wide ? 1 : 1.5} fit={false} />
-        </div>
-        <h2 className="parts-info-name">{part.name}</h2>
-        <p className="parts-info-meta">
-          <Tape part={part} />
-          <button type="button" className="parts-chip" onClick={() => onKind(part.cat)}>
-            {KINDS[part.cat].n}
-          </button>
-          <span className="parts-qty">Qty {fmt(part.qty)}</span>
-        </p>
-        <section className="parts-sec">
-          <h3>What it is</h3>
-          <p>{part.what}</p>
-        </section>
-        <section className="parts-sec">
-          <h3>Good for</h3>
-          <p>{part.uses}</p>
-        </section>
-        {part.specs.length > 0 && (
+      {part ? (
+        <div className="parts-info-body" ref={body} key={part.id} aria-live="polite">
+          <div className="parts-info-art" data-wide={part.wide || undefined}>
+            <Art part={part} k={part.wide ? 1 : 1.5} fit={false} />
+          </div>
+          <h2 className="parts-info-name">{part.name}</h2>
+          <p className="parts-info-meta">
+            <Tape part={part} />
+            <button type="button" className="parts-chip" onClick={() => onKind(part.cat)}>
+              {KINDS[part.cat].n}
+            </button>
+            <span className="parts-qty">Qty {fmt(part.qty)}</span>
+          </p>
           <section className="parts-sec">
-            <h3>Specs</h3>
-            <dl className="parts-specs">
-              {part.specs.map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
+            <h3>What it is</h3>
+            <p>{part.what}</p>
           </section>
-        )}
-        {part.note && (
-          <section className="parts-sec parts-note" role="note">
-            <h3>Good to know</h3>
-            <p>{part.note}</p>
+          <section className="parts-sec">
+            <h3>Good for</h3>
+            <p>{part.uses}</p>
           </section>
-        )}
-        <p className="parts-info-foot">
-          <Button onClick={onCopyLink}>Copy Link</Button>
-        </p>
-      </div>
+          {part.specs.length > 0 && (
+            <section className="parts-sec">
+              <h3>Specs</h3>
+              <dl className="parts-specs">
+                {part.specs.map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          {part.note && (
+            <section className="parts-sec parts-note" role="note">
+              <h3>Good to know</h3>
+              <p>{part.note}</p>
+            </section>
+          )}
+          <p className="parts-info-foot">
+            <Button onClick={onCopyLink}>
+              <Sym name="link" /> Copy Link
+            </Button>
+          </p>
+        </div>
+      ) : (
+        <div className="parts-info-body parts-info-none">
+          <div className="parts-info-art parts-skel-art" aria-hidden>
+            <Sym name="cabinet" size={34} />
+          </div>
+          <h2 className="parts-none-title">No Part Selected</h2>
+          <p className="parts-none-hint">Pick a drawer, an icon or a row to see what it is, what it’s good for and its specs.</p>
+          <div className="parts-skel" aria-hidden>
+            <i style={{ width: '42%' }} />
+            <i style={{ width: '88%' }} />
+            <i style={{ width: '70%' }} />
+            <b />
+          </div>
+        </div>
+      )}
     </aside>
   )
 }

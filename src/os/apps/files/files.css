@@ -5,8 +5,9 @@
 .files-root { height: 100%; min-height: 0; container: files / inline-size; color: var(--os-fg); background: var(--os-bg); }
 .files-layout {
   display: grid; height: 100%; min-height: 0;
-  grid-template-columns: 184px minmax(0, 1fr);
+  grid-template-columns: var(--os-side-w, 184px) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
+  transition: grid-template-columns .32s cubic-bezier(.32, .72, 0, 1);
   grid-template-areas: "side main" "status status";
 }
 .files-layout > .os-sidebar { grid-area: side; min-height: 0; overflow: auto; }
@@ -127,8 +128,6 @@ th[aria-sort="ascending"] .files-th, th[aria-sort="descending"] .files-th { colo
 
 /* narrow windows on desktop/tablet: hide the sidebar, show the places strip, drop toolbar labels */
 @container files (max-width: 560px) {
-  .files-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "status"; }
-  .files-layout > .os-sidebar { display: none; }
   .files-places { display: flex; }
   .files-tb-text { display: none; }
   /* Collapse the Kind column (fixed table layout: zero width + no padding hides it). */

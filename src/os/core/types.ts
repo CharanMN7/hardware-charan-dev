@@ -104,6 +104,12 @@ export interface WinState extends Rect {
   args?: Record<string, unknown>
   /** Monotonic open counter, used for cascade and stable keys. */
   seq: number
+  /** The visitor hid the app's sidebar (wide windows). */
+  side?: boolean
+  /** Sidebar shown on demand where it starts hidden: over the content in narrow windows, beside it in full screen. Not saved. */
+  sideOpen?: boolean
+  /** Full screen: the window covers the whole screen; menu bar and Dock hide. Not saved. */
+  full?: boolean
 }
 
 /* --------------------------------------------------------------- themes */

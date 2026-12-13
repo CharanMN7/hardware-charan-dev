@@ -52,6 +52,39 @@ button { cursor: default; }
   inset: var(--os-work-top) var(--os-work-right) var(--os-work-bottom) var(--os-work-left);
 }
 .os-window[data-state="minimized"] { display: none; }
+/* Full screen: the whole desktop, Dock and menu bar space included (themes hide that chrome). */
+.os-window[data-full]:not([data-state="minimized"]) { transform: none !important; width: auto !important; height: auto !important; inset: 0; }
+
+/*
+ * Sidebars (see shell/Window.tsx and wm.toggleSidebar). An app's first
+ * .os-sidebar sits in a grid column sized var(--os-side-w, <app default>);
+ * a secondary list column (blog posts, notes) uses var(--os-list-w, …).
+ * data-side on the window says what to do:
+ *   shown   — its column, as the app laid it out;
+ *   hidden  — the column goes to 0 and the sidebar with it;
+ *   overlay — the column stays 0 and the sidebar slides over the content.
+ * Full screen hides the list column too, leaving just the content.
+ */
+.os-window:is([data-side="hidden"], [data-side="overlay"]) { --os-side-w: 0px; }
+.os-window[data-full][data-side="hidden"] { --os-list-w: 0px; }
+.os-window :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) {
+  transition: opacity .2s, transform .32s cubic-bezier(.32, .72, 0, 1), visibility .32s;
+}
+.os-window[data-side="hidden"]:not([data-narrow]) :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) {
+  visibility: hidden; opacity: 0; min-width: 0; overflow: hidden; padding-inline: 0 !important; border-width: 0 !important;
+}
+.os-window[data-narrow] :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) {
+  position: relative; z-index: 20; justify-self: start; align-self: stretch;
+  width: min(272px, 82cqi, 82vw); max-width: none; height: 100%;
+  transform: translateX(-104%); visibility: hidden;
+}
+.os-window[data-narrow][data-side="overlay"] :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) {
+  transform: none; visibility: visible;
+}
+.os-window[data-full][data-side="hidden"] [data-os-list] { visibility: hidden; min-width: 0; overflow: hidden; border-width: 0 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .os-window :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) { transition: none; }
+}
 .os-window[data-collapsed] { height: auto !important; }
 .os-window[data-collapsed] :is(.os-window-body, .os-window-menubar, .os-window-toolbar, .os-statusbar) { display: none; }
 .os-titlebar { touch-action: none; flex: none; }
@@ -183,3 +216,12 @@ button { cursor: default; }
 
 /* Reduced transparency: solid surfaces, no blur (themes may refine). */
 [data-transparency="reduced"] * { backdrop-filter: none !important; }
+
+/* Toolbar groups and line symbols (@os/ui). */
+.os-toolbar-group { display: inline-flex; align-items: center; flex: none; }
+.os-sym { flex: none; width: 1.15em; height: 1.15em; }
+button.os-select { display: inline-flex; align-items: center; justify-content: flex-start; text-align: left; white-space: nowrap; cursor: default; }
+.os-select-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Visually hidden, still read by screen readers. */
+.os-vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

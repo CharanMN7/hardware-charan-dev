@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { saveWindowArgs, useThemeTick, useWindowMenus, useWindowTitle } from '@os/core/appkit'
 import { useEnv } from '@os/core/env'
 import { notify } from '@os/core/notify'
+import { openMenu } from '@os/core/popups'
 import { themeFontSources } from '@os/core/themes'
 import type { AppProps, MenuSpec } from '@os/core/types'
-import { Button, Sidebar, SidebarItem } from '@os/ui'
+import { Sidebar, SidebarItem, Sym, Toolbar, ToolbarButton, ToolbarGroup } from '@os/ui'
 import { STYLE_KEY } from './bridge'
 import './courses.css'
 
@@ -59,6 +60,13 @@ const writeJson = (key: string, v: unknown) => {
 
 const fileUrl = (slug: string) => `/course-files/${encodeURIComponent(slug)}${import.meta.env.DEV ? '.html' : ''}`
 const num = (i: number) => String(i).padStart(2, '0')
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** A lesson's second line: what its eyebrow says after the dash ("2 hours", "the mental model"), or the eyebrow itself. */
+function lessonMeta(l: Lesson) {
+  const after = l.eyebrow.split(/\s+[—–-]\s+/)[1]
+  return cap((after ?? l.eyebrow).trim())
+}
 
 /** A short word mark for a course's tile: "128×64", "2730", "ES101". */
 function mark(brand: string) {
@@ -75,23 +83,31 @@ function mark(brand: string) {
 function Tile({ c, size = 28 }: { c: CourseMeta; size?: number }) {
   const m = mark(c.brand)
   return (
-    <span
-      className="courses-tile"
-      aria-hidden
-      style={{ '--c': c.accent, '--s': `${size}px`, '--f': `${Math.min(0.42, 1.9 / Math.max(3, m.length))}` } as CSSProperties}
-    >
+    <span className="courses-tile" aria-hidden style={{ '--c': c.accent, '--s': `${size}px`, '--f': `${Math.min(0.42, 1.9 / Math.max(3, m.length))}` } as CSSProperties}>
       {m}
     </span>
   )
 }
 
+/** A small progress ring: the share of lessons marked done. */
+function Ring({ value, size = 16 }: { value: number; size?: number }) {
+  const r = 6.25
+  const c = 2 * Math.PI * r
+  return (
+    <svg className="courses-ring" viewBox="0 0 16 16" width={size} height={size} aria-hidden>
+      <circle cx="8" cy="8" r={r} fill="none" strokeWidth="2.2" className="courses-ring-bg" />
+      <circle cx="8" cy="8" r={r} fill="none" strokeWidth="2.2" strokeLinecap="round" className="courses-ring-fg" strokeDasharray={`${c * value} ${c}`} transform="rotate(-90 8 8)" />
+    </svg>
+  )
+}
+
 /**
  * Courses: the courses Charan wrote for himself, each a self-contained HTML
- * document shown in a frame. The sidebar lists courses and their lessons
- * (read from the document's sections) and drives the course's own
- * navigation; the desktop skin restyles the document in the theme's fonts
- * and colours (View ▸ Original Style shows it as written). Lessons can be
- * marked done; progress is kept in this browser.
+ * document shown in a frame. The sidebar is a library that opens into a
+ * course: its card and progress, then its lessons as a track you can jump
+ * along; the toolbar steps through lessons and marks them done. The desktop
+ * skin restyles the document in the theme's fonts and colours (View ▸
+ * Original Style shows it as written). Progress is kept in this browser.
  */
 export default function Courses({ winId, args }: AppProps) {
   const phone = useEnv('form') === 'phone'
@@ -107,6 +123,7 @@ export default function Courses({ winId, args }: AppProps) {
   const ctl = useRef<{ go(i: number): void; mo: MutationObserver } | null>(null)
   const fontsAdded = useRef('')
   const want = useRef(lesson)
+  const lessonsBtn = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     let live = true
@@ -158,8 +175,9 @@ export default function Courses({ winId, args }: AppProps) {
         }
       }
     }
-    win.__osSkin?.({ skin: style, nav: phone })
-  }, [style, phone])
+    // The course's own lesson list stays hidden: the sidebar and the Lessons menu replace it.
+    win.__osSkin?.({ skin: style, nav: false })
+  }, [style])
 
   useEffect(() => {
     if (loaded) skin()
@@ -204,7 +222,10 @@ export default function Courses({ winId, args }: AppProps) {
     if (!course) return
     const n = Math.max(0, Math.min(course.lessons.length - 1, i))
     if (ctl.current) ctl.current.go(n)
-    else want.current = n
+    else {
+      want.current = n
+      setLesson(n)
+    }
   }
 
   const setStyle = (s: Style) => {
@@ -217,6 +238,7 @@ export default function Courses({ winId, args }: AppProps) {
   }
 
   const isDone = (s: string, i: number) => !!done[s]?.includes(i)
+  const doneCount = (c: CourseMeta) => done[c.slug]?.filter(i => i < c.lessons.length).length ?? 0
   const toggleDone = () => {
     if (!slug || lesson < 0) return
     const cur = new Set(done[slug] ?? [])
@@ -235,6 +257,21 @@ export default function Courses({ winId, args }: AppProps) {
     } catch {
       notify({ title: 'Couldn’t copy the link', icon: 'link', duration: 2500 })
     }
+  }
+
+  const showLessons = () => {
+    const el = lessonsBtn.current
+    if (!el || !course) return
+    const r = el.getBoundingClientRect()
+    openMenu({
+      items: course.lessons.map((l, i) => ({ label: `${num(i)}  ${l.title}${isDone(course.slug, i) ? '  ✓' : ''}`, checked: i === lesson, onSelect: () => go(i) })),
+      x: r.left,
+      y: r.bottom + 4,
+      anchor: { left: r.left, right: r.right, top: r.top, bottom: r.bottom + 4 },
+      source: `lessons:${winId}`,
+      sheet: phone,
+      title: course.title,
+    })
   }
 
   const lessonInfo = course && lesson >= 0 ? course.lessons[lesson] : null
@@ -276,99 +313,110 @@ export default function Courses({ winId, args }: AppProps) {
   )
   useWindowMenus(winId, menus)
 
+  const lessonDone = !!course && lesson >= 0 && isDone(course.slug, lesson)
+
   return (
     <div className="courses-wrap">
-      <div className="courses-root" data-course={course ? '' : undefined}>
+      <div className="courses-root">
         {!phone && (
           <Sidebar label="Courses">
-            <div className="os-sidebar-section">Library</div>
-            <SidebarItem icon="courses" label="All Courses" current={!slug} onClick={() => open(null)} />
-            <div className="os-sidebar-section">Courses</div>
-            {(courses ?? []).map(c => (
-              <div key={c.slug} className="courses-side-course">
-                <SidebarItem
-                  label={
-                    <span className="courses-row">
-                      <Tile c={c} size={20} />
-                      <span className="courses-row-title">{c.title}</span>
-                      <span className="courses-row-n">
-                        {done[c.slug]?.length ?? 0}/{c.lessons.length}
-                      </span>
-                    </span>
-                  }
-                  current={c.slug === slug}
-                  onClick={() => c.slug !== slug && open(c.slug)}
-                />
-                {c.slug === slug && (
-                  <ol className="courses-lessons" aria-label={`${c.title} lessons`}>
-                    {c.lessons.map((l, i) => (
-                      <li key={i}>
-                        <button type="button" className="courses-lesson" aria-current={i === lesson ? 'step' : undefined} onClick={() => go(i)}>
-                          <span className="courses-n">{num(i)}</span>
-                          <span className="courses-lesson-title">{l.title}</span>
-                          {isDone(c.slug, i) && (
-                            <span className="courses-check" aria-label="done">
-                              ✓
+            {course ? (
+              <>
+                <SidebarItem label={<span className="courses-back">{<Sym name="chevron-left" />}All Courses</span>} onClick={() => open(null)} />
+                <CourseCard c={course} n={doneCount(course)} />
+                <div className="os-sidebar-section">Lessons</div>
+                <ol className="courses-track-list" aria-label={`${course.title} lessons`}>
+                  {course.lessons.map((l, i) => {
+                    const d = isDone(course.slug, i)
+                    const cur = i === lesson
+                    return (
+                      <li key={i} data-state={d ? 'done' : cur ? 'current' : undefined}>
+                        <button type="button" className="courses-step" aria-current={cur ? 'step' : undefined} onClick={() => go(i)}>
+                          <span className="courses-node" aria-hidden>
+                            {d && <Sym name="check" />}
+                          </span>
+                          <span className="courses-step-text">
+                            <span className="courses-step-title">
+                              <span className="courses-step-n">{num(i)}</span>
+                              {l.title}
                             </span>
-                          )}
+                            <span className="courses-step-meta">{lessonMeta(l)}</span>
+                          </span>
+                          {d && <span className="os-vh">done</span>}
                         </button>
                       </li>
-                    ))}
-                  </ol>
-                )}
-              </div>
-            ))}
+                    )
+                  })}
+                </ol>
+              </>
+            ) : (
+              <>
+                <div className="os-sidebar-section">Library</div>
+                <SidebarItem icon="courses" label="All Courses" current onClick={() => open(null)} />
+                <div className="os-sidebar-section">Courses</div>
+                {(courses ?? []).map(c => (
+                  <SidebarItem
+                    key={c.slug}
+                    label={
+                      <span className="courses-row">
+                        <Tile c={c} size={30} />
+                        <span className="courses-row-text">
+                          <span className="courses-row-title">{c.title}</span>
+                          <span className="courses-row-sub">
+                            {doneCount(c)} of {c.lessons.length} done
+                          </span>
+                        </span>
+                        <Ring value={c.lessons.length ? doneCount(c) / c.lessons.length : 0} />
+                      </span>
+                    }
+                    onClick={() => open(c.slug)}
+                  />
+                ))}
+              </>
+            )}
           </Sidebar>
         )}
 
         <section className="courses-main" aria-label={course?.title ?? 'Courses'}>
           {course ? (
             <>
-              <div className="courses-bar">
+              <Toolbar label="Lesson">
                 {phone && (
-                  <Button variant="ghost" onClick={() => open(null)}>
-                    ‹ Courses
-                  </Button>
+                  <ToolbarButton sym="chevron-left" className="courses-home" onClick={() => open(null)}>
+                    Courses
+                  </ToolbarButton>
                 )}
-                <span className="courses-nav">
-                  <Button variant="ghost" aria-label="Previous lesson" disabled={lesson <= 0} onClick={() => go(lesson - 1)}>
-                    ‹
-                  </Button>
-                  <Button variant="ghost" aria-label="Next lesson" disabled={lesson >= course.lessons.length - 1} onClick={() => go(lesson + 1)}>
-                    ›
-                  </Button>
-                </span>
-                <span className="courses-where">
-                  {lessonInfo ? (
-                    <>
-                      <span className="courses-where-n">
-                        {num(lesson)} / {num(course.lessons.length - 1)}
-                      </span>
-                      <span className="courses-where-t">{lessonInfo.title}</span>
-                    </>
-                  ) : (
-                    course.title
-                  )}
-                </span>
-                <Button className="courses-done" aria-pressed={isDone(course.slug, lesson)} disabled={lesson < 0} onClick={toggleDone}>
-                  {isDone(course.slug, lesson) ? '✓ Done' : 'Mark as Done'}
-                </Button>
-              </div>
+                <ToolbarGroup label="Previous and next lesson">
+                  <ToolbarButton sym="chevron-left" aria-label="Previous lesson" disabled={lesson <= 0} onClick={() => go(lesson - 1)} />
+                  <ToolbarButton sym="chevron-right" aria-label="Next lesson" disabled={lesson >= course.lessons.length - 1} onClick={() => go(lesson + 1)} />
+                </ToolbarGroup>
+                <ToolbarButton ref={lessonsBtn} sym="list" className="courses-lessons-btn" aria-label="Lessons" aria-haspopup="menu" onClick={showLessons}>
+                  {lesson >= 0 ? `${num(lesson)} / ${num(course.lessons.length - 1)}` : 'Lessons'}
+                </ToolbarButton>
+                <div className="courses-track" role="group" aria-label="Lessons">
+                  {course.lessons.map((l, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className="courses-pip"
+                      data-state={i === lesson ? 'current' : isDone(course.slug, i) ? 'done' : undefined}
+                      aria-label={`${num(i)} ${l.title}${isDone(course.slug, i) ? ', done' : ''}`}
+                      aria-current={i === lesson ? 'step' : undefined}
+                      onClick={() => go(i)}
+                    />
+                  ))}
+                </div>
+                <ToolbarButton sym={lessonDone ? 'check-circle' : 'circle'} className="courses-done" aria-pressed={lessonDone} disabled={lesson < 0} onClick={toggleDone}>
+                  {lessonDone ? 'Done' : 'Mark as Done'}
+                </ToolbarButton>
+              </Toolbar>
               <div className="courses-doc">
-                <iframe
-                  key={course.slug}
-                  ref={frame}
-                  className="courses-frame"
-                  src={fileUrl(course.slug)}
-                  title={course.title}
-                  onLoad={onLoad}
-                  data-loaded={loaded || undefined}
-                />
+                <iframe key={course.slug} ref={frame} className="courses-frame" src={fileUrl(course.slug)} title={course.title} onLoad={onLoad} data-loaded={loaded || undefined} />
                 {!loaded && <p className="os-hint courses-empty">Opening {course.title}…</p>}
               </div>
             </>
           ) : (
-            <Library courses={courses} failed={failed} done={done} onOpen={c => open(c.slug)} />
+            <Library courses={courses} failed={failed} doneCount={doneCount} onOpen={c => open(c.slug)} />
           )}
         </section>
       </div>
@@ -376,9 +424,33 @@ export default function Courses({ winId, args }: AppProps) {
   )
 }
 
-function Library({ courses, failed, done, onOpen }: { courses: CourseMeta[] | null; failed: boolean; done: Record<string, number[]>; onOpen(c: CourseMeta): void }) {
+function CourseCard({ c, n }: { c: CourseMeta; n: number }) {
+  const total = c.lessons.length
+  return (
+    <div className="courses-card-mini">
+      <div className="courses-cover courses-cover-mini" style={{ '--accent-of': c.accent } as CSSProperties}>
+        <span className="courses-cover-mark">{c.brand}</span>
+      </div>
+      <div className="courses-card-mini-body">
+        <div className="courses-card-title">{c.title}</div>
+        {c.subtitle && <div className="courses-card-sub">{cap(c.subtitle)}</div>}
+        <div className="courses-card-foot">
+          <span className="courses-meter" aria-hidden>
+            <i style={{ width: `${total ? (n / total) * 100 : 0}%` }} />
+          </span>
+          <span>
+            {n} of {total} done
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Library({ courses, failed, doneCount, onOpen }: { courses: CourseMeta[] | null; failed: boolean; doneCount(c: CourseMeta): number; onOpen(c: CourseMeta): void }) {
   if (failed) return <p className="os-hint courses-empty">Couldn’t load the courses.</p>
   if (!courses) return <p className="os-hint courses-empty">Loading…</p>
+  const last = readJson<Record<string, number>>(LAST, {})
   return (
     <div className="courses-library">
       <header className="courses-lib-head">
@@ -387,8 +459,10 @@ function Library({ courses, failed, done, onOpen }: { courses: CourseMeta[] | nu
       </header>
       <div className="courses-cards">
         {courses.map((c, i) => {
-          const n = done[c.slug]?.length ?? 0
+          const n = doneCount(c)
           const total = c.lessons.length
+          const at = last[c.slug]
+          const cta = n >= total && total ? 'Completed' : at !== undefined ? `Continue · ${num(at)} ${c.lessons[at]?.title ?? ''}` : 'Start'
           return (
             <button key={c.slug} type="button" className="courses-card" onClick={() => onOpen(c)}>
               <span className="courses-cover" style={{ '--accent-of': c.accent, '--h': (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 38 } as CSSProperties}>
@@ -396,15 +470,19 @@ function Library({ courses, failed, done, onOpen }: { courses: CourseMeta[] | nu
               </span>
               <span className="courses-card-body">
                 <span className="courses-card-title">{c.title}</span>
-                {c.subtitle && <span className="courses-card-sub">{c.subtitle}</span>}
+                {c.subtitle && <span className="courses-card-sub">{cap(c.subtitle)}</span>}
                 {c.tagline && <span className="courses-card-tag">{c.tagline}</span>}
                 <span className="courses-card-foot">
                   <span className="courses-meter" aria-hidden>
                     <i style={{ width: `${total ? (n / total) * 100 : 0}%` }} />
                   </span>
                   <span>
-                    {n ? `${n} of ${total} done` : `${total} sections`}
+                    {n} of {total}
                   </span>
+                </span>
+                <span className="courses-cta">
+                  <Sym name={n >= total && total ? 'check-circle' : 'play'} />
+                  <span>{cta}</span>
                 </span>
               </span>
             </button>

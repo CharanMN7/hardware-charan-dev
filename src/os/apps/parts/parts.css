@@ -1,10 +1,14 @@
 /* Parts Cabinet: layout and the app's own objects. Colours come from theme tokens. */
-.parts-wrap { height: 100%; min-height: 0; container-type: inline-size; }
+.parts-wrap { height: 100%; min-height: 0; container: parts / inline-size; }
 .parts-root {
-  position: relative; display: grid; grid-template-columns: 210px minmax(0, 1fr);
+  position: relative; display: grid;
+  /* sidebar (the window can collapse it) · view · Info (a fixed column on wide windows) */
+  grid-template-columns: var(--os-side-w, 210px) minmax(0, 1fr) var(--parts-info-w, 0px);
   height: 100%; min-height: 0; background: var(--os-bg);
+  transition: grid-template-columns .32s cubic-bezier(.32, .72, 0, 1);
 }
-.parts-root[data-info] { grid-template-columns: 210px minmax(0, 1fr) clamp(260px, 30%, 340px); }
+@container parts (min-width: 900px) { .parts-root[data-info] { --parts-info-w: 300px; } }
+@container parts (min-width: 1240px) { .parts-root[data-info] { --parts-info-w: 340px; } }
 .parts-root > .os-sidebar { min-height: 0; overflow: auto; }
 
 .parts-kind { display: flex; align-items: center; gap: 8px; width: 100%; }
@@ -13,10 +17,14 @@
 .parts-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .25); }
 
 .parts-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.parts-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--os-border); }
-.parts-bar > .os-input { width: min(220px, 40%); }
+.parts-main > .os-toolbar { flex: none; gap: 8px; flex-wrap: wrap; row-gap: 6px; padding-block: 6px; }
+.parts-seg { display: inline-flex; align-items: center; gap: 6px; }
+.parts-seg > .os-sym { width: 16px; height: 16px; }
+.os-toolbar > .os-input.parts-search { width: min(220px, 34%); flex: none; }
 .parts-spacer { flex: 1; }
+/* The Kind pop-up stands in for the sidebar whenever the sidebar is out of the way. */
 .parts-kindpop { display: none; }
+.os-window:not([data-side=shown]) .parts-kindpop, [data-form=phone] .parts-kindpop { display: block; }
 
 .parts-view { position: relative; flex: 1; min-height: 0; overflow: auto; }
 .parts-view[data-view=cabinet] { overflow: hidden; }
@@ -41,6 +49,9 @@
 }
 .parts-stage:focus-visible { box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--os-accent) 60%, transparent); }
 .parts-stage.hot { cursor: pointer; }
+/* Small stages: the cabinet keeps readable drawers and scrolls instead (cabinet.ts). */
+.parts-stage.scroll { overflow-y: auto; overflow-x: hidden; }
+.parts-stage.scroll > .parts-gl { position: relative; inset: auto; }
 .parts-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
 .parts-tip {
   position: absolute; top: 0; left: 0; z-index: 2; max-width: 240px; padding: 4px 9px; border-radius: 7px;
@@ -98,37 +109,50 @@
 .parts-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .parts-thumb { flex: none; width: 50px; height: 28px; object-fit: contain; border-radius: 5px; background: radial-gradient(#fff, #e3e8ec); }
 
-/* Info pane */
-.parts-info { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--os-border); background: var(--os-bg); }
-.parts-info-bar { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--os-border); }
-.parts-info-title { flex: 1; font-weight: 600; text-align: center; }
-.parts-info-close .parts-back { display: none; }
-.parts-info-nav { display: flex; }
-.parts-info-body { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px 22px; }
+/* Info pane: always there on wide windows (a placeholder until a part is picked), so nothing jumps. */
+.parts-info {
+  grid-column: 3; grid-row: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+  border-left: .5px solid var(--os-border); background: var(--os-bg);
+}
+.parts-info-bar { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px 6px 16px; border-bottom: .5px solid var(--os-border); }
+.parts-info-title { flex: 1; font-weight: 650; font-size: 13px; }
+.parts-info-done { display: none !important; }
+.parts-info-body { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px 22px; animation: parts-in .2s ease-out; }
+@keyframes parts-in { from { opacity: 0; transform: translateY(3px); } }
 .parts-info-art {
-  display: grid; place-items: center; aspect-ratio: 1.75; margin: 0 0 12px; border-radius: 12px; overflow: hidden;
+  display: grid; place-items: center; aspect-ratio: 1.75; margin: 0 auto 12px; max-width: 440px; border-radius: 12px; overflow: hidden;
   background: radial-gradient(90% 90% at 50% 35%, #fff, #e9edf1 70%, #d3dae1); box-shadow: 0 0 0 .5px var(--os-border);
 }
-.parts-info-art { max-width: 440px; margin-inline: auto; }
 .parts-info-art[data-wide] { aspect-ratio: 3.5; max-width: 620px; }
 .parts-info-art > img { width: 100%; height: 100%; object-fit: contain; }
 .parts-info-body > :not(.parts-info-art) { max-width: 620px; margin-inline: auto; }
 .parts-info-name { margin: 0 0 6px; font-size: 17px; line-height: 1.25; letter-spacing: -.01em; }
 .parts-info-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; }
-.parts-chip { padding: 1px 9px; border: 1px solid var(--os-border); border-radius: 999px; background: var(--os-bg-2); color: inherit; font: inherit; font-size: 12px; }
-.parts-chip:hover { border-color: var(--os-accent); }
+.parts-chip { padding: 1px 9px; border: 0; border-radius: 999px; background: var(--os-bg-2); box-shadow: inset 0 0 0 .5px var(--os-border); color: inherit; font: inherit; font-size: 12px; }
+.parts-chip:hover { box-shadow: inset 0 0 0 1px var(--os-accent); }
 .parts-qty { color: var(--os-fg-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .parts-sec { margin: 0 0 14px; }
 .parts-sec h3 { margin: 0 0 3px; color: var(--os-fg-muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .parts-sec p { margin: 0; line-height: 1.5; }
 .parts-specs { display: grid; margin: 0; border-radius: 10px; overflow: hidden; background: var(--os-bg-2); }
 .parts-specs > div { display: grid; grid-template-columns: minmax(70px, 38%) 1fr; gap: 10px; padding: 6px 10px; }
-.parts-specs > div + div { border-top: 1px solid var(--os-border); }
+.parts-specs > div + div { border-top: .5px solid var(--os-border); }
 .parts-specs dt { color: var(--os-fg-muted); }
 .parts-specs dd { margin: 0; }
-.parts-note { padding: 9px 11px; border-radius: 10px; background: color-mix(in oklab, #ff9f0a 14%, var(--os-bg)); box-shadow: inset 0 0 0 1px color-mix(in oklab, #ff9f0a 35%, transparent); }
+.parts-note { padding: 9px 11px; border-radius: 10px; background: color-mix(in oklab, #ff9f0a 14%, var(--os-bg)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, #ff9f0a 40%, transparent); }
 .parts-note h3 { color: color-mix(in oklab, #ff9f0a 70%, var(--os-fg)); }
 .parts-info-foot { margin: 18px 0 0; }
+.parts-info-foot .os-sym { width: 15px; height: 15px; }
+
+/* Nothing picked yet: the pane's shape, quietly. */
+.parts-info-none { display: flex; flex-direction: column; align-items: center; text-align: center; animation: none; }
+.parts-skel-art { width: 100%; color: color-mix(in oklab, var(--os-fg) 22%, transparent); background: var(--os-bg-2); box-shadow: inset 0 0 0 .5px var(--os-border); }
+[data-scheme=dark] .parts-skel-art { filter: none; }
+.parts-none-title { margin: 4px 0 4px; font-size: 15px; font-weight: 600; color: var(--os-fg-muted); }
+.parts-none-hint { margin: 0 0 18px; max-width: 30ch !important; font-size: 12.5px; line-height: 1.45; color: var(--os-fg-muted); }
+.parts-skel { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; width: 100%; }
+.parts-skel > i { display: block; height: 9px; border-radius: 5px; background: color-mix(in oklab, var(--os-fg) 7%, transparent); }
+.parts-skel > b { display: block; width: 100%; height: 92px; margin-top: 8px; border-radius: 10px; background: color-mix(in oklab, var(--os-fg) 5%, transparent); }
 
 /* Inventory.txt sheet */
 .parts-sheet-scrim { position: absolute; inset: 0; z-index: 5; display: grid; place-items: start center; margin: 0 !important; padding: 56px 20px 20px; background: rgb(0 0 0 / .18); }
@@ -145,23 +169,32 @@
 .parts-sheet-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--os-border); }
 .parts-sheet-foot > .os-hint { flex: 1; }
 
-/* Narrow windows: no sidebar (a Kind pop-up instead); Info covers the view. */
-@container (max-width: 820px) {
-  .parts-root, .parts-root[data-info] { grid-template-columns: minmax(0, 1fr); }
-  .parts-root > .os-sidebar { display: none; }
-  .parts-kindpop { display: block; }
-  .parts-info { position: absolute; inset: var(--os-titlebar-h, 0px) 0 0; z-index: 4; margin: 0 !important; border-left: 0; }
-  .parts-info-close .parts-back { display: inline; }
-  .parts-info-close .parts-x { display: none; }
+/* Wide windows with Info turned off: the column folds away. */
+@container parts (min-width: 900px) {
+  .parts-root:not([data-info]) > .parts-info { visibility: hidden; border-width: 0; }
 }
-@container (max-width: 520px) {
-  .parts-bar { flex-wrap: wrap; }
-  .parts-bar > .os-input { order: 3; width: 100%; }
+/* Narrower windows: Info slides in over the view when a part is picked, and out with Done. */
+@container parts (max-width: 899.98px) {
+  .parts-info {
+    /* out of the (zero-width) Info column, so it measures against the whole window */
+    grid-column: auto; grid-row: auto;
+    position: absolute; top: 0; right: 0; bottom: 0; z-index: 6; width: min(360px, 100%);
+    border-left: .5px solid var(--os-border); box-shadow: -14px 0 40px rgb(0 0 0 / .14);
+    transform: translateX(104%); visibility: hidden;
+    transition: transform .34s cubic-bezier(.32, .72, 0, 1), visibility .34s;
+  }
+  .parts-root[data-sel] > .parts-info { transform: none; visibility: visible; }
+  .parts-info-done { display: inline-flex !important; }
+  .parts-info-btn { display: none !important; }
+}
+@container parts (max-width: 620px) {
+  .parts-seg-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .os-toolbar > .os-input.parts-search { order: 5; width: 100%; flex: 1 1 100%; }
+  .parts-main > .os-toolbar > .parts-spacer { display: none; }
   .parts-icons { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); padding: 10px; }
   .parts-list .gf { display: none; }
 }
-[data-form=phone] .parts-root, [data-form=phone] .parts-root[data-info] { grid-template-columns: minmax(0, 1fr); }
-[data-form=phone] .parts-kindpop { display: block; }
-[data-form=phone] .parts-info { position: absolute; inset: 0; z-index: 4; border-left: 0; }
-[data-form=phone] .parts-info-close .parts-back { display: inline; }
-[data-form=phone] .parts-info-close .parts-x { display: none; }
+[data-form=phone] .parts-root { grid-template-columns: minmax(0, 1fr); }
+[data-form=phone] .parts-info { width: 100%; border-left: 0; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .parts-info, .parts-info-body { transition: none; animation: none; } }
+.parts-skel-art > .os-sym { width: 40px; height: 40px; stroke-width: 1.2; }

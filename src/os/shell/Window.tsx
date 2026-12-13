@@ -1,13 +1,17 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from 'react'
 import { useEnv } from '@os/core/env'
 import { useTheme } from '@os/core/themes'
 import type { WinState } from '@os/core/types'
-import { canClose, closeWin, focus, minimize, toggleCollapse, toggleMaximize, useIsFocused, useMenus, useWin, useZ } from '@os/core/wm'
+import { canClose, closeWin, focus, minimize, setSideOpen, toggleCollapse, toggleMaximize, useIsFocused, useMenus, useWin, useZ } from '@os/core/wm'
 import { animateClose, animateMinimize, animateOpen, animateRestore, minimizeTarget } from './anim'
 import { makeDoubleTap, NO_DRAG, startMove, startResize, type Edge } from './drag'
 import { HostSlot } from './AppHosts'
 
 const EDGES: Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
+
+/** Below this window width an app's sidebar stops taking room and slides over the content instead. */
+const NARROW = 720
+const SIDEBAR = ':is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child)'
 
 /** Where the open animation starts (the icon that was clicked), set by launchers. */
 let launchOrigin: DOMRect | null = null
@@ -26,6 +30,45 @@ function WindowImpl({ id }: { id: string }) {
   const ref = useRef<HTMLElement>(null)
   const prevMode = useRef(win?.mode)
   const lastFocus = useRef<HTMLElement | null>(null)
+  const [narrow, setNarrow] = useState(false)
+
+  // Narrow windows overlay their sidebar instead of giving it a column.
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < NARROW))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  // An on-demand sidebar closes when the window changes shape or mode.
+  useEffect(() => {
+    setSideOpen(id, false)
+  }, [id, narrow, win?.full])
+
+  // An overlaid sidebar closes on a click outside it, or once something in it is chosen.
+  const overlay = narrow && !!win?.sideOpen
+  useEffect(() => {
+    const el = ref.current
+    if (!overlay || !el) return
+    const down = (e: PointerEvent) => {
+      const t = e.target as Element
+      if (!t.closest(SIDEBAR) && !t.closest('[data-sidebar-toggle]')) setSideOpen(id, false)
+    }
+    const click = (e: MouseEvent) => {
+      const t = e.target as Element
+      if (t.closest(`${SIDEBAR} :is(button, a, [role=option])`)) setSideOpen(id, false)
+    }
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setSideOpen(id, false)
+    el.addEventListener('pointerdown', down, true)
+    el.addEventListener('click', click)
+    el.addEventListener('keydown', key)
+    return () => {
+      el.removeEventListener('pointerdown', down, true)
+      el.removeEventListener('click', click)
+      el.removeEventListener('keydown', key)
+    }
+  }, [overlay, id])
 
   // Native listeners: app content is a portal, so its React events don't bubble here.
   useEffect(() => {
@@ -123,7 +166,9 @@ function WindowImpl({ id }: { id: string }) {
   )
 
   if (!win) return null
-  const normal = win.mode === 'normal'
+  const normal = win.mode === 'normal' && !win.full
+  // shown: a column; hidden: none; overlay: over the content (narrow windows).
+  const side = narrow ? (win.sideOpen ? 'overlay' : 'hidden') : win.full ? (win.sideOpen ? 'shown' : 'hidden') : win.side ? 'hidden' : 'shown'
   const style: CSSProperties = normal
     ? { transform: `translate(${win.x}px,${win.y}px)`, width: win.w, height: win.collapsed ? undefined : win.h, zIndex: 10 + z }
     : { zIndex: 10 + z }
@@ -141,6 +186,9 @@ function WindowImpl({ id }: { id: string }) {
       data-state={win.mode}
       data-collapsed={win.collapsed || undefined}
       data-snap={win.snap ?? undefined}
+      data-full={win.full || undefined}
+      data-narrow={narrow || undefined}
+      data-side={side}
       style={style}
       tabIndex={-1}
     >

@@ -1,7 +1,7 @@
 /* Blog: layout only. Colours come from theme tokens; Inkform's prose tokens are mapped onto them. */
 .blog-root {
-  display: grid; grid-template-columns: 200px minmax(220px, 300px) minmax(0, 1fr);
-  height: 100%; min-height: 0; background: var(--os-bg);
+  display: grid; grid-template-columns: var(--os-side-w, 200px) var(--os-list-w, minmax(220px, 300px)) minmax(0, 1fr);
+  height: 100%; min-height: 0; background: var(--os-bg); transition: grid-template-columns .32s cubic-bezier(.32, .72, 0, 1);
 }
 .blog-root > .os-sidebar { min-height: 0; overflow: auto; }
 .blog-tag { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
@@ -43,7 +43,7 @@
 
 /* Narrow windows and phones: list, then the article on its own. */
 .blog-wrap { height: 100%; min-height: 0; container-type: inline-size; }
-@container (max-width: 760px) { .blog-root { grid-template-columns: minmax(200px, 38%) minmax(0, 1fr); } .blog-root > .os-sidebar { display: none; } }
+@container (max-width: 760px) { .blog-root { grid-template-columns: var(--os-side-w, 0px) var(--os-list-w, minmax(200px, 38%)) minmax(0, 1fr); } }
 [data-form="phone"] .blog-root { grid-template-columns: 1fr; }
 [data-form="phone"] .blog-root[data-reading] > .blog-list { display: none; }
 [data-form="phone"] .blog-root:not([data-reading]) > .blog-reader { display: none; }
