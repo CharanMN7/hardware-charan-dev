@@ -125,9 +125,9 @@ export const PARTS: Part[] = [
     note: 'Its pins are 3.3 V only and not 5 V tolerant.',
   },
   {
-    id: 'laptop',
-    tag: 'LAPTOP',
-    name: 'Laptop (Core i5, 11th gen)',
+    id: 'realme-laptop',
+    tag: 'REALME LAPTOP',
+    name: 'Realme laptop (Core i5, 11th gen)',
     cat: 'brains',
     icon: 'laptop',
     qty: 1,
@@ -354,12 +354,12 @@ export const PARTS: Part[] = [
   {
     id: 'ov7675',
     tag: 'OV7675',
-    name: 'OV7675 camera module (VGA)',
+    name: 'Arducam OV7675 camera (UC-278)',
     cat: 'inputs',
     icon: 'camera2',
     qty: 1,
     old: true,
-    what: 'Small VGA camera module.',
+    what: 'Small VGA camera module from Arducam.',
     uses: 'Low-resolution vision and TinyML image tasks.',
     specs: [
       ['Resolution', '640 × 480 (VGA)'],
@@ -661,7 +661,7 @@ export const PARTS: Part[] = [
   {
     id: 'multimeter',
     tag: 'MULTIMETER',
-    name: 'Multimeter (auto-ranging, true RMS)',
+    name: 'Multimeter (Themisto TH-M100)',
     cat: 'tools',
     icon: 'multimeter',
     qty: 1,
