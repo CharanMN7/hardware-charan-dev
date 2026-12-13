@@ -1,6 +1,6 @@
 import type { ComponentType, MouseEvent as RMouseEvent, PointerEvent as RPointerEvent, ReactNode } from 'react'
 
-export type ThemeId = 'retro' | 'exp' | 'os7' | 'newos' | 'glass'
+export type ThemeId = 'retro' | 'exp' | 'os7' | 'newos' | 'glass' | 'tron'
 export type Form = 'desktop' | 'tablet' | 'phone'
 export type Input = 'mouse' | 'touch'
 export type Scheme = 'light' | 'dark'
@@ -145,6 +145,13 @@ export interface Wallpaper {
   lite?: string
   /** Optional live renderer (WebGPU). Never used in lite mode. */
   live?: 'aurora'
+  /**
+   * Optional 2D painter the theme ships (canvas). Called with the wallpaper's
+   * canvas; `animate` is false in lite mode, with reduced motion and while a
+   * window covers the desktop (paint one still frame then). Returns a stop
+   * function. Runs instead of `css` (which still shows while it starts).
+   */
+  paint?: (canvas: HTMLCanvasElement, o: { scheme: Scheme; animate: boolean }) => () => void
   scheme?: Scheme
 }
 
@@ -153,6 +160,8 @@ export interface WindowMotion {
   ms: number
   easing: string
   scale?: number
+  /** Replace the theme family's keyframes (opacity/scale) with these (Web Animations keyframes). */
+  keyframes?: Keyframe[]
 }
 
 export interface ThemeFeatures {

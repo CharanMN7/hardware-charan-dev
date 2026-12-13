@@ -12,7 +12,10 @@ import type { KindId, Part } from '@/data/parts'
 
 function cv(w,h){const c=document.createElement("canvas");c.width=Math.max(1,w);c.height=Math.max(1,h);return c}
 function rr(x,X,Y,W,H,r){x.beginPath();if(x.roundRect)x.roundRect(X,Y,W,H,r);else x.rect(X,Y,W,H)}
-function sh(x,on){let s=1;try{s=x.getTransform().a}catch(e){}x.shadowColor=on?"rgba(30,16,4,.36)":"transparent";x.shadowBlur=on?13*s:0;x.shadowOffsetY=on?6*s:0}
+/** While set, drawings skip drop shadows (holograms trace outlines; a shadow would trace as a blur). */
+let HOLO=false
+export function withoutShadows(fn){HOLO=true;try{return fn()}finally{HOLO=false}}
+function sh(x,on){if(HOLO)on=0;let s=1;try{s=x.getTransform().a}catch(e){}x.shadowColor=on?"rgba(30,16,4,.36)":"transparent";x.shadowBlur=on?13*s:0;x.shadowOffsetY=on?6*s:0}
 function pcb(x,X,Y,W,H,c){sh(x,1);rr(x,X,Y,W,H,9);x.fillStyle=c;x.fill();sh(x,0);x.lineWidth=3;x.strokeStyle="rgba(0,0,0,.25)";x.stroke();[[X+11,Y+11],[X+W-11,Y+11],[X+11,Y+H-11],[X+W-11,Y+H-11]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,5,0,7);x.fillStyle="#c9a24a";x.fill();x.beginPath();x.arc(a,b,2.4,0,7);x.fillStyle="#111";x.fill()})}
 function pins(x,X,Y,n,dx,dy){for(let i=0;i<n;i++){const a=X+i*dx,b=Y+i*dy;x.fillStyle="#d8b04a";x.fillRect(a-4,b-4,8,8);x.fillStyle="#3a2a10";x.fillRect(a-1.5,b-1.5,3,3)}}
 function txt(x,t,X,Y,s,c){x.fillStyle=c;x.font="700 "+s+'px "Barlow Condensed",Barlow,sans-serif';x.textAlign="center";x.textBaseline="middle";x.fillText(t,X,Y)}

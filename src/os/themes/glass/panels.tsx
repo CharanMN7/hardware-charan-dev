@@ -17,7 +17,9 @@ import css from './panels.css?inline'
 import { closePanel, history, prefs, setPrefs, togglePanel, type Panel } from './state'
 
 /** The panels' own CSS, in the document only while a panel is open. */
-const Style = () => <style>{css}</style>
+// Tron reuses these panels on Glass's desktop: the same rules apply to it, recoloured by its tokens.
+const scoped = css.replaceAll('[data-theme=glass]', ':is([data-theme=glass], [data-theme=tron])')
+const Style = () => <style>{scoped}</style>
 
 /* ---------------------------------------------------------------- helpers */
 

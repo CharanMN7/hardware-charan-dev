@@ -30,6 +30,16 @@ export const Wallpaper = memo(function Wallpaper({ covered: coveredProp }: { cov
   const list = theme.wallpapers.filter(w => !w.scheme || w.scheme === scheme)
   const wp = (chosen && chosen !== 'custom' && theme.wallpapers.find(w => w.id === chosen)) || list[0] || theme.wallpapers[0]
   const wantLive = perf === 'full' && live && !!wp?.live && 'gpu' in navigator && chosen !== 'custom'
+  const painter = chosen !== 'custom' ? wp?.paint : undefined
+  const reduced = useEnv('motion') === 'reduced'
+  const paintCanvas = useRef<HTMLCanvasElement>(null)
+
+  // A theme's 2D wallpaper: animated when it can be seen and motion is welcome, else one still frame.
+  useEffect(() => {
+    const c = paintCanvas.current
+    if (!painter || !c) return
+    return painter(c, { scheme, animate: perf === 'full' && !reduced && visible && !covered })
+  }, [painter, scheme, perf, reduced, visible, covered])
 
   useEffect(() => {
     if (chosen !== 'custom') return
@@ -73,6 +83,7 @@ export const Wallpaper = memo(function Wallpaper({ covered: coveredProp }: { cov
   return (
     <div className="os-wallpaper" style={style} data-wallpaper={chosen === 'custom' ? 'custom' : wp?.id}>
       {wantLive && <canvas ref={canvas} className="os-wallpaper-live" aria-hidden />}
+      {painter && <canvas ref={paintCanvas} className="os-wallpaper-live" aria-hidden />}
     </div>
   )
 })
