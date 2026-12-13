@@ -1,0 +1,44 @@
+---
+import Desktop from '@/layouts/Desktop.astro';
+import { KINDS, PARTS, type Part } from '@/data/parts';
+
+export function getStaticPaths() {
+  return PARTS.map((part) => ({ params: { id: part.id }, props: { part } }));
+}
+
+const { part } = Astro.props as { part: Part };
+---
+
+<Desktop title={part.name} description={`${part.what} Good for: ${part.uses}`} open="parts" args={{ id: part.id }}>
+  <article>
+    <p><a href="/parts">Parts Cabinet</a> · {KINDS[part.cat].n}</p>
+    <h1>{part.name}</h1>
+    <p>{part.what}</p>
+    <h2>Good for</h2>
+    <p>{part.uses}</p>
+    {
+      part.specs.length > 0 && (
+        <>
+          <h2>Specs</h2>
+          <dl>
+            {part.specs.map(([k, v]) => (
+              <>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </>
+            ))}
+          </dl>
+        </>
+      )
+    }
+    {
+      part.note && (
+        <>
+          <h2>Good to know</h2>
+          <p>{part.note}</p>
+        </>
+      )
+    }
+    <p>Quantity on the bench: {part.qty}</p>
+  </article>
+</Desktop>

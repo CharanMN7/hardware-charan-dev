@@ -1,0 +1,129 @@
+/*
+ * The desktop skin for course files, injected into each one at build time
+ * (src/pages/course-files/[slug].html.ts). It only applies inside the
+ * Courses app (html[data-embed], set by the bridge script) and only while
+ * the style is "os"; opened on its own, a course keeps its original look.
+ *
+ * Courses share one vocabulary (--paper, --ink, --accent; .eyebrow, .note,
+ * .rx, .unlock, .hook, .ledger, .opt, .bench, .weights, tables, .pager), so
+ * mapping the variables onto the theme's --os-* tokens (copied from the
+ * desktop by the bridge) and reshaping those blocks covers every course.
+ */
+
+/* Grid items shrink to the frame: otherwise the course's horizontal lesson strip
+   (phones) sets the column's min-content width and the text runs off the edge. */
+html[data-embed] .cols { grid-template-columns: minmax(0, 216px) minmax(0, 1fr); }
+@media (max-width: 880px) { html[data-embed] .cols { grid-template-columns: minmax(0, 1fr); } }
+html[data-embed] .cols > * { min-width: 0; }
+
+/* Lessons are listed in the app's sidebar, so the course's own list can go. */
+html[data-embed][data-nonav] .nav { display: none !important; }
+html[data-embed][data-nonav] .cols { grid-template-columns: minmax(0, 1fr) !important; }
+
+html[data-embed][data-skin=os] {
+  --paper: var(--os-bg, #fff);
+  --panel: var(--os-bg-2, #f2f2f2);
+  --ink: var(--os-fg, #262626);
+  --soft: var(--os-fg-muted, #6e6e73);
+  --rule: var(--os-border, rgb(0 0 0 / .1));
+  --accent: var(--os-accent, #0a84ff);
+  --warn: #c26100;
+  --go: #248a3d;
+  --tint: color-mix(in oklab, var(--accent) 9%, var(--paper));
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+}
+html[data-embed][data-skin=os][data-scheme=dark] { --warn: #ff9f0a; --go: #30d158; color-scheme: dark; }
+
+html[data-embed][data-skin=os] body {
+  background: var(--paper) !important;
+  color: var(--ink);
+  font-family: var(--os-font, system-ui, sans-serif);
+  font-size: 15px;
+  line-height: 1.6;
+}
+html[data-embed][data-skin=os] :is(h1, h2, h3, h4, .brand, .rx-name, .led-h, .opt-n, .weights-t) {
+  font-family: var(--os-font, system-ui, sans-serif) !important;
+}
+html[data-embed][data-skin=os] :is(code, pre, kbd, textarea.code, .code) { font-family: var(--os-font-mono, ui-monospace, Menlo, monospace) !important; }
+html[data-embed][data-skin=os] code { border-radius: 5px; background: var(--panel); }
+html[data-embed][data-skin=os] :focus-visible { outline: 3px solid color-mix(in oklab, var(--accent) 55%, transparent) !important; outline-offset: 1px; border-radius: 4px; }
+
+/* Masthead: a quiet header, still the course's word mark. */
+html[data-embed][data-skin=os] .mast { background: transparent; border-bottom: 1px solid var(--rule); }
+html[data-embed][data-skin=os] .mast-in { padding: 18px 0 12px; align-items: center; }
+html[data-embed][data-skin=os] .brand { font-weight: 800; font-size: clamp(1.5rem, 4vw, 2.2rem); letter-spacing: -.035em; line-height: 1; }
+html[data-embed][data-skin=os] .tagline { font-family: inherit !important; font-size: 12.5px; letter-spacing: 0; text-transform: none; line-height: 1.45; max-width: 46ch; }
+html[data-embed][data-skin=os] .wrap { max-width: 900px; }
+html[data-embed][data-skin=os] .cols { padding-top: 26px; }
+
+/* Lesson type */
+html[data-embed][data-skin=os] .eyebrow { font-family: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; }
+html[data-embed][data-skin=os] :is(.sec, .lesson) h2 { font-weight: 750; font-size: clamp(1.6rem, 3.6vw, 2.25rem); letter-spacing: -.025em; line-height: 1.1; }
+html[data-embed][data-skin=os] :is(.sec, .lesson) h3 { font-weight: 650; font-size: 1.1rem; letter-spacing: -.01em; border-top-color: var(--rule); }
+html[data-embed][data-skin=os] .lede { font-size: 1.05rem; color: var(--ink); }
+html[data-embed][data-skin=os] :is(th, .nav-label, .note-t, .rx-lbl, .unlock-t, .hook-t, .led-s, .weights-s, .tab, .btn, .msg, footer, .mod-foot, .rig-cap, .tag, .rx-scope, .rx-hrs, .rx-where, .led-row span:first-child, .opt-p) {
+  font-family: var(--os-font, system-ui, sans-serif) !important;
+}
+
+/* Callouts: rounded, tinted, no rules. */
+html[data-embed][data-skin=os] .note { border: 0; border-radius: 12px; background: var(--tint); padding: 12px 16px; }
+html[data-embed][data-skin=os] .note.warn { background: color-mix(in oklab, var(--warn) 11%, var(--paper)); }
+html[data-embed][data-skin=os] .note.go { background: color-mix(in oklab, var(--go) 11%, var(--paper)); }
+html[data-embed][data-skin=os] :is(.note-t, .unlock-t, .hook-t, .rx-lbl) { font-size: 11px; font-weight: 650; letter-spacing: .05em; }
+html[data-embed][data-skin=os] .unlock { border: 0; border-radius: 12px; background: color-mix(in oklab, var(--go) 10%, var(--paper)); }
+html[data-embed][data-skin=os] .hook { border: 0; border-radius: 12px; background: var(--panel); }
+html[data-embed][data-skin=os] .hook em { color: var(--soft); }
+
+/* The one-resource card */
+html[data-embed][data-skin=os] .rx { border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: var(--paper); box-shadow: 0 1px 3px rgb(0 0 0 / .06); }
+html[data-embed][data-skin=os] .rx-top { background: var(--tint); color: var(--accent); }
+html[data-embed][data-skin=os] .rx-hrs { color: var(--soft); font-weight: 600; }
+html[data-embed][data-skin=os] .rx-name { font-weight: 700; letter-spacing: -.01em; }
+html[data-embed][data-skin=os] .rx-where { font-family: var(--os-font-mono, monospace) !important; font-size: 12px; }
+html[data-embed][data-skin=os] .rx-scope { border-top: 1px solid var(--rule); font-size: 12px; }
+
+/* Ledger and option cards (the dossier) */
+html[data-embed][data-skin=os] .ledger { border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
+html[data-embed][data-skin=os] .led-col + .led-col { border-left: 1px solid var(--rule); }
+@media (max-width: 720px) { html[data-embed][data-skin=os] .led-col + .led-col { border-left: 0; border-top: 1px solid var(--rule); } }
+html[data-embed][data-skin=os] .led-h { font-weight: 700; }
+html[data-embed][data-skin=os] .led-row { border-bottom-color: var(--rule); border-bottom-style: solid; }
+html[data-embed][data-skin=os] .opt { border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+html[data-embed][data-skin=os] .opt-h { background: var(--panel); border-bottom-color: var(--rule); }
+html[data-embed][data-skin=os] .opt-n { font-weight: 700; }
+html[data-embed][data-skin=os] .tag { border-radius: 999px; padding: 1px 8px; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; }
+html[data-embed][data-skin=os] .tag.pick { background: color-mix(in oklab, var(--go) 12%, var(--paper)); }
+html[data-embed][data-skin=os] .tag.later { background: color-mix(in oklab, var(--warn) 12%, var(--paper)); }
+
+/* Tables */
+html[data-embed][data-skin=os] table { font-size: 13.5px; }
+html[data-embed][data-skin=os] th { font-size: 11px; font-weight: 650; letter-spacing: .04em; border-bottom: 1px solid var(--rule); }
+html[data-embed][data-skin=os] :is(th, td) { border-bottom-color: var(--rule); }
+html[data-embed][data-skin=os] tbody tr:hover td, html[data-embed][data-skin=os] table tr:hover td { background: color-mix(in oklab, var(--panel) 60%, transparent); }
+
+/* The OLED bench: code, tabs and the simulator */
+html[data-embed][data-skin=os] .tabs { border-bottom: 1px solid var(--rule); gap: 2px; }
+html[data-embed][data-skin=os] .tab { font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none; border-radius: 7px 7px 0 0; }
+html[data-embed][data-skin=os] .code { border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 10px 10px; background: var(--panel); color: var(--ink); font-size: 12.5px; }
+html[data-embed][data-skin=os] .mod { border-radius: 10px; box-shadow: 0 1px 0 var(--rule), 0 10px 24px rgb(0 0 0 / .22); }
+html[data-embed][data-skin=os] .weights { border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); }
+html[data-embed][data-skin=os] .weights-t { font-weight: 700; letter-spacing: .04em; }
+html[data-embed][data-skin=os] .msg { font-size: 12px; }
+
+/* Buttons and the pager */
+html[data-embed][data-skin=os] .btn {
+  border: 0; border-radius: 8px; padding: 6px 14px; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none;
+  background: var(--accent); color: var(--os-accent-fg, #fff);
+}
+html[data-embed][data-skin=os] .btn:hover { background: color-mix(in oklab, var(--accent) 88%, black); }
+html[data-embed][data-skin=os] .btn.ghost { background: var(--panel); color: var(--ink); border: 0; box-shadow: inset 0 0 0 .5px var(--rule); }
+html[data-embed][data-skin=os] .btn.ghost:hover { background: color-mix(in oklab, var(--panel) 85%, var(--ink)); color: var(--ink); }
+html[data-embed][data-skin=os] .btn:disabled { opacity: .35; }
+html[data-embed][data-skin=os] .pager { border-top: 1px solid var(--rule); }
+html[data-embed][data-skin=os] footer { border-top: 1px solid var(--rule); font-size: 12px; }
+
+/* Course nav, when it shows (phones): a quiet list. */
+html[data-embed][data-skin=os] .nav-btn { border-radius: 7px; border-left: 0; }
+html[data-embed][data-skin=os] .nav-btn[aria-current=true] { background: var(--tint); color: var(--accent); }
+html[data-embed][data-skin=os] .nav-label { border-bottom-color: var(--rule); }

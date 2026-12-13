@@ -1,6 +1,6 @@
 # Hardware with Charan
 
-A public learning journal for exploring electronics and hardware, built as a desktop in the browser: the blog, resources and (soon) a parts cabinet and courses are apps that open in windows. The look is **Glass**, modelled on the latest macOS with original artwork, and you can make it yours in Settings (light/dark, accent colour, glass level, wallpaper, Dock). Static [Astro](https://astro.build) + React, deployed as an assets-only Cloudflare Worker. The blog is [Inkform](https://github.com/inkform-dev/framework)'s, through `@inkform/astro`.
+A public learning journal for exploring electronics and hardware, built as a desktop in the browser: the blog, resources, a 3D parts cabinet and the courses are apps that open in windows. The look is **Glass**, modelled on the latest macOS with original artwork, and you can make it yours in Settings (light/dark, accent colour, glass level, wallpaper, Dock). Static [Astro](https://astro.build) + React, deployed as an assets-only Cloudflare Worker. The blog is [Inkform](https://github.com/inkform-dev/framework)'s, through `@inkform/astro`.
 
 ## Quick start
 
@@ -28,20 +28,31 @@ Open [http://localhost:4321](http://localhost:4321).
 
 ```
 content/blog/        # MDX blog posts (Inkform format)
+content/courses/     # courses, one self-contained HTML file each
 docs/design/         # the Glass theme's design research and static sample
 public/              # icons, manifest, Cloudflare _headers and _redirects
 src/
-  pages/             # /, /blog, /blog/<slug>, /resources, 404, rss.xml, robots.txt, data/*.json
+  pages/             # /, /blog, /blog/<slug>, /resources, /parts, /parts/<id>, /courses, /courses/<slug>, 404, rss.xml, robots.txt, data/*.json, course-files/<slug>
   layouts/Desktop.astro  # head + SEO, pre-paint boot script, static content, desktop root
   os/                # the desktop (React), ported from github.com/devsForFun/os
     core/            # state, settings, window manager, themes, apps, virtual files
     shell/, ui/      # shell parts and the controls apps are built from
     themes/glass/    # the Glass theme
-    apps/            # blog, resources, about + files, notes, terminal, paint, calculator, clock, settings, trash
+    apps/            # blog, resources, parts, courses, about + files, notes, terminal, paint, calculator, clock, settings, trash
   data/resources.ts  # the Resources app's links
+  data/parts.ts      # the Parts Cabinet's inventory
+  lib/courses.ts     # reads content/courses/*.html at build
 ```
 
 Each URL opens the desktop with its app: `/blog/<slug>` opens that post in the Blog window. Each page still ships its title, description, JSON-LD and text as static HTML for search engines and visitors without JavaScript.
+
+## Parts Cabinet
+
+Every part on the bench, in `src/data/parts.ts`: a kind, a label for the drawer tape, what it is, what it's good for, specs and notes. The app shows them as a 3D cabinet of drawers (three.js, loaded on demand), an icon grid or a sortable list, with an Info pane per part; `/parts/<id>` links to one. Each part's picture is drawn in code (`src/os/apps/parts/drawings.ts`), so a new part needs either a new drawing or an existing `icon`.
+
+## Courses
+
+Courses are self-contained HTML files in `content/courses/`; adding one is dropping a file there (see `content/courses/README.md`). The Courses app lists them with their lessons, shows each in a frame restyled to match the desktop (or as written: View ▸ Original Style), and remembers which lessons you've marked done in your browser.
 
 ## Blog
 

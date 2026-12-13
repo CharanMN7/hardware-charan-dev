@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Embedded Systems 101 — a fast path through the fundamentals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#E9ECE8;--panel:#DEE3DD;--ink:#15181C;--soft:#5F6764;--rule:#C4CBC5;
+--accent:#0E6E82;--warn:#8A4B12;--go:#2C6B3F}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;
+font-size:16px;line-height:1.62;
+background-image:linear-gradient(var(--rule) .5px,transparent .5px),linear-gradient(90deg,var(--rule) .5px,transparent .5px);
+background-size:28px 28px;background-position:-1px -1px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.mast{border-bottom:1.5px solid var(--ink);background:var(--paper)}
+.mast-in{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:26px 0 16px;flex-wrap:wrap}
+.brand{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(1.9rem,5.5vw,3.2rem);line-height:.9;letter-spacing:-.045em;margin:0}
+.brand span{color:var(--accent)}
+.tagline{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.13em;text-transform:uppercase;color:var(--soft);max-width:34ch}
+.cols{display:grid;grid-template-columns:220px 1fr;gap:40px;padding:32px 0 96px;align-items:start}
+@media(max-width:880px){.cols{grid-template-columns:1fr;gap:20px;padding-top:16px}}
+.nav{position:sticky;top:20px}
+@media(max-width:880px){.nav{position:static}}
+.nav-label{font-family:"IBM Plex Mono",monospace;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding-bottom:8px;border-bottom:1px solid var(--rule);margin-bottom:6px}
+.nav-list{list-style:none;margin:0;padding:0}
+@media(max-width:880px){.nav-list{display:flex;overflow-x:auto;gap:6px;padding-bottom:8px}.nav-list li{flex:0 0 auto}}
+.nav-btn{display:flex;gap:9px;width:100%;text-align:left;background:none;border:0;cursor:pointer;padding:6px 8px;color:var(--ink);font-family:inherit;font-size:.83rem;line-height:1.3;border-left:2px solid transparent}
+@media(max-width:880px){.nav-btn{white-space:nowrap;border-left:0;border-bottom:2px solid transparent}}
+.nav-btn:hover{background:var(--panel)}
+.nav-btn .n{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--soft);padding-top:.1em}
+.nav-btn[aria-current="true"]{border-left-color:var(--accent);background:var(--panel);font-weight:600}
+@media(max-width:880px){.nav-btn[aria-current="true"]{border-left-color:transparent;border-bottom-color:var(--accent)}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sec{display:none}.sec.on{display:block}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.5rem}
+.sec h2{font-family:Archivo,sans-serif;font-weight:800;letter-spacing:-.035em;line-height:1.02;font-size:clamp(1.7rem,4.4vw,2.7rem);margin:0 0 .7rem}
+.lede{font-size:1.04rem;max-width:64ch;margin:0 0 1.5rem}
+.sec h3{font-family:Archivo,sans-serif;font-weight:600;font-size:1.1rem;letter-spacing:-.015em;margin:2rem 0 .6rem;padding-top:.9rem;border-top:1px solid var(--rule)}
+.sec p{max-width:68ch;margin:0 0 1rem}
+.sec ul,.sec ol{max-width:66ch;padding-left:1.15rem;margin:0 0 1rem}
+.sec li{margin-bottom:.35rem}
+a{color:var(--accent)}
+code{font-family:"IBM Plex Mono",monospace;font-size:.88em;background:var(--panel);padding:.1em .35em;border-radius:2px}
+table{border-collapse:collapse;width:100%;margin:1.1rem 0;font-size:.86rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:"IBM Plex Mono",monospace;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);border-bottom:1.5px solid var(--ink)}
+.note{border-left:2.5px solid var(--accent);background:var(--panel);padding:12px 16px;margin:1.3rem 0;max-width:68ch}
+.note.warn{border-left-color:var(--warn)}
+.note.go{border-left-color:var(--go)}
+.note-t{font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);margin-bottom:.3rem}
+.note.warn .note-t{color:var(--warn)}.note.go .note-t{color:var(--go)}
+.note p{margin:0 0 .5rem;font-size:.93rem;max-width:none}.note p:last-child{margin:0}
+
+/* SIGNATURE: the prescription card — one resource, no alternatives */
+.rx{border:1.5px solid var(--ink);margin:1.4rem 0;background:var(--paper)}
+.rx-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 14px;background:var(--ink);color:var(--paper);flex-wrap:wrap}
+.rx-lbl{font-family:"IBM Plex Mono",monospace;font-size:.63rem;letter-spacing:.18em;text-transform:uppercase}
+.rx-hrs{font-family:"IBM Plex Mono",monospace;font-size:.72rem;font-weight:600;color:#9FD8E4}
+.rx-body{padding:14px 16px}
+.rx-name{font-family:Archivo,sans-serif;font-weight:800;font-size:1.1rem;letter-spacing:-.02em;margin:0 0 .15rem;line-height:1.2}
+.rx-where{font-family:"IBM Plex Mono",monospace;font-size:.74rem;color:var(--accent);margin-bottom:.6rem;word-break:break-word}
+.rx-why{font-size:.9rem;margin:0}
+.rx-scope{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--soft);border-top:1px dotted var(--rule);margin-top:.7rem;padding-top:.6rem}
+
+.unlock{border:1.5px solid var(--go);background:var(--paper);padding:12px 16px;margin:1.2rem 0;max-width:68ch}
+.unlock-t{font-family:"IBM Plex Mono",monospace;font-size:.66rem;letter-spacing:.13em;text-transform:uppercase;color:var(--go);margin-bottom:.35rem}
+.unlock p{margin:0;font-size:.93rem;max-width:none}
+.unlock ul{margin:.3rem 0 0;font-size:.92rem}
+
+.hook{background:var(--panel);border-left:2.5px solid var(--ink);padding:12px 16px;margin:1.2rem 0;max-width:68ch}
+.hook-t{font-family:"IBM Plex Mono",monospace;font-size:.66rem;letter-spacing:.13em;text-transform:uppercase;color:var(--soft);margin-bottom:.35rem}
+.hook p{margin:0 0 .4rem;font-size:.95rem;max-width:none;font-weight:500}
+.hook p:last-child{margin:0}
+.hook em{color:var(--soft);font-weight:400;font-style:normal;font-size:.87rem}
+
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:3rem;padding-top:1.2rem;border-top:1.5px solid var(--ink)}
+.btn{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--paper);border:0;padding:9px 15px;cursor:pointer}
+.btn:hover{background:var(--accent)}
+.btn.ghost{background:none;color:var(--ink);border:1.5px solid var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:var(--paper)}
+.btn:disabled{opacity:.28;cursor:default}.btn:disabled:hover{background:none;color:var(--ink)}
+footer{border-top:1.5px solid var(--ink);padding:22px 0 40px;font-family:"IBM Plex Mono",monospace;font-size:.7rem;color:var(--soft)}
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrap"><div class="mast-in">
+  <h1 class="brand">Embedded<br>Systems <span>101</span></h1>
+  <p class="tagline">14 modules · ~50 hours · one resource each · everything free. The fundamentals under the hardware you're already building.</p>
+</div></div></header>
+
+<div class="wrap"><div class="cols">
+<nav class="nav" aria-label="Modules"><div class="nav-label">Pathway</div><ul class="nav-list" id="navlist"></ul></nav>
+<main>
+
+<!-- 00 -->
+<section class="sec on" data-title="How this works">
+  <div class="eyebrow">Read first</div>
+  <h2>How this works</h2>
+  <p class="lede">One resource per module. Not a shortlist — one. Choosing between four "great courses" is how a learning plan dies in week two.</p>
+
+  <h3>The spine</h3>
+  <p>Six of these modules point at the same book, and that's deliberate rather than lazy. <strong>Lessons in Electric Circuits</strong> by Tony R. Kuphaldt — hosted as the All About Circuits textbook, released under the Design Science License — is the best free electrical engineering text that exists. Six volumes: DC, AC, Semiconductors, Digital, Reference, Experiments. It's written for someone who wants to actually understand rather than pass an exam, and you can read a chapter in twenty minutes.</p>
+  <p>A different resource appears only where the book is genuinely weaker: practical measurement, digital-logic intuition, and PCB reality. Five outside resources total across fourteen modules. If you find yourself opening a seventh tab, that's procrastination wearing a lab coat.</p>
+
+  <h3>The pace</h3>
+  <p>Three to four hours a week. ~50 hours total, so about <strong>14 weeks</strong> if you never skip and 20 if you're honest about life. That's a legitimate semester of EE fundamentals, done on your own schedule, for free.</p>
+  <p>Don't front-load. This runs <em>underneath</em> the 2730 build, not instead of it — every module is chosen because it explains something you have already hit or are about to hit on the bench.</p>
+
+  <h3>The rule that makes it stick</h3>
+  <div class="note go">
+    <div class="note-t">Never finish a module without touching hardware</div>
+    <p>Read the chapter, then go measure the thing on your breadboard. Ohm's law is abstract until you put a multimeter across a resistor you chose and see the number you predicted. You have the parts. Use them — that's the entire difference between this working and this being a YouTube playlist you feel guilty about.</p>
+  </div>
+
+  <h3>How the content comes out of it</h3>
+  <p>Each module has a <strong>hook</strong> — the one counterintuitive thing in it that makes a good standalone long-form video. These are deliberately detached from the 2730 series so they can live on their own and pull a different audience: people searching "why do capacitors go near the chip" rather than people following your build.</p>
+  <p>One long-form per module, roughly one a week. Fourteen weeks, fourteen videos, and by the end you have a fundamentals playlist that keeps earning search traffic long after the build series ends. That's the asset.</p>
+
+  <h3>What this is not</h3>
+  <ul>
+    <li><strong>Not a degree.</strong> No electromagnetics field theory, no Laplace transforms, no control systems. You can add those later if you ever need them; almost nobody in embedded does.</li>
+    <li><strong>Not a certification path.</strong> Nothing here issues a credential. The credential is that you can debug a board.</li>
+    <li><strong>Not sequential-optional.</strong> Modules 01–07 build on each other properly. 08 onward can be reordered.</li>
+  </ul>
+
+  <div class="note">
+    <div class="note-t">The five outside resources, so you can see the whole shape</div>
+    <p><strong>Khan Academy</strong> (only the maths you actually need) · <strong>Falstad Circuit Simulator</strong> (in-browser, for intuition) · <strong>EEVblog Fundamentals Friday</strong> (measurement and instruments) · <strong>Ben Eater</strong> (digital logic through to a working CPU) · <strong>Rick Hartley</strong> (why real boards fail).</p>
+  </div>
+</section>
+
+<!-- 01 -->
+<section class="sec" data-title="Units & notation">
+  <div class="eyebrow">Module 01 — 2 hours</div>
+  <h2>Units, notation, and what the words mean</h2>
+  <p class="lede">Charge, voltage, current, resistance, power. Every one of these has a precise definition and most people carry a vague analogy instead. Fix that first; everything downstream depends on it.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 2 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">Lessons in Electric Circuits — Volume I (DC)</p>
+      <p class="rx-where">allaboutcircuits.com/textbook/direct-current/ — chapters 1 &amp; 2</p>
+      <p class="rx-why">Kuphaldt starts with atoms and gets to Ohm's law without ever hand-waving. Chapter 1 covers charge, conductors, voltage and current; chapter 2 covers Ohm's law, power, and scientific notation with the metric prefixes you'll live inside.</p>
+      <p class="rx-scope">Scope: Ch 1 (Basic Concepts) · Ch 2 (Ohm's Law). Skip nothing. Read, don't skim.</p>
+    </div>
+  </div>
+
+  <p>The specific things worth nailing here: <strong>voltage is a difference, never an absolute.</strong> There is no such thing as "the voltage at this pin" without a reference — which is why "ground" is the most abused word in electronics and why your MAX7219 failed. A 3.3 V logic high and a 5 V logic high are only different because they're both measured against a shared ground; the moment the grounds aren't shared, none of it means anything.</p>
+
+  <p>And <strong>metric prefixes are not decoration.</strong> µF, nF, pF span six orders of magnitude and datasheets switch between them mid-table. A 100 nF and a 100 µF capacitor do completely different jobs and look nearly identical in a parts drawer.</p>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Say precisely what a volt, an amp, an ohm and a watt are, without analogy</li>
+      <li>Read any datasheet's absolute-maximum table and know what it's telling you</li>
+      <li>Explain exactly why the 3.3 V Nano and the 5 V matrix didn't work</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"There is no such thing as voltage at a point."</p>
+    <p><em>Open with a multimeter probing a single pin and reading nothing. Then attach the black lead. The reveal is that every voltage you have ever measured was a subtraction — and that's why grounding problems destroy boards.</em></p>
+  </div>
+</section>
+
+<!-- 02 -->
+<section class="sec" data-title="Circuit analysis">
+  <div class="eyebrow">Module 02 — 4 hours</div>
+  <h2>Circuit analysis that actually gets used</h2>
+  <p class="lede">Series, parallel, Kirchhoff's laws, voltage dividers, Thévenin. Ninety percent of the circuit maths you will ever do in embedded work is in this module.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 4 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">Khan Academy — Electrical Engineering: Circuit Analysis</p>
+      <p class="rx-where">khanacademy.org/science/electrical-engineering</p>
+      <p class="rx-why">Chosen over the book for this one module specifically because it has <strong>practice problems with instant feedback</strong>. Circuit analysis is a skill, not knowledge — you get it by doing thirty divider problems, not by reading about dividers. Khan's format is the fastest path to that.</p>
+      <p class="rx-scope">Scope: "Circuit analysis" unit — resistor circuits, DC circuit analysis, natural and forced response. Skip the op-amp section for now.</p>
+    </div>
+  </div>
+
+  <h3>Run it alongside a simulator</h3>
+  <p>Open <strong>falstad.com/circuit</strong> in a second tab. It's a free in-browser circuit simulator that draws current as moving dots and lets you probe any node instantly. Build every problem you solve. The feedback loop between "I calculated 3.3 V" and "the simulator says 3.3 V" is what converts formulas into intuition, and it takes seconds instead of a breadboard rebuild.</p>
+
+  <div class="note">
+    <div class="note-t">The one you'll use weekly</div>
+    <p>The <strong>voltage divider</strong>. It's how you read a battery's level on a 3.3 V ADC when the battery is 4.2 V. It's how every level shifter you'll build works. It's how a potentiometer works. Master it until you can do it in your head, because you'll need it on your Phase A power circuit.</p>
+  </div>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Calculate any resistor value you need instead of copying one from a tutorial</li>
+      <li>Design a battery-monitoring divider that won't exceed your ADC's input range</li>
+      <li>Work out why a circuit that "should" work is sagging under load</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"Two resistors are the most important circuit in the world."</p>
+    <p><em>Voltage dividers are inside your volume knob, your battery gauge, your touchscreen and every level shifter. Show four completely different-looking devices, then reveal the same two resistors in all of them.</em></p>
+  </div>
+</section>
+
+<!-- 03 -->
+<section class="sec" data-title="Measurement">
+  <div class="eyebrow">Module 03 — 3 hours</div>
+  <h2>Measurement, and how your instruments lie</h2>
+  <p class="lede">You cannot debug what you cannot see. This module is the highest practical return per hour in the entire pathway, and it's the one most self-taught people skip.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 3 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">EEVblog — Fundamentals Friday</p>
+      <p class="rx-where">youtube.com/@EEVblog — search the channel for "Fundamentals Friday"</p>
+      <p class="rx-why">Dave Jones covering multimeters, probing technique, what your meter's input impedance does to the circuit, oscilloscope basics and the mistakes that produce measurements which are confidently wrong. No textbook teaches this well because it's a craft, not a theory.</p>
+      <p class="rx-scope">Scope: multimeter basics, how not to blow up your meter, probing and ground leads, scope basics. Ignore the teardowns for now — they're fun, they're not this.</p>
+    </div>
+  </div>
+
+  <p>What matters here: <strong>the act of measuring changes the circuit.</strong> Your meter has finite input impedance, your probe has capacitance, and your ground lead is an antenna. Measuring across a high-impedance node with a cheap meter gives you a number that is real and also wrong.</p>
+
+  <p>Also learn continuity mode properly. Half the "my circuit doesn't work" problems in your OLED session would have been found in thirty seconds with continuity testing — a breadboard contact that looks seated and isn't is the single most common hardware fault there is.</p>
+
+  <div class="note warn">
+    <div class="note-t">Buy nothing yet</div>
+    <p>A ₹500 multimeter does everything in this module. You do not need an oscilloscope to learn embedded systems, and you especially don't need one before you understand what you'd point it at. Revisit that decision when you're debugging I²C timing on the Phase B board and not before.</p>
+  </div>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Find a bad breadboard contact in seconds instead of rewiring the whole board</li>
+      <li>Measure current correctly, which most people get wrong the first time and blow a fuse</li>
+      <li>Know when your measurement is being distorted by the act of measuring it</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"Your multimeter is lying to you, and here's exactly when."</p>
+    <p><em>Measure the same node two ways and get two different answers. Then explain input impedance. Strong hook because the viewer has a meter and has never questioned it.</em></p>
+  </div>
+</section>
+
+<!-- 04 -->
+<section class="sec" data-title="Capacitors & inductors">
+  <div class="eyebrow">Module 04 — 3 hours</div>
+  <h2>Capacitors, inductors, and time</h2>
+  <p class="lede">Resistors are boring because they have no memory. Capacitors and inductors store energy, which means circuits gain a time dimension — and that's where all the interesting behaviour lives.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 3 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">Lessons in Electric Circuits — Volume I (DC)</p>
+      <p class="rx-where">allaboutcircuits.com/textbook/direct-current/ — chapters 13, 15 &amp; 16</p>
+      <p class="rx-why">Capacitors, inductors, and RC/L-R time constants in one coherent run. Kuphaldt's treatment of the time constant is unusually clear — he builds it from what the component physically does rather than dropping an exponential on you.</p>
+      <p class="rx-scope">Scope: Ch 13 (Capacitors) · Ch 15 (Inductors) · Ch 16 (RC and L/R Time Constants).</p>
+    </div>
+  </div>
+
+  <p>The payoff you'll feel immediately is <strong>decoupling capacitors</strong>. Every board you look at has a 100 nF capacitor sitting next to every IC's power pin, and most people place them because tutorials say to. The real reason: when a chip switches, it demands current faster than the power supply's trace inductance can deliver it. The capacitor is a tiny local battery that supplies that instantaneous spike. Place it far away and the trace inductance defeats the whole point.</p>
+
+  <p>That's a Phase A design decision you're about to make, and getting it wrong produces intermittent faults that look exactly like software bugs.</p>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Explain why decoupling caps must be physically close, not just present</li>
+      <li>Calculate an RC time constant for a debounce circuit instead of guessing</li>
+      <li>Pick between a 100 nF and a 10 µF and say why</li>
+      <li>Understand why your boost converter needs the capacitor values the datasheet specifies</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"Why every chip on every board has the same tiny capacitor next to it."</p>
+    <p><em>Zoom across four different PCBs — a phone, a router, an Arduino, your own board — finding the same 100 nF part in the same place each time. Then explain what happens in the nanosecond a chip switches.</em></p>
+  </div>
+</section>
+
+<!-- 05 -->
+<section class="sec" data-title="AC & impedance">
+  <div class="eyebrow">Module 05 — 4 hours</div>
+  <h2>AC, reactance, and impedance</h2>
+  <p class="lede">You're building a DC device, so this looks skippable. It isn't — every digital signal is an AC signal wearing a square hat, and every signal-integrity problem you will ever have lives here.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 4 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">Lessons in Electric Circuits — Volume II (AC)</p>
+      <p class="rx-where">allaboutcircuits.com/textbook/alternating-current/ — chapters 1, 2, 3, 4 &amp; 5</p>
+      <p class="rx-why">Volume II handles complex numbers <em>in context</em>, which is the only way that maths ever makes sense. Chapter 2 teaches you exactly as much complex arithmetic as you need and not one page more — then chapters 3–5 immediately spend it on reactance and impedance.</p>
+      <p class="rx-scope">Scope: Ch 1 (Basic AC) · Ch 2 (Complex Numbers) · Ch 3–5 (Reactance and Impedance: R, L, C).</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <div class="note-t">If chapter 2 fights you</div>
+    <p>Khan Academy's complex-numbers unit is the fallback, and the only place in this pathway where I'd send you to a second source for the same topic. Cap it at one hour. You need <code>j</code>, magnitude, phase, and rectangular↔polar conversion — nothing else.</p>
+  </div>
+
+  <p>The idea that reframes everything: <strong>a square wave is a sum of sine waves.</strong> Your 400 kHz I²C clock isn't a 400 kHz signal — its sharp edges contain energy at tens of megahertz. That's why long jumper wires broke your OLED at 400 kHz and worked at 100 kHz, why traces become antennas, and why "it works on the breadboard but not on the PCB" happens to everyone exactly once.</p>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Explain why wire length matters at high clock rates when DC theory says it shouldn't</li>
+      <li>Read an impedance spec on a datasheet and know what it constrains</li>
+      <li>Understand why your I²C pull-up value interacts with bus capacitance</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"Your square wave is a lie."</p>
+    <p><em>Show a clean square wave, then decompose it into sine waves one harmonic at a time until it reassembles. Then connect it: this is why a 400 kHz signal emits at 40 MHz, and why your wire length broke a working circuit.</em></p>
+  </div>
+</section>
+<!-- 06 -->
+<section class="sec" data-title="Filters">
+  <div class="eyebrow">Module 06 — 3 hours</div>
+  <h2>Filters and the frequency domain</h2>
+  <p class="lede">One resistor and one capacitor make a filter. That circuit is inside your audio path, your ADC input, your power rail and your debounce logic — usually without anyone calling it a filter.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 3 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">Lessons in Electric Circuits — Volume II (AC)</p>
+      <p class="rx-where">allaboutcircuits.com/textbook/alternating-current/ — chapter 8</p>
+      <p class="rx-why">Low-pass, high-pass, band-pass, band-stop, and resonance, built from the reactance you just learned. Short chapter, high density, and it's the direct prerequisite for making sense of audio and sensor signals.</p>
+      <p class="rx-scope">Scope: Ch 8 (Filters). Add Ch 6 (Resonance) if you're enjoying it.</p>
+    </div>
+  </div>
+
+  <p>Build every filter in Falstad and sweep the frequency. Watching the output amplitude collapse past the cutoff does more for your intuition in five minutes than the derivation does in an hour.</p>
+
+  <p>Concretely for your build: the MAX98357A's output wants a filter before it hits certain speakers, your INMP441 microphone data needs DSP filtering before it's useful, and any analogue sensor you ever read wants an RC low-pass in front of the ADC to stop it aliasing noise into your samples.</p>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Design an RC low-pass for a given cutoff frequency from scratch</li>
+      <li>Recognise the same filter topology across audio, power and sensor circuits</li>
+      <li>Understand why an unfiltered ADC input reads garbage that looks like a code bug</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"One resistor, one capacitor, and suddenly you have a filter."</p>
+    <p><em>Play audio through an RC filter and sweep the cutoff live so viewers hear the treble vanish. Same two components as the divider from module 02 — only now one of them cares about time.</em></p>
+  </div>
+</section>
+
+<!-- 07 -->
+<section class="sec" data-title="Diodes & power">
+  <div class="eyebrow">Module 07 — 3 hours</div>
+  <h2>Diodes, LEDs, and making power behave</h2>
+  <p class="lede">The first component with an opinion about direction. Everything about power supplies, protection and every LED you have ever lit starts here.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 3 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">Lessons in Electric Circuits — Volume III (Semiconductors)</p>
+      <p class="rx-where">allaboutcircuits.com/textbook/semiconductors/ — chapter 3</p>
+      <p class="rx-why">Diode behaviour, forward voltage, rectifiers, Zeners, and LED characteristics in one chapter. Covers the reverse-recovery and clamping behaviour that explains flyback diodes — which you need the moment you drive anything inductive.</p>
+      <p class="rx-scope">Scope: Ch 3 (Diodes and Rectifiers). Sections on rectifier configurations can be skimmed unless you're doing mains.</p>
+    </div>
+  </div>
+
+  <p>The immediately applicable bit: <strong>an LED is a current device, not a voltage device.</strong> Its forward voltage barely moves while its current changes by orders of magnitude, which is why it needs a series resistor and why the resistor value is calculated from the current you want, not the voltage you have. Most beginners get a working LED and never understand why the resistor is there.</p>
+
+  <p>The other one: those 1N4148 diodes in your keypad matrix are doing exactly the job this chapter describes — enforcing one-way current flow so pressing three keys doesn't create a phantom fourth. You'll have built that circuit around day 9. This is the chapter that explains it.</p>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Size an LED resistor from the datasheet instead of using 220 Ω because everyone does</li>
+      <li>Explain keypad ghosting and why diodes fix it</li>
+      <li>Add reverse-polarity protection to your own board so one wrong connection doesn't kill it</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"Why your LED needs a resistor — and why 220 Ω is usually the wrong answer."</p>
+    <p><em>Everyone copies that value. Show the datasheet, do the actual calculation for three different LEDs, and get three different answers. Ends with an LED dying on camera when you skip it.</em></p>
+  </div>
+</section>
+
+<!-- 08 -->
+<section class="sec" data-title="Transistors">
+  <div class="eyebrow">Module 08 — 4 hours</div>
+  <h2>Transistors as switches</h2>
+  <p class="lede">The component that makes computing possible. You don't need amplifier design — you need to understand the switch, because that's what every one of the billions inside your ESP32 is doing.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 4 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">Lessons in Electric Circuits — Volume III (Semiconductors)</p>
+      <p class="rx-where">allaboutcircuits.com/textbook/semiconductors/ — chapters 4 &amp; 6</p>
+      <p class="rx-why">BJTs in chapter 4, field-effect transistors in chapter 6. Read the switching sections properly and skim the amplifier biasing material — you can come back for it if you ever build analogue audio, and you probably won't.</p>
+      <p class="rx-scope">Scope: Ch 4 (Bipolar Junction Transistors) — focus on "Transistor as a switch". Ch 6 (Insulated-Gate FETs) — MOSFET switching, gate threshold, logic-level parts.</p>
+    </div>
+  </div>
+
+  <p>The distinction that matters in practice: a <strong>BJT is current-controlled</strong> and a <strong>MOSFET is voltage-controlled.</strong> That's why CMOS logic — and therefore every processor — uses MOSFETs: a voltage-controlled switch draws essentially no steady-state current, so a chip with billions of them doesn't melt.</p>
+
+  <p>The trap that catches everyone: <strong>logic-level MOSFETs.</strong> A standard MOSFET needs ~10 V on the gate to turn fully on. Your ESP32 outputs 3.3 V. Drive a non-logic-level part from a microcontroller pin and it half-turns-on, dissipates heat, and behaves erratically. Check <code>V<sub>GS(th)</sub></code> before you buy.</p>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Switch a load bigger than a GPIO pin can handle, correctly</li>
+      <li>Pick a MOSFET that will actually turn on from 3.3 V</li>
+      <li>Explain why a CPU is "just" a very large number of switches — and mean it</li>
+      <li>Build a level shifter from first principles rather than buying a module</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"The switch with no moving parts that runs the entire world."</p>
+    <p><em>Start with a mechanical relay clicking. Then a transistor doing the same job silently, a million times faster. Then the number of them in the chip on the desk in front of you.</em></p>
+  </div>
+</section>
+
+<!-- 09 -->
+<section class="sec" data-title="Boolean & gates">
+  <div class="eyebrow">Module 09 — 3 hours</div>
+  <h2>Boolean algebra and logic gates</h2>
+  <p class="lede">Where electronics becomes computation. You've done this as a CS student — this time you're doing it knowing what's physically underneath each gate.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 3 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">Lessons in Electric Circuits — Volume IV (Digital)</p>
+      <p class="rx-where">allaboutcircuits.com/textbook/digital/ — chapters 1, 2, 3, 7 &amp; 8</p>
+      <p class="rx-why">Numeration systems through to Karnaugh maps, but crucially chapter 3 covers logic gates <em>as physical circuits</em> — propagation delay, fan-out, TTL vs CMOS input thresholds. That physical framing is what makes this different from the digital logic you already know.</p>
+      <p class="rx-scope">Scope: Ch 1–2 (Numeration, Binary Arithmetic — skim, you know these) · Ch 3 (Logic Gates — read fully) · Ch 7 (Boolean Algebra) · Ch 8 (Karnaugh Mapping).</p>
+    </div>
+  </div>
+
+  <p>The part that's new to you: <strong>logic levels are ranges, not values.</strong> A "1" isn't 3.3 V — it's anything above V<sub>IH</sub>, and a "0" is anything below V<sub>IL</sub>, with a forbidden band between where behaviour is undefined. A floating input sits in that band and reads as random. That's the entire reason pull-up and pull-down resistors exist, and why your I²C bus needs them at all.</p>
+
+  <p>Also: <strong>propagation delay is real.</strong> Every gate takes time. Chain enough of them and you have a maximum clock frequency — which is where a processor's GHz number actually comes from.</p>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Size an I²C pull-up resistor properly instead of copying 4.7 kΩ</li>
+      <li>Explain what a floating pin actually does and why it's not zero</li>
+      <li>Minimise a logic expression with a K-map</li>
+      <li>Read the DC characteristics table of any digital datasheet</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"A '1' is not 3.3 volts."</p>
+    <p><em>Show a floating input flickering randomly on a scope or an LED. Then explain the forbidden band. Genuinely surprising to most software people, and it explains a class of bug they've all hit.</em></p>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="sec" data-title="Sequential logic">
+  <div class="eyebrow">Module 10 — 6 hours</div>
+  <h2>Memory, clocks, and state</h2>
+  <p class="lede">Gates alone can't remember. Latches, flip-flops and registers are how a circuit gains state — and this is the hinge between electronics and computing.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 6 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">Ben Eater — Building an 8-bit computer (parts 1–20)</p>
+      <p class="rx-where">eater.net/8bit — full playlist on YouTube, schematics and parts lists on the site</p>
+      <p class="rx-why">A 44-part, ~13-hour series building a programmable computer from logic gates on breadboards. Parts 1–20 cover the 555 clock, SR latch, D latch, D flip-flop, bus architecture, tri-state logic and registers. Nobody explains sequential logic better, and he builds it physically so you watch the abstraction become wire.</p>
+      <p class="rx-scope">Scope: parts 1–20 (clock through registers and ALU). You do not need to buy the kit — watching and following the schematics is the point. Buy it later if you want a project.</p>
+    </div>
+  </div>
+
+  <p>This is where the pathway stops being a refresher and starts being genuinely new territory for a CS graduate. You know what a register is in software. Watching one get built from two cross-coupled NAND gates changes what the word means to you permanently.</p>
+
+  <div class="note go">
+    <div class="note-t">Watch at 1× for this one</div>
+    <p>You'll be tempted to run Eater at 1.5×. Don't. He builds at a deliberate pace and the whole value is following the reasoning, not collecting the conclusion. This is the single densest module here and worth two weeks.</p>
+  </div>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Explain how a circuit made of stateless gates stores a bit</li>
+      <li>Understand what a clock edge physically does</li>
+      <li>Reason about setup and hold time, and why timing violations are real</li>
+      <li>Design a finite state machine in hardware, not just in code</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"How do you make a circuit remember something?"</p>
+    <p><em>Two NAND gates wired into each other. That's it — that's one bit of memory. Build it live, flip it, show it holding. The moment it stays after you remove the input is the whole video.</em></p>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="sec" data-title="Gates to CPU">
+  <div class="eyebrow">Module 11 — 7 hours</div>
+  <h2>From gates to a working CPU</h2>
+  <p class="lede">The payoff module. ALU, RAM, program counter, control logic, microcode — the complete path from a NAND gate to a machine that runs a program you wrote.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 7 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">Ben Eater — Building an 8-bit computer (parts 21–44)</p>
+      <p class="rx-where">eater.net/8bit — continue the same playlist</p>
+      <p class="rx-why">ALU design and construction, RAM module, program counter, output display, CPU control logic, microcode, instruction set expansion, flags register, conditional jumps, and finally Turing completeness. Same series, no new resource needed.</p>
+      <p class="rx-scope">Scope: parts 21–44. Two's complement, ALU, RAM, control logic, microcode, conditional jumps.</p>
+    </div>
+  </div>
+
+  <p>For someone with a CS degree who has never seen the hardware underneath, this closes a loop that most software engineers never close. You will finish this able to explain — with no gaps and no hand-waving — how a line of code becomes voltage on a wire and back again.</p>
+
+  <p>That's also the single most valuable thing you can claim when positioning a PCB design agency staffed by a CS person. Not "I learned electronics" — "I built a CPU from gates and I can show you every part of it."</p>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Explain the full stack from transistor to instruction with no gaps</li>
+      <li>Read a microprocessor datasheet's timing diagrams and understand them</li>
+      <li>Understand what an ESP32 is actually doing, rather than treating it as magic</li>
+      <li>Teach the entire chain, which is the real test of whether you have it</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"I have a computer science degree and I had never seen this."</p>
+    <p><em>The most honest hook available to you, and the most shareable. The gap between "I can write code" and "I know what happens" is real, most developers feel it, and almost nobody says it out loud.</em></p>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="sec" data-title="Why boards fail">
+  <div class="eyebrow">Module 12 — 3 hours</div>
+  <h2>Why real boards fail</h2>
+  <p class="lede">Everything above works in theory and on a breadboard. This module is the gap between that and a board that works reliably — and it's the one that separates hobbyists from designers.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 3 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">Rick Hartley — "How to Achieve Proper Grounding"</p>
+      <p class="rx-where">youtube.com/watch?v=ySuUZEjARPY — free full-length seminar</p>
+      <p class="rx-why">Hartley has 50+ years in PCB design for avionics and telecoms. The talk's core argument reframes everything: energy in a PCB trace doesn't travel through the copper — it travels in the electromagnetic field <em>around</em> the trace. Once that lands, grounding, stack-up, return paths and EMI stop being rules to memorise and become consequences of one idea.</p>
+      <p class="rx-scope">Scope: the full talk. Long, dense, worth every minute. Watch it twice — once now, once before you route the Phase B board.</p>
+    </div>
+  </div>
+
+  <p>Directly load-bearing for you. Phase B is a 4-layer board with DDR memory. Return path discontinuities, stack-up choice and reference-plane placement are the difference between a board that boots and an expensive coaster. Hartley's talk is the reason to not learn that lesson at ₹6,000 a time.</p>
+
+  <p>It also explains breadboard behaviour you've already met. A breadboard has no ground plane, long uncontrolled return paths, and significant stray capacitance between rows. That's why 400 kHz I²C died on long jumpers and 100 kHz survived — you were already fighting the physics in this talk.</p>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Explain why "ground" is a reference plane, not a wire</li>
+      <li>Choose a layer stack-up deliberately instead of accepting the default</li>
+      <li>Predict where a return path will break before you route it</li>
+      <li>Debug intermittent faults that only appear at speed</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"Electricity doesn't travel through the wire."</p>
+    <p><em>The strongest counterintuitive claim in the whole pathway. Almost everyone believes electrons flowing down copper carry the energy. They don't — the field around the trace does. Handle it carefully and cite the source; this one gets argued about in comments, which is good for reach.</em></p>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="sec" data-title="The interface layer">
+  <div class="eyebrow">Module 13 — 4 hours</div>
+  <h2>The microcontroller interface layer</h2>
+  <p class="lede">The specific electrical knowledge that sits exactly where your firmware meets the world. No single textbook covers this well — it lives in datasheets, which is itself the lesson.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">≈ 4 hrs</span></div>
+    <div class="rx-body">
+      <p class="rx-name">The ESP32-S3 Datasheet + Technical Reference Manual</p>
+      <p class="rx-where">espressif.com — Documents → ESP32-S3 Series Datasheet, and the Technical Reference Manual</p>
+      <p class="rx-why">Reading a real datasheet properly, once, is worth more than another course. The chip on your desk, the electrical characteristics you actually have to respect. Every module above gave you the vocabulary to read this — this is where you spend it.</p>
+      <p class="rx-scope">Scope: Absolute maximum ratings · DC characteristics (V<sub>IH</sub>, V<sub>IL</sub>, I<sub>OH</sub>, I<sub>OL</sub>) · GPIO section · ADC characteristics and its non-linearity · power consumption by mode.</p>
+    </div>
+  </div>
+
+  <h3>What to extract</h3>
+  <table>
+    <tr><th>Find this</th><th>Because</th></tr>
+    <tr><td>Max current per GPIO pin</td><td>It's small — around 40 mA absolute max, far less recommended. This is why you need a transistor to drive anything real</td></tr>
+    <tr><td>Total current across all pins</td><td>A separate, lower limit that people blow past by driving many LEDs at once</td></tr>
+    <tr><td>V<sub>IH</sub> / V<sub>IL</sub> thresholds</td><td>Tells you exactly what a 5 V sensor will do to a 3.3 V input, in numbers rather than folklore</td></tr>
+    <tr><td>Which pins are input-only</td><td>On the S3, some are. Assigning an output to one produces a silent failure</td></tr>
+    <tr><td>ADC non-linearity</td><td>ESP32 ADCs are famously non-linear at the extremes. Affects your battery gauge directly</td></tr>
+    <tr><td>Strapping pins &amp; boot behaviour</td><td>You already met this at 11pm when a jumper on GPIO0 held the board in download mode</td></tr>
+  </table>
+
+  <div class="unlock">
+    <div class="unlock-t">You can now</div>
+    <ul>
+      <li>Design a pin assignment that respects real electrical limits, not guesses</li>
+      <li>Level-shift correctly between 3.3 V and 5 V devices</li>
+      <li>Calibrate an ADC reading instead of trusting the raw number</li>
+      <li>Read any chip's datasheet — the skill transfers completely</li>
+    </ul>
+  </div>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"I read the whole ESP32 datasheet so you don't have to — here are the 6 numbers that matter."</p>
+    <p><em>Extremely searchable, genuinely useful, and it positions you as someone who reads primary sources. Repeat the format for every chip you use; it becomes a series on its own.</em></p>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="sec" data-title="Bridge to TinyML">
+  <div class="eyebrow">Module 14 — ongoing</div>
+  <h2>The bridge to TinyML</h2>
+  <p class="lede">This is why the whole pathway was worth doing. Machine learning on microcontrollers is a constraints problem, and you now understand the constraints from the physics up.</p>
+
+  <div class="rx">
+    <div class="rx-top"><span class="rx-lbl">The one resource</span><span class="rx-hrs">ongoing</span></div>
+    <div class="rx-body">
+      <p class="rx-name">Harvard TinyML — the course you're already using</p>
+      <p class="rx-where">edX — Tiny Machine Learning (audit track is free)</p>
+      <p class="rx-why">You're already running this on the ML side. Nothing new to add — the point of this module is that you now arrive at it with the hardware layer underneath instead of treating the device as an abstraction.</p>
+      <p class="rx-scope">Scope: continue as planned. Reread the deployment sections after finishing modules 09–13.</p>
+    </div>
+  </div>
+
+  <h3>What changes now that you've done the rest</h3>
+  <table>
+    <tr><th>TinyML concept</th><th>What the pathway gave you</th></tr>
+    <tr><td>Quantisation to int8</td><td>Module 09 — fixed-width binary and why hardware prefers integer maths</td></tr>
+    <tr><td>Memory-constrained inference</td><td>Modules 10–11 — you built RAM from flip-flops. You know why it's expensive</td></tr>
+    <tr><td>Sensor preprocessing / MFCC</td><td>Modules 05–06 — the frequency domain, filters, sampling</td></tr>
+    <tr><td>Power budgets for always-on</td><td>Modules 04, 13 — duty cycling, sleep modes, real current draw</td></tr>
+    <tr><td>Latency and real-time guarantees</td><td>Module 09 — propagation delay, clock rates, why timing is physical</td></tr>
+    <tr><td>Why models run on an MCU at all</td><td>Module 11 — you know precisely what the machine does per cycle</td></tr>
+  </table>
+
+  <p>Most people doing TinyML treat the microcontroller as a small computer that runs Python badly. You'll be one of the few who can say why a model fits or doesn't before trying it — and that's a genuinely rare position to argue from, in content and in a room.</p>
+
+  <div class="hook">
+    <div class="hook-t">Video hook</div>
+    <p>"Why machine learning on a $3 chip is a physics problem, not a software problem."</p>
+    <p><em>The capstone video, and the one that ties the hardware channel to the AI channel. Cross-post it to both — it's the only piece of content that legitimately belongs on each.</em></p>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="sec" data-title="The schedule">
+  <div class="eyebrow">Reference</div>
+  <h2>The schedule</h2>
+  <p class="lede">Fourteen weeks at 3–4 hours. One long-form video per module. Everything free.</p>
+
+  <table>
+    <tr><th>#</th><th>Module</th><th>Resource</th><th>Hrs</th></tr>
+    <tr><td>01</td><td>Units &amp; notation</td><td>LiEC Vol I, ch 1–2</td><td>2</td></tr>
+    <tr><td>02</td><td>Circuit analysis</td><td>Khan Academy + Falstad</td><td>4</td></tr>
+    <tr><td>03</td><td>Measurement</td><td>EEVblog Fundamentals Friday</td><td>3</td></tr>
+    <tr><td>04</td><td>Capacitors &amp; inductors</td><td>LiEC Vol I, ch 13, 15, 16</td><td>3</td></tr>
+    <tr><td>05</td><td>AC &amp; impedance</td><td>LiEC Vol II, ch 1–5</td><td>4</td></tr>
+    <tr><td>06</td><td>Filters</td><td>LiEC Vol II, ch 8</td><td>3</td></tr>
+    <tr><td>07</td><td>Diodes &amp; power</td><td>LiEC Vol III, ch 3</td><td>3</td></tr>
+    <tr><td>08</td><td>Transistors</td><td>LiEC Vol III, ch 4, 6</td><td>4</td></tr>
+    <tr><td>09</td><td>Boolean &amp; gates</td><td>LiEC Vol IV, ch 1–3, 7–8</td><td>3</td></tr>
+    <tr><td>10</td><td>Sequential logic</td><td>Ben Eater, parts 1–20</td><td>6</td></tr>
+    <tr><td>11</td><td>Gates to CPU</td><td>Ben Eater, parts 21–44</td><td>7</td></tr>
+    <tr><td>12</td><td>Why boards fail</td><td>Rick Hartley — grounding</td><td>3</td></tr>
+    <tr><td>13</td><td>Interface layer</td><td>ESP32-S3 datasheet + TRM</td><td>4</td></tr>
+    <tr><td>14</td><td>TinyML bridge</td><td>Harvard TinyML (edX audit)</td><td>—</td></tr>
+    <tr><td></td><td><strong>Total</strong></td><td><strong>6 sources</strong></td><td><strong>≈ 49</strong></td></tr>
+  </table>
+
+  <h3>The weekly loop</h3>
+  <ol>
+    <li><strong>Read / watch</strong> the module's one resource. 2–3 hrs, split however suits you.</li>
+    <li><strong>Measure something.</strong> 20 min on the breadboard proving one claim from the module. Non-negotiable — this is what makes it stick.</li>
+    <li><strong>Record the long-form.</strong> Take the hook, teach the one counterintuitive thing, show the measurement. 20–40 min of video, low production.</li>
+    <li><strong>Cut one reel</strong> from the same footage, ending with "full video linked, it's free."</li>
+  </ol>
+
+  <div class="note">
+    <div class="note-t">Two channels, two audiences</div>
+    <p>These videos are deliberately detached from the 2730 build, and that's the point. The build series pulls people who like watching someone make something. The fundamentals series pulls people searching a specific question at 1am. Different intent, different discovery path, same channel — and the fundamentals videos keep earning views for years while build content peaks and fades.</p>
+  </div>
+
+  <div class="note warn">
+    <div class="note-t">The failure mode to watch</div>
+    <p>You already have the 2730 build, the AI series, the roast funnel, the ML track and a day job. This is a sixth commitment. It's the cheapest of them — 3 hours of reading and one low-production video — but it's still a commitment.</p>
+    <p>If a week gets crushed, skip the video and keep the reading. The learning is the point; the content is the by-product. Inverting that is how this turns into a chore you resent.</p>
+  </div>
+</section>
+
+<div class="pager">
+  <button class="btn ghost" id="prev">← Previous</button>
+  <button class="btn" id="next">Next →</button>
+</div>
+
+</main></div></div>
+<footer><div class="wrap">Embedded Systems 101 · LiEC = Lessons in Electric Circuits (Kuphaldt, Design Science License, hosted at allaboutcircuits.com) · all resources free as of August 2026</div></footer>
+
+<script>
+(function(){
+const secs=[...document.querySelectorAll(".sec")];
+const nav=document.getElementById("navlist");
+let cur=0;
+secs.forEach((s,i)=>{
+  const li=document.createElement("li");
+  const b=document.createElement("button");
+  b.className="nav-btn";
+  const n = i===0 ? "··" : (i===secs.length-1 ? "··" : String(i).padStart(2,"0"));
+  b.innerHTML='<span class="n">'+n+'</span><span>'+s.dataset.title+'</span>';
+  b.addEventListener("click",()=>show(i));
+  li.appendChild(b); nav.appendChild(li);
+});
+const btns=[...nav.querySelectorAll(".nav-btn")];
+function show(i){
+  cur=Math.max(0,Math.min(secs.length-1,i));
+  secs.forEach((s,k)=>s.classList.toggle("on",k===cur));
+  btns.forEach((b,k)=>b.setAttribute("aria-current",k===cur?"true":"false"));
+  document.getElementById("prev").disabled=cur===0;
+  document.getElementById("next").disabled=cur===secs.length-1;
+  window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  try{history.replaceState(null,"","#m"+cur);}catch(e){}
+}
+document.getElementById("prev").addEventListener("click",()=>show(cur-1));
+document.getElementById("next").addEventListener("click",()=>show(cur+1));
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowLeft")show(cur-1);
+  if(e.key==="ArrowRight")show(cur+1);
+});
+const m=location.hash.match(/^#m(\d+)$/);
+show(m?parseInt(m[1],10):0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+---
+import Desktop from '@/layouts/Desktop.astro';
+import { getCourses } from '@/lib/courses';
+
+const courses = getCourses();
+---
+
+<Desktop
+  title="Courses"
+  description="Courses I wrote for myself while learning hardware: embedded systems fundamentals, the monochrome OLED, and rebuilding a 2009 feature phone."
+  open="courses"
+>
+  <h1>Courses</h1>
+  <ul>
+    {
+      courses.map((c) => (
+        <li>
+          <a href={`/courses/${c.slug}`}>{c.title}</a>
+          {c.subtitle && <> — {c.subtitle}</>}. {c.tagline} ({c.lessons.length} sections)
+        </li>
+      ))
+    }
+  </ul>
+</Desktop>

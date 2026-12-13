@@ -1,0 +1,27 @@
+---
+import Desktop from '@/layouts/Desktop.astro';
+import { KIND_ORDER, KINDS, PARTS_BY_KIND, PIECES, UPDATED } from '@/data/parts';
+---
+
+<Desktop
+  title="Parts Cabinet"
+  description={`Every part on my electronics bench: ${PARTS_BY_KIND.length} parts and ${PIECES.toLocaleString('en-US')} pieces, from ESP32 boards and displays to sensors, passives and tools.`}
+  open="parts"
+>
+  <h1>Parts Cabinet</h1>
+  <p>{PARTS_BY_KIND.length} parts, {PIECES.toLocaleString('en-US')} pieces. Last updated {UPDATED}.</p>
+  {
+    KIND_ORDER.map((k) => (
+      <section>
+        <h2>{KINDS[k].n}</h2>
+        <ul>
+          {PARTS_BY_KIND.filter((p) => p.cat === k).map((p) => (
+            <li>
+              <a href={`/parts/${p.id}`}>{p.name}</a> — {p.what}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</Desktop>
