@@ -6,7 +6,7 @@ import { contextMenuHandlers } from '@os/core/gestures'
 import { updateSettings } from '@os/core/settings'
 import { shallowArray, useStore } from '@os/core/store'
 import { useTheme } from '@os/core/themes'
-import { focus, minimize, openApp, requestClose, toggleMaximize, useFocusedWin, wm } from '@os/core/wm'
+import { focus, minimize, openApp, requestClose, toggleFullScreen, toggleMaximize, toggleSidebar, useFocusedWin, wm } from '@os/core/wm'
 import { DesktopIcons } from './DesktopIcons'
 import { PopupLayer } from './Popups'
 import { Wallpaper } from './Wallpaper'
@@ -95,6 +95,17 @@ function useGlobalKeys() {
       if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         emit('launcher:toggle')
+        return
+      }
+      // ⌃⌘F full screen and ⌃⌘S sidebar, as on the Mac (Ctrl+Alt elsewhere, where ⌘ doesn't exist).
+      const sysCombo = apple ? e.ctrlKey && e.metaKey && !e.altKey : e.ctrlKey && e.altKey && !e.metaKey
+      if (sysCombo && !e.shiftKey && (e.code === 'KeyF' || e.code === 'KeyS')) {
+        const id = wm.get().focused
+        if (!id) return
+        e.preventDefault()
+        if (e.code === 'KeyF') {
+          if (wm.get().wins[id]?.resizable) toggleFullScreen(id)
+        } else toggleSidebar(id)
         return
       }
       const winCombo = apple ? e.altKey && e.ctrlKey && !e.metaKey : e.altKey && !mod

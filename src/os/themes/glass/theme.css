@@ -1279,3 +1279,61 @@
 /* Safe areas (installed iPad app: status bar on top, home indicator at the bottom). */
 [data-theme=glass] .os-menubar { padding-top: var(--os-safe-t); padding-left: max(10px, var(--os-safe-l)); padding-right: max(10px, var(--os-safe-r)); height: calc(var(--os-menubar-h) + var(--os-safe-t)); }
 [data-theme=glass] .os-dock { margin-bottom: var(--os-safe-b); }
+
+/* ================================================================ sidebar button, full screen */
+/* The sidebar button follows the lights, only in windows whose app has a sidebar. */
+[data-theme=glass] .g-sidebar-btn {
+  position: relative; z-index: 1; flex: none; display: none; place-items: center;
+  width: 30px; height: 26px; margin-left: -4px; padding: 0; border: 0; border-radius: 13px;
+  background: transparent; color: var(--g-label-2); cursor: default;
+  transition: background-color .15s, color .15s;
+}
+[data-theme=glass] .g-sidebar-btn > svg { width: 18px; height: 18px; }
+[data-theme=glass] .g-sidebar-btn:hover { background: var(--g-fill-2); color: var(--g-label); }
+[data-theme=glass] .g-sidebar-btn:active { background: var(--g-fill-1); }
+[data-theme=glass] .g-sidebar-btn:focus-visible { outline: none; box-shadow: var(--os-focus); }
+[data-theme=glass] .os-window:not([data-active=true]) .g-sidebar-btn { color: var(--g-label-3); }
+[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) .g-sidebar-btn { display: grid; }
+[data-theme=glass][data-input=touch] .g-sidebar-btn { width: 36px; height: 32px; border-radius: 16px; }
+
+/* Sidebar out of the way: the title follows the button, the window's own surface runs edge to edge. */
+@supports (anchor-scope: --g-sb) {
+  [data-theme=glass] .os-window:not([data-side=shown]):has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) .os-titlebar-title { left: 128px; }
+  [data-theme=glass][data-input=touch] .os-window:not([data-side=shown]):has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) .os-titlebar-title { left: 150px; }
+  [data-theme=glass] .os-window:not([data-side=shown]):has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child)::before { left: 0; border-radius: inherit; }
+}
+/* Narrow windows: the sidebar floats over the content as a glass panel. */
+[data-theme=glass] .os-window[data-narrow] :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) {
+  background: rgb(var(--g-rgb) / .82);
+  backdrop-filter: blur(28px) saturate(1.8);
+  border-right: .5px solid var(--g-sep);
+  border-radius: 0 16px 16px 0;
+  box-shadow: 14px 0 40px rgb(0 0 0 / .16);
+}
+[data-theme=glass][data-perf=lite] .os-window[data-narrow] :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) { background: var(--os-bg); backdrop-filter: none; }
+
+/* Full screen: square, edge to edge; the menu bar and Dock slide away and come back at the screen's edges. */
+[data-theme=glass] .os-window[data-full] { border-radius: 0; box-shadow: none; }
+[data-theme=glass] .os-window[data-full] :is(.os-window-body, .os-titlebar) { border-radius: 0; }
+[data-theme=glass] .os-window[data-full]::before { border-radius: 0 !important; }
+[data-theme=glass] :is(.os-menubar, .os-dock) { transition: transform .4s cubic-bezier(.32, .72, 0, 1); }
+[data-theme=glass][data-full-screen] .os-menubar {
+  transform: translateY(-100%);
+  background: rgb(var(--g-rgb) / .78);
+  backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow: 0 .5px 0 var(--g-sep);
+  color: var(--g-label);
+  text-shadow: none;
+}
+[data-theme=glass][data-full-screen] .os-menubar svg { filter: none; }
+[data-theme=glass][data-full-screen] .os-menubar::after { content: ""; position: absolute; inset: 100% 0 auto; height: 6px; }
+[data-theme=glass][data-full-screen] .os-menubar:is(:hover, :focus-within, :has([aria-expanded=true])) { transform: none; }
+[data-theme=glass][data-full-screen] .os-dock { transform: translateY(calc(100% + 14px)); }
+[data-theme=glass][data-full-screen] .os-dock::before { content: ""; position: absolute; left: -100vw; right: -100vw; top: -20px; height: 20px; }
+[data-theme=glass][data-full-screen] .os-dock:is(:hover, :focus-within) { transform: none; }
+@media (prefers-reduced-motion: reduce) { [data-theme=glass] :is(.os-menubar, .os-dock) { transition: none; } }
+
+/* Pop-up buttons are <button>s (the menu is ours, not the browser's). */
+[data-theme=glass] button.os-select { color: var(--os-fg); }
+[data-theme=glass] button.os-select[aria-expanded=true] { background-color: var(--g-fill-1); }
+[data-theme=glass] .os-toolbar-group > .os-toolbar-btn:first-child:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }

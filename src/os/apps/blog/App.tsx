@@ -144,7 +144,7 @@ export default function Blog({ winId, args }: AppProps) {
         </Sidebar>
       )}
 
-      <section className="blog-list" aria-label="Posts">
+      <section className="blog-list" aria-label="Posts" data-os-list>
         <div className="blog-search">
           <Input type="search" data-kind="search" placeholder="Search posts" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search posts" />
         </div>

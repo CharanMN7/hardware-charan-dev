@@ -274,6 +274,75 @@ export function toggleMaximize(id: string) {
   focus(id)
 }
 
+/* ------------------------------------------------- sidebar & full screen */
+
+/**
+ * The app's sidebar (its first `.os-sidebar`) collapses on the visitor's
+ * say-so. In a wide window that hides it (and remembers); where it starts
+ * hidden (narrow windows, full screen) it shows it until dismissed. The
+ * window works out which from its own width (shell/Window.tsx), so callers
+ * just toggle.
+ */
+export function toggleSidebar(id: string) {
+  const w = wm.get().wins[id]
+  if (!w) return
+  const el = document.querySelector<HTMLElement>(`.os-window[data-win="${CSS.escape(id)}"]`)
+  const startsHidden = !!w.full || el?.dataset.narrow !== undefined
+  if (startsHidden) patch(id, { sideOpen: !w.sideOpen })
+  else patch(id, { side: !w.side, sideOpen: false })
+}
+
+export function setSideOpen(id: string, open: boolean) {
+  if (!!wm.get().wins[id]?.sideOpen !== open) patch(id, { sideOpen: open })
+}
+
+/** True while the browser itself is full screen because a window asked for it. */
+let browserFull = false
+
+/**
+ * Full screen, as on the Mac: the window takes the whole screen, the menu
+ * bar and Dock slide away (they come back at the screen's top and bottom
+ * edges), and the app shows its content without sidebars. The browser goes
+ * full screen too where it can, so short laptop screens get every pixel;
+ * leaving the browser's full screen (Esc) leaves the window's.
+ */
+export function toggleFullScreen(id: string) {
+  const w = wm.get().wins[id]
+  if (!w) return
+  const full = !w.full
+  wm.set(s => {
+    const wins = { ...s.wins }
+    // One full-screen window at a time.
+    for (const k of Object.keys(wins)) if (wins[k].full && k !== id) wins[k] = { ...wins[k], full: false, sideOpen: false }
+    wins[id] = { ...w, full, sideOpen: false, collapsed: false, mode: w.mode === 'minimized' ? w.restoreMode : w.mode }
+    return { ...s, wins }
+  })
+  focus(id)
+  const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => Promise<void> }
+  const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> }
+  try {
+    if (full && !(doc.fullscreenElement ?? doc.webkitFullscreenElement)) {
+      const req = root.requestFullscreen?.bind(root) ?? root.webkitRequestFullscreen?.bind(root)
+      void req?.()
+        .then(() => (browserFull = true))
+        .catch(() => undefined)
+    } else if (!full && browserFull && (doc.fullscreenElement ?? doc.webkitFullscreenElement)) {
+      browserFull = false
+      void (doc.exitFullscreen?.bind(doc) ?? doc.webkitExitFullscreen?.bind(doc))?.().catch(() => undefined)
+    }
+  } catch {
+    /* no Fullscreen API (iPhone): the window still fills the page */
+  }
+}
+
+/** Mirror "a full-screen window is in front" onto <html data-full-screen> for the shell chrome. */
+function syncFullScreenRoot() {
+  const s = wm.get()
+  const w = s.focused ? s.wins[s.focused] : undefined
+  const on = !!w?.full && w.mode !== 'minimized'
+  document.documentElement.toggleAttribute('data-full-screen', on)
+}
+
 export function toggleCollapse(id: string) {
   const w = wm.get().wins[id]
   if (w) patch(id, { collapsed: !w.collapsed })
@@ -400,7 +469,10 @@ export function clampAll() {
 
 const saveSession = debounce(() => {
   if (!settings.get().restoreSession || ephemeral) return
-  const { wins, order, focused, seq } = wm.get()
+  const { wins: all, order, focused, seq } = wm.get()
+  // Full screen and on-demand sidebars are moments, not places to come back to.
+  const wins: Record<string, WinState> = {}
+  for (const [k, w] of Object.entries(all)) wins[k] = w.full || w.sideOpen ? { ...w, full: false, sideOpen: false } : w
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify({ wins, order, focused, seq }))
   } catch {
@@ -416,7 +488,7 @@ export function startWM() {
         const saved = JSON.parse(raw) as Pick<WMState, 'wins' | 'order' | 'focused' | 'seq'>
         const order = saved.order.filter(id => saved.wins[id] && getApp(saved.wins[id].appId))
         const wins: Record<string, WinState> = {}
-        for (const id of order) wins[id] = saved.wins[id]
+        for (const id of order) wins[id] = { ...saved.wins[id], full: false, sideOpen: false }
         const z: Record<string, number> = {}
         order.forEach((id, i) => (z[id] = i + 1))
         wm.set({ wins, order, focused: saved.focused && wins[saved.focused] ? saved.focused : null, menus: {}, seq: saved.seq ?? order.length, peeked: null, z, zTop: order.length })
@@ -426,6 +498,18 @@ export function startWM() {
     }
   }
   wm.subscribe(saveSession)
+  wm.subscribe(syncFullScreenRoot)
+  const onBrowserFull = () => {
+    const doc = document as Document & { webkitFullscreenElement?: Element }
+    if (doc.fullscreenElement ?? doc.webkitFullscreenElement) return
+    if (!browserFull) return
+    browserFull = false
+    // Esc (or the browser's own control) left full screen: so does the window.
+    const s = wm.get()
+    for (const [k, w] of Object.entries(s.wins)) if (w.full) patch(k, { full: false, sideOpen: false })
+  }
+  document.addEventListener('fullscreenchange', onBrowserFull)
+  document.addEventListener('webkitfullscreenchange', onBrowserFull)
   insets.subscribe(clampAll)
   clampAll() // a session saved on a bigger screen
   let last = env.get()

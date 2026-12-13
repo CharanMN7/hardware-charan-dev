@@ -435,10 +435,21 @@ export default function Phone() {
   // Android/desktop Back goes home instead of leaving the page. One sentinel
   // history entry at most; it is removed when the app is left any other way.
   const popping = useRef(false)
+  const selfPop = useRef(false)
   useEffect(() => {
-    if (mode !== 'app') return
+    if (mode !== 'app') {
+      selfPop.current = false
+      return
+    }
     if (!(history.state as { osApp?: boolean } | null)?.osApp) history.pushState({ osApp: true }, '')
     const onPop = () => {
+      // Our own back() from a cleanup that was immediately re-run (React StrictMode in
+      // development): not the visitor pressing Back. Put the sentinel back and stay.
+      if (selfPop.current) {
+        selfPop.current = false
+        if (!(history.state as { osApp?: boolean } | null)?.osApp) history.pushState({ osApp: true }, '')
+        return
+      }
       popping.current = true
       const id = wm.get().focused
       if (id) minimize(id)
@@ -446,7 +457,10 @@ export default function Phone() {
     window.addEventListener('popstate', onPop)
     return () => {
       window.removeEventListener('popstate', onPop)
-      if (!popping.current && (history.state as { osApp?: boolean } | null)?.osApp) history.back()
+      if (!popping.current && (history.state as { osApp?: boolean } | null)?.osApp) {
+        selfPop.current = true
+        history.back()
+      }
       popping.current = false
     }
   }, [mode])

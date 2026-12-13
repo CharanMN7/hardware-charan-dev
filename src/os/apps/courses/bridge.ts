@@ -20,7 +20,7 @@ export const BRIDGE = `(function () {
       for (var i = 0; i < T.length; i++) r.style.setProperty('--os-' + T[i], cs.getPropertyValue('--os-' + T[i]));
       r.setAttribute('data-scheme', p.getAttribute('data-scheme') || 'light');
       r.setAttribute('data-skin', o.skin || localStorage.getItem('${STYLE_KEY}') || 'os');
-      var nav = 'nav' in o ? o.nav : p.getAttribute('data-form') === 'phone';
+      var nav = 'nav' in o ? o.nav : false;
       if (nav) r.removeAttribute('data-nonav'); else r.setAttribute('data-nonav', '');
     } catch (e) {}
   };

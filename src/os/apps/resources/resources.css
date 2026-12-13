@@ -1,5 +1,5 @@
 /* Resources: layout only; colours are theme tokens. */
-.res-root { display: grid; grid-template-columns: 210px minmax(0, 1fr); height: 100%; min-height: 0; background: var(--os-bg); }
+.res-root { display: grid; grid-template-columns: var(--os-side-w, 210px) minmax(0, 1fr); height: 100%; min-height: 0; background: var(--os-bg); transition: grid-template-columns .32s cubic-bezier(.32, .72, 0, 1); }
 .res-root > .os-sidebar { min-height: 0; overflow: auto; }
 [data-form="phone"] .res-root { grid-template-columns: 1fr; }
 .res-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }

@@ -449,7 +449,8 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
       const lh = 0.2
       const lab = it ? [it.tag, kinds[it.cat].c, kinds[it.cat].t] : ['SPARE', '#d9dde2', '#59636c']
       const tt = tapeTexture(lab[0], lab[1], lab[2], lw, lh)
-      const tm = new THREE.MeshPhysicalMaterial({ map: tt, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.15, alphaTest: 0.5, transparent: true })
+      // Satin vinyl: a little sheen, never enough glare to wash out the letters.
+      const tm = new THREE.MeshPhysicalMaterial({ map: tt, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.45, specularIntensity: 0.5, alphaTest: 0.02, transparent: true })
       owned.tex.push(tt)
       owned.mat.push(tm)
       const tape = add(plane(lw, lh), tm, 0, CH / 2 - 0.035 - lh / 2, D / 2 + 0.002, g)
@@ -474,21 +475,41 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
 
   const picks = () => drawers.flatMap(d => [d.front, d.tape, d.card])
 
-  /** The column count that makes drawers biggest in this stage. */
-  function bestCols(w: number, h: number) {
+  /** Drawers narrower than this (CSS px) stop reading: the cabinet scrolls instead of shrinking. */
+  const MIN_DRAWER = 72
+  /** Canvas height when the cabinet scrolls (0 = it fits the stage). */
+  let tall = 0
+
+  /**
+   * Columns for this stage: the count that makes drawers biggest when the
+   * whole cabinet fits; on small or narrow stages (tablets, phones, a
+   * squeezed window), the most columns that keep drawers readable, with the
+   * stage scrolling down the rest.
+   */
+  function layout(w: number, h: number) {
     margin = w < 480 ? 0.3 : 0.42
     let best = 6
-    let bestS = 0
+    let bestK = 0
     for (let n = 3; n <= 14; n++) {
-      const { rows } = pack(parts, n)
-      const s = size(n, rows)
+      const s = size(n, pack(parts, n).rows)
       const k = Math.min(w / (s.w + 2 * margin), h / (s.h + 2 * margin))
-      if (k > bestS * 1.02) {
-        bestS = k
+      if (k > bestK * 1.02) {
+        bestK = k
         best = n
       }
     }
-    return best
+    if (bestK * CW >= MIN_DRAWER) return { n: best, tall: 0 }
+    let n = 3
+    for (let c = 14; c >= 3; c--) {
+      const s = size(c, pack(parts, c).rows)
+      if ((w / (s.w + 2 * margin)) * CW >= MIN_DRAWER) {
+        n = c
+        break
+      }
+    }
+    const s = size(n, pack(parts, n).rows)
+    const height = Math.ceil((w / (s.w + 2 * margin)) * (s.h + 2 * margin))
+    return { n, tall: height > h ? height : 0 }
   }
 
   function camDist(c: THREE.PerspectiveCamera) {
@@ -504,8 +525,10 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
 
   function fit() {
     const w = host.clientWidth
-    const h = host.clientHeight
+    const h = tall || host.clientHeight
     if (!w || !h) return
+    host.classList.toggle('scroll', tall > 0)
+    cvs.style.height = tall ? `${tall}px` : ''
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, o.lite ? 1 : 2))
     renderer.setSize(w, h, false)
     camera.aspect = w / h
@@ -517,8 +540,9 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
     const w = host.clientWidth
     const h = host.clientHeight
     if (!w || !h) return
-    const n = bestCols(w, h)
-    if (n !== cols) build(n)
+    const l = layout(w, h)
+    tall = l.tall
+    if (l.n !== cols) build(l.n)
     else fit()
   }
 
@@ -534,8 +558,10 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
   }
 
   function toScreen(d: Drawer, dy = 0) {
+    pose(par.x * 0.35, par.y * 0.22)
+    camera.updateMatrixWorld()
     const v = new THREE.Vector3(d.cx, d.cy + dy, D / 2 + d.cur).project(camera)
-    return { x: ((v.x + 1) / 2) * host.clientWidth, y: ((1 - v.y) / 2) * host.clientHeight }
+    return { x: ((v.x + 1) / 2) * host.clientWidth, y: ((1 - v.y) / 2) * (tall || host.clientHeight) }
   }
 
   function kick() {
@@ -580,7 +606,8 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
       fm.roughness = 0.45 * d.dim
       if (o.lite) fm.opacity = 0.16 + 0.66 * d.dim
       else fm.transmission = 1 - 0.75 * d.dim
-      d.tape.material.opacity = 1 - 0.55 * d.dim
+      // Faded, not gone: the cut-off (alphaTest) sits well below the dimmest tape.
+      d.tape.material.opacity = 1 - 0.5 * d.dim
       d.handle.material.color.copy(handleBase).lerp(accent, d.hot)
       const s = Math.min(1, Math.max(0, z / OPEN))
       d.cast.visible = s > 0.01
@@ -666,13 +693,23 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
   const lost = (e: Event) => e.preventDefault()
   cvs.addEventListener('webglcontextlost', lost)
 
-  build(bestCols(host.clientWidth || 900, host.clientHeight || 520))
+  {
+    const l = layout(host.clientWidth || 900, host.clientHeight || 520)
+    tall = l.tall
+    build(l.n)
+  }
 
   return {
     select(id) {
       selected = id
       openD = id ? (drawers.find(d => d.it?.id === id) ?? null) : null
       refresh()
+      // A scrolling cabinet brings the opened drawer into view.
+      if (openD && tall) {
+        const y = toScreen(openD).y
+        if (y < host.scrollTop + 40 || y > host.scrollTop + host.clientHeight - 40)
+          host.scrollTo({ top: Math.max(0, y - host.clientHeight / 2), behavior: rm ? 'auto' : 'smooth' })
+      }
     },
     filter(m) {
       match = m

@@ -13,7 +13,7 @@ import { useSetting } from '@os/core/settings'
 import { shallowArray, useStore } from '@os/core/store'
 import { Icon, useTheme } from '@os/core/themes'
 import type { MenuItem, MenuSpec, WinState } from '@os/core/types'
-import { focus, focusOrOpen, minimize, openApp, requestClose, toggleFromTaskbar, toggleMaximize, useFocusedWin, useMenus, useTaskList, wm } from '@os/core/wm'
+import { focus, focusOrOpen, minimize, openApp, requestClose, toggleFromTaskbar, toggleFullScreen, toggleMaximize, toggleSidebar, useFocusedWin, useMenus, useTaskList, wm } from '@os/core/wm'
 import { setLaunchOrigin } from './Window'
 import { preloadApp } from './appComponent'
 
@@ -36,12 +36,19 @@ export function appMenu(win: WinState | undefined, style: 'mac' | 'win' = 'mac')
   }
 }
 
+/** Whether a window's app shows a sidebar right now (the first .os-sidebar of its content). */
+export const hasSidebar = (id: string) =>
+  !!document.querySelector(`.os-window[data-win="${CSS.escape(id)}"] :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child)`)
+
 export function windowMenu(win: WinState | undefined): MenuSpec {
   return {
     label: 'Window',
     items: [
       { label: 'Minimize', disabled: !win, onSelect: () => win && minimize(win.id) },
-      { label: 'Zoom', disabled: !win?.resizable, onSelect: () => win && toggleMaximize(win.id) },
+      { label: 'Zoom', disabled: !win?.resizable || !!win?.full, onSelect: () => win && toggleMaximize(win.id) },
+      { label: win?.full ? 'Exit Full Screen' : 'Enter Full Screen', shortcut: '⌃⌘F', disabled: !win?.resizable, onSelect: () => win && toggleFullScreen(win.id) },
+      { type: 'separator' },
+      { label: 'Show or Hide Sidebar', shortcut: '⌃⌘S', disabled: !win || !hasSidebar(win.id), onSelect: () => win && toggleSidebar(win.id) },
       { type: 'separator' },
       { label: 'Close Window', disabled: !win, onSelect: () => win && void requestClose(win.id) },
     ],

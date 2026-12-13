@@ -4,7 +4,7 @@ import { openMenu } from '@os/core/popups'
 import { useSetting } from '@os/core/settings'
 import { addThemeFont } from '@os/core/themes'
 import type { Form, ThemeModule, WindowFrameProps, WindowMotion, WinState } from '@os/core/types'
-import { snapTo, toggleMaximize, useMenus } from '@os/core/wm'
+import { snapTo, toggleFullScreen, toggleMaximize, toggleSidebar, useMenus } from '@os/core/wm'
 import interUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import { G, Glyph, icons } from './icons'
 import { Shell, useToastStack } from './shell'
@@ -34,13 +34,14 @@ function tileMenu(win: WinState, el: HTMLElement) {
     anchor: { left: r.left - 4, right: r.right, top: r.top, bottom: r.bottom + 6 },
     source: `tile:${win.id}`,
     items: [
-      { type: 'label', label: 'Move & Resize' },
-      { label: 'Left Half', onSelect: () => snapTo(win.id, 'left') },
-      { label: 'Right Half', onSelect: () => snapTo(win.id, 'right') },
+      { label: win.full ? 'Exit Full Screen' : 'Enter Full Screen', shortcut: '⌃⌘F', onSelect: () => toggleFullScreen(win.id) },
       { type: 'separator' },
-      { label: 'Fill', onSelect: () => snapTo(win.id, 'max') },
-      { label: 'Full Screen', onSelect: () => void document.documentElement.requestFullscreen?.().catch(() => undefined) },
-      ...(restore ? [{ type: 'separator' as const }, { label: 'Return to Previous Size', onSelect: () => toggleMaximize(win.id) }] : []),
+      { type: 'label', label: 'Move & Resize' },
+      { label: 'Left Half', disabled: win.full, onSelect: () => snapTo(win.id, 'left') },
+      { label: 'Right Half', disabled: win.full, onSelect: () => snapTo(win.id, 'right') },
+      { type: 'separator' },
+      { label: 'Fill', disabled: win.full, onSelect: () => snapTo(win.id, 'max') },
+      ...(restore && !win.full ? [{ type: 'separator' as const }, { label: 'Return to Previous Size', onSelect: () => toggleMaximize(win.id) }] : []),
     ],
   })
 }
@@ -64,12 +65,14 @@ function WindowFrame({ win, active, touch, dragHandle, actions, children }: Wind
             type="button"
             className="os-wc"
             data-action="maximize"
-            aria-label={win.mode === 'maximized' ? 'Restore' : 'Zoom'}
+            aria-label={win.full ? 'Exit Full Screen' : 'Enter Full Screen'}
             disabled={!win.resizable}
             data-menu-source={`tile:${win.id}`}
-            onClick={() => {
+            onClick={e => {
               clearTimeout(timer.current)
-              actions.toggleMaximize()
+              // As on the Mac: the green button goes full screen; Option-click zooms.
+              if (e.altKey && !win.full) actions.toggleMaximize()
+              else toggleFullScreen(win.id)
             }}
             onPointerEnter={e => {
               if (e.pointerType !== 'mouse' || touch) return
@@ -83,6 +86,13 @@ function WindowFrame({ win, active, touch, dragHandle, actions, children }: Wind
             }}
           />
         </div>
+        <button type="button" className="g-sidebar-btn" data-no-drag data-sidebar-toggle aria-label="Show or hide the sidebar" onClick={() => toggleSidebar(win.id)}>
+          <svg viewBox="0 0 20 20" aria-hidden>
+            <rect x="2.5" y="4" width="15" height="12" rx="3" fill="none" stroke="currentColor" strokeWidth="1.4" />
+            <path d="M8 4.5v11" stroke="currentColor" strokeWidth="1.4" />
+            <path d="M4.7 7.4h1.6M4.7 9.6h1.6M4.7 11.8h1.6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+          </svg>
+        </button>
         <h2 className="os-titlebar-title" id={`${win.id}-title`}>
           {win.title}
         </h2>
