@@ -5,7 +5,7 @@
  * useShortcutStyle. Apps never import theme code: they render primitives
  * from '@os/ui' and declare menus/titles here.
  */
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { env } from './env'
 import { useStore } from './store'
 import { useTheme } from './themes'
@@ -63,3 +63,39 @@ export function useWindowVisible(winId: string): boolean {
   const tab = useStore(env, e => e.visible)
   return shown && tab
 }
+
+let rootTick = 0
+const rootListeners = new Set<() => void>()
+let rootObserver: MutationObserver | null = null
+
+/**
+ * A number that changes whenever the root's theme attributes do (theme,
+ * scheme, accent, inline token overrides). Apps that read CSS tokens in
+ * script (WebGL colours, an embedded document's skin) re-read on change.
+ */
+export function useThemeTick(): number {
+  return useSyncExternalStore(
+    cb => {
+      rootListeners.add(cb)
+      if (!rootObserver) {
+        rootObserver = new MutationObserver(() => {
+          rootTick++
+          for (const l of rootListeners) l()
+        })
+        rootObserver.observe(document.documentElement, { attributes: true })
+      }
+      return () => {
+        rootListeners.delete(cb)
+        if (!rootListeners.size) {
+          rootObserver?.disconnect()
+          rootObserver = null
+        }
+      }
+    },
+    () => rootTick,
+    () => 0,
+  )
+}
+
+/** Read a CSS custom property from the root (resolved, trimmed). */
+export const rootToken = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()

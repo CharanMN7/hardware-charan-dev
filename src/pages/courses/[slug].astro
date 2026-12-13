@@ -1,0 +1,20 @@
+---
+import Desktop from '@/layouts/Desktop.astro';
+import { getCourses, staticBody, type Course } from '@/lib/courses';
+
+export function getStaticPaths() {
+  return getCourses().map((course) => ({ params: { slug: course.slug }, props: { course } }));
+}
+
+const { course } = Astro.props as { course: Course };
+const title = course.subtitle ? `${course.title} — ${course.subtitle}` : course.title;
+---
+
+<Desktop title={title} description={course.tagline || title} open="courses" args={{ slug: course.slug }}>
+  <article>
+    <p><a href="/courses">Courses</a></p>
+    <h1>{title}</h1>
+    {course.tagline && <p>{course.tagline}</p>}
+    <Fragment set:html={staticBody(course)} />
+  </article>
+</Desktop>

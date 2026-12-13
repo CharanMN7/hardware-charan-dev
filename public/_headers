@@ -12,6 +12,13 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Course files are framed by the Courses app on this site (same origin only), and are
+# raw copies of /courses/<slug>, so they stay out of search results.
+/course-files/*
+  ! X-Frame-Options
+  X-Frame-Options: SAMEORIGIN
+  X-Robots-Tag: noindex
+
 # Keep the workers.dev copies (the Worker's own address and every preview URL) out of
 # search results. The canonical tags already point at hardware.charan.dev.
 https://:version.:subdomain.workers.dev/*

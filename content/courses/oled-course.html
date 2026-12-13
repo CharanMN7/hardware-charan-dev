@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>128 × 64 — a working course on the monochrome OLED</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E9ECE8;
+  --panel:#DEE3DD;
+  --ink:#15181C;
+  --soft:#5F6764;
+  --rule:#C4CBC5;
+  --screen:#06080A;
+  --pixel:#CDEFF5;
+  --accent:#0E6E82;
+  --warn:#8A4B12;
+  --sp:1.5rem;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,sans-serif;
+  font-size:16px;line-height:1.62;
+  background-image:linear-gradient(var(--rule) .5px,transparent .5px),linear-gradient(90deg,var(--rule) .5px,transparent .5px);
+  background-size:28px 28px;background-position:-1px -1px;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* ---------- masthead ---------- */
+.mast{border-bottom:1.5px solid var(--ink);background:var(--paper);position:relative;z-index:5}
+.mast-in{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:26px 0 16px;flex-wrap:wrap}
+.brand{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(2.1rem,6vw,3.5rem);line-height:.9;letter-spacing:-.045em;margin:0}
+.brand span{color:var(--accent)}
+.tagline{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);max-width:34ch}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:216px 1fr;gap:40px;padding:32px 0 96px;align-items:start}
+@media(max-width:880px){.cols{grid-template-columns:1fr;gap:20px;padding-top:16px}}
+
+/* ---------- nav ---------- */
+.nav{position:sticky;top:20px}
+@media(max-width:880px){.nav{position:static}}
+.nav-label{font-family:"IBM Plex Mono",monospace;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding-bottom:8px;border-bottom:1px solid var(--rule);margin-bottom:6px}
+.nav-list{list-style:none;margin:0;padding:0}
+@media(max-width:880px){
+  .nav-list{display:flex;overflow-x:auto;gap:6px;padding-bottom:8px;scrollbar-width:thin}
+  .nav-list li{flex:0 0 auto}
+}
+.nav-btn{
+  display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;cursor:pointer;
+  padding:7px 8px;color:var(--ink);font-family:inherit;font-size:.86rem;line-height:1.3;
+  border-left:2px solid transparent;transition:background .12s,border-color .12s;
+}
+@media(max-width:880px){.nav-btn{white-space:nowrap;border-left:0;border-bottom:2px solid transparent}}
+.nav-btn:hover{background:var(--panel)}
+.nav-btn .n{font-family:"IBM Plex Mono",monospace;font-size:.74rem;color:var(--soft);padding-top:.1em}
+.nav-btn[aria-current="true"]{border-left-color:var(--accent);background:var(--panel);font-weight:600}
+@media(max-width:880px){.nav-btn[aria-current="true"]{border-left-color:transparent;border-bottom-color:var(--accent)}}
+.nav-btn:focus-visible,button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- lesson ---------- */
+.lesson{display:none;animation:fade .18s ease-out}
+.lesson.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.lesson{animation:none}}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.5rem}
+.lesson h2{font-family:Archivo,sans-serif;font-weight:800;letter-spacing:-.035em;line-height:1.02;font-size:clamp(1.8rem,4.6vw,2.9rem);margin:0 0 .7rem}
+.lede{font-size:1.06rem;color:var(--ink);max-width:62ch;margin:0 0 1.6rem}
+.lesson h3{font-family:Archivo,sans-serif;font-weight:600;font-size:1.12rem;letter-spacing:-.015em;margin:2.2rem 0 .6rem;padding-top:.9rem;border-top:1px solid var(--rule)}
+.lesson p{max-width:68ch;margin:0 0 1rem}
+.lesson ul,.lesson ol{max-width:66ch;padding-left:1.15rem;margin:0 0 1rem}
+.lesson li{margin-bottom:.35rem}
+.lesson a{color:var(--accent)}
+code{font-family:"IBM Plex Mono",monospace;font-size:.88em;background:var(--panel);padding:.1em .35em;border-radius:2px}
+
+/* ---------- bench: code + screen ---------- */
+.bench{display:grid;grid-template-columns:1fr 300px;gap:18px;margin:1.4rem 0 1.8rem;align-items:start}
+@media(max-width:980px){.bench{grid-template-columns:1fr}}
+.tabs{display:flex;gap:0;border-bottom:1.5px solid var(--ink)}
+.tab{
+  font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;
+  background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1.5px;
+  padding:7px 12px;cursor:pointer;color:var(--soft);
+}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.pane{display:none}
+.pane.on{display:block}
+.code{
+  font-family:"IBM Plex Mono",monospace;font-size:.79rem;line-height:1.58;
+  background:var(--panel);border:1px solid var(--rule);border-top:0;
+  padding:14px 14px;margin:0;overflow-x:auto;white-space:pre;tab-size:2;
+}
+textarea.code{width:100%;min-height:230px;resize:vertical;color:var(--ink);display:block}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 0 0;flex-wrap:wrap}
+.btn{
+  font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;
+  background:var(--ink);color:var(--paper);border:0;padding:8px 14px;cursor:pointer;
+}
+.btn:hover{background:var(--accent)}
+.btn.ghost{background:none;color:var(--ink);border:1.5px solid var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:var(--paper)}
+.msg{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--warn);flex:1 1 100%}
+
+/* ---------- the display (the only dark object) ---------- */
+.rig{position:sticky;top:20px}
+@media(max-width:980px){.rig{position:static}}
+.mod{background:var(--screen);padding:16px 14px 12px;border-radius:3px;box-shadow:0 1px 0 var(--rule),0 8px 22px rgba(6,8,10,.22)}
+.mod canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.mod-foot{display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;font-size:.6rem;letter-spacing:.1em;color:#5A6E75;padding-top:9px;text-transform:uppercase}
+.rig-cap{font-family:"IBM Plex Mono",monospace;font-size:.66rem;color:var(--soft);text-align:center;padding-top:8px;line-height:1.5}
+
+/* ---------- callouts ---------- */
+.note{border-left:2.5px solid var(--accent);background:var(--panel);padding:12px 16px;margin:1.3rem 0;max-width:68ch}
+.note.warn{border-left-color:var(--warn)}
+.note-t{font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);margin-bottom:.3rem}
+.note.warn .note-t{color:var(--warn)}
+.note p{margin:0 0 .5rem;font-size:.94rem}
+.note p:last-child{margin:0}
+
+/* weights = the constraint drills */
+.weights{border:1.5px solid var(--ink);padding:16px 18px;margin:1.8rem 0;max-width:68ch;background:var(--paper)}
+.weights-t{font-family:Archivo,sans-serif;font-weight:800;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.2rem}
+.weights-s{font-family:"IBM Plex Mono",monospace;font-size:.7rem;color:var(--soft);margin-bottom:.9rem}
+.weights ol{margin:0;padding-left:1.2rem}
+.weights li{margin-bottom:.55rem;font-size:.94rem}
+.weights li:last-child{margin-bottom:0}
+
+/* tables */
+table{border-collapse:collapse;width:100%;max-width:68ch;margin:1.1rem 0;font-size:.88rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);border-bottom:1.5px solid var(--ink)}
+td code{background:none;padding:0}
+
+/* pager */
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:3rem;padding-top:1.2rem;border-top:1.5px solid var(--ink)}
+.pager button:disabled{opacity:.28;cursor:default}
+.pager button:disabled:hover{background:none;color:var(--ink)}
+footer{border-top:1.5px solid var(--ink);padding:22px 0 40px;font-family:"IBM Plex Mono",monospace;font-size:.7rem;color:var(--soft)}
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrap"><div class="mast-in">
+  <h1 class="brand">128<span>×</span>64</h1>
+  <p class="tagline">A working course on the monochrome OLED — SSD1306 · ESP32-S3 · Adafruit GFX. Every page runs in the browser and on the bench.</p>
+</div></div></header>
+
+<div class="wrap"><div class="cols">
+
+<nav class="nav" aria-label="Lessons">
+  <div class="nav-label">Lessons</div>
+  <ul class="nav-list" id="navlist"></ul>
+</nav>
+
+<main id="main">
+
+<!-- ===================== 00 ===================== -->
+<section class="lesson on" data-title="Before the pixels">
+  <div class="eyebrow">Lesson 00 — the part nobody documents</div>
+  <h2>Before the pixels</h2>
+  <p class="lede">Every OLED tutorial on the internet starts at the moment your board already works. This one starts two hours earlier, where people actually quit.</p>
+
+  <p>The circuit is four wires. The circuit is never the problem. What kills beginners is a toolchain that fails silently and lies about why. Here is the full failure set, in the order it bites, so you can recognise each one in under thirty seconds instead of an hour.</p>
+
+  <h3>The six ways it fails</h3>
+  <table>
+    <tr><th>What you see</th><th>What it actually is</th><th>Fix</th></tr>
+    <tr><td><code>Missing FQBN</code></td><td>The IDE recognised the USB descriptor and printed a friendly board name, but no board definition is attached. The board list is empty.</td><td>Install <strong>esp32 by Espressif</strong> in Boards Manager, then pick <em>ESP32S3 Dev Module</em>.</td></tr>
+    <tr><td>Upload works. Serial is silent forever.</td><td><code>USB CDC On Boot</code> is disabled, so <code>Serial</code> is mapped to UART0 on GPIO43/44 — physical pins, not the cable.</td><td>Tools → USB CDC On Boot → <strong>Enabled</strong>, then re-flash. Board options only apply on a fresh flash.</td></tr>
+    <tr><td><code>Resource busy</code> from any terminal</td><td>The IDE's <code>serial-monitor</code> daemon holds the port open even while the UI says "Not connected".</td><td><code>lsof /dev/cu.usbmodemXXXX</code> → <code>kill -9 &lt;pid&gt;</code>. Or quit the IDE entirely.</td></tr>
+    <tr><td><code>boot:0x2 (DOWNLOAD)</code><br>"waiting for download"</td><td>GPIO0 was low at boot. Either you're holding BOOT, or a jumper is sitting on pin 0.</td><td>Unplug, wait 3s, replug without touching BOOT. You want <code>boot:0xb</code>.</td></tr>
+    <tr><td>Port number changes every time</td><td>Native USB <em>is</em> the chip. Running app and ROM bootloader enumerate as different devices.</td><td>Re-select the port after every reset. Don't memorise the number.</td></tr>
+    <tr><td>Garbage characters <code>����</code></td><td>Baud mismatch. The dropdown resets to 9600 when the port changes.</td><td>Set it to 115200 again. Check it every time the port moves.</td></tr>
+  </table>
+
+  <div class="note warn">
+    <div class="note-t">Power — the one that costs money</div>
+    <p>Wire <code>VDD</code> to <strong>3V3</strong>, never 5V. The module has onboard pull-ups tied to whatever you feed it, so 5V puts 5V on SDA and SCL — straight into ESP32-S3 pins that are not 5V tolerant. It will often work for a while, then quietly kill the pin.</p>
+  </div>
+
+  <h3>Pins that are already spoken for</h3>
+  <p>The S3 has a GPIO matrix, so I²C can go almost anywhere. But on an <strong>N16R8</strong>, several pins aren't yours:</p>
+  <ul>
+    <li><strong>26–37</strong> — flash and the octal PSRAM. That's what the R8 means. Touch these and the board can't boot itself.</li>
+    <li><strong>19, 20</strong> — native USB D− / D+</li>
+    <li><strong>0, 3, 45, 46</strong> — strapping pins, decided at boot</li>
+    <li><strong>43, 44</strong> — UART0, which is where Serial goes when CDC is off</li>
+  </ul>
+  <p>Safe and free: <strong>1–18, 21, 38–42, 47, 48</strong>. This course uses <code>SDA = 8</code>, <code>SCL = 9</code>, which is what the Arduino core defaults to on the S3 anyway.</p>
+
+  <h3>Prove it before you draw anything</h3>
+  <p>Never write display code against an unverified bus. Scan first. Note it scans in <code>loop()</code>, not <code>setup()</code> — a one-shot scan finishes before you can open the monitor, and then you spend an hour debugging silence.</p>
+
+  <div class="bench" data-demo="scan">
+    <div>
+      <div class="tabs" role="tablist">
+        <button class="tab" aria-selected="true" data-pane="a" role="tab">Arduino .ino</button>
+        <button class="tab" data-pane="b" role="tab">Try it here</button>
+      </div>
+      <div class="pane on" data-pane="a"><pre class="code">#include &lt;Wire.h&gt;
+
+#define SDA_PIN 8
+#define SCL_PIN 9
+
+void setup() {
+  Serial.begin(115200);
+  while (!Serial &amp;&amp; millis() &lt; 4000) { delay(10); }
+  Wire.begin(SDA_PIN, SCL_PIN);
+  Serial.println("\n=== I2C scanner ready ===");
+}
+
+void loop() {
+  uint8_t found = 0;
+  Serial.println("Scanning...");
+  for (uint8_t addr = 1; addr &lt; 127; addr++) {
+    Wire.beginTransmission(addr);
+    if (Wire.endTransmission() == 0) {
+      Serial.printf("  Found device at 0x%02X\n", addr);
+      found++;
+    }
+  }
+  if (!found) Serial.println("  Nothing found. Check wiring/power.");
+  Serial.printf("Done. %u device(s).\n\n", found);
+  delay(3000);
+}</pre></div>
+      <div class="pane" data-pane="b">
+        <textarea class="code" spellcheck="false">// The screen on the right is a real 128x64 framebuffer.
+// This lesson has no drawing yet, so here's your address.
+d.clearDisplay();
+d.setTextSize(1);
+d.setCursor(0, 0);
+d.print("I2C SCAN");
+d.drawLine(0, 10, 127, 10, 1);
+d.setCursor(0, 16);
+d.print("found: 0x3C");
+d.setCursor(0, 28);
+d.print("SSD1306 128x64");
+d.drawRect(0, 44, 128, 20, 1);
+d.setCursor(6, 51);
+d.print("bus verified");
+d.display();</textarea>
+        <div class="bar"><button class="btn run">Run</button><button class="btn ghost reset">Reset</button><span class="msg"></span></div>
+      </div>
+    </div>
+    <div class="rig">
+      <div class="mod"><canvas width="128" height="64"></canvas><div class="mod-foot"><span>SSD1306</span><span>128 × 64</span></div></div>
+      <div class="rig-cap">live simulator — edit the code, hit Run</div>
+    </div>
+  </div>
+
+  <p>You are looking for <code>0x3C</code>. Some modules answer at <code>0x3D</code>. If you get nothing at all, it's wiring or power — no amount of display code will save you, so don't write any yet.</p>
+
+  <div class="weights">
+    <div class="weights-t">Weights</div>
+    <div class="weights-s">Drills under constraint. Do them before moving on.</div>
+    <ol>
+      <li>Deliberately break it: set <code>Wire.begin(7, 9)</code> and confirm the scanner reports nothing. Learn what a wrong pin looks like.</li>
+      <li>Move the display to <code>SDA = 5</code>, <code>SCL = 6</code> and make it work. The default pins are a convenience, not a rule.</li>
+      <li>Find your board's port with <code>ls /dev/cu.*</code> (macOS/Linux) and read it with <code>miniterm</code> instead of the IDE. Own your serial connection.</li>
+      <li>Write down which of the six failures above you hit tonight. That list is the beginning of your own documentation.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== 01 ===================== -->
+<section class="lesson" data-title="The framebuffer">
+  <div class="eyebrow">Lesson 01 — the mental model</div>
+  <h2>The framebuffer</h2>
+  <p class="lede">Nothing you draw touches the screen. You are painting a 1024-byte block of RAM, and once per frame you shove the whole thing down the wire.</p>
+
+  <p>This single idea explains almost every confusing thing about this display.</p>
+
+  <p>128 × 64 pixels, one bit each, is <strong>1024 bytes</strong> living in your ESP32's memory. <code>drawLine</code>, <code>print</code>, <code>fillCircle</code> — all of them flip bits in that array and nothing else. The screen stays exactly as it was until you call <code>display.display()</code>, which transmits all 1024 bytes over I²C.</p>
+
+  <div class="note">
+    <div class="note-t">The consequence</div>
+    <p>Forgetting <code>display.display()</code> is the single most common bug with this part, and it produces no error. Your code runs perfectly, the buffer updates perfectly, the screen shows nothing.</p>
+  </div>
+
+  <h3>Coordinates</h3>
+  <p><code>(0, 0)</code> is the <strong>top-left</strong>. X runs right to 127. Y runs <em>down</em> to 63. If you've done any maths plotting, Y is upside down from what you expect, and you will get this wrong at least twice.</p>
+
+  <p>Off-screen coordinates are silently clipped, not errors. That's useful — it's how scrolling works — but it also means a typo that puts your text at <code>y = 200</code> just shows you a blank screen with no complaint.</p>
+
+  <div class="bench" data-demo="grid">
+    <div>
+      <div class="tabs" role="tablist">
+        <button class="tab" aria-selected="true" data-pane="a" role="tab">Arduino .ino</button>
+        <button class="tab" data-pane="b" role="tab">Try it here</button>
+      </div>
+      <div class="pane on" data-pane="a"><pre class="code">#include &lt;Wire.h&gt;
+#include &lt;Adafruit_GFX.h&gt;
+#include &lt;Adafruit_SSD1306.h&gt;
+
+Adafruit_SSD1306 display(128, 64, &amp;Wire, -1);
+
+void setup() {
+  Wire.begin(8, 9, 400000);
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) for(;;);
+
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+
+  // corners, to prove where the edges are
+  display.drawPixel(0,   0,  SSD1306_WHITE);
+  display.drawPixel(127, 0,  SSD1306_WHITE);
+  display.drawPixel(0,   63, SSD1306_WHITE);
+  display.drawPixel(127, 63, SSD1306_WHITE);
+
+  display.drawRect(0, 0, 128, 64, SSD1306_WHITE);
+  display.setCursor(4, 4);   display.print("0,0");
+  display.setCursor(88, 52); display.print("127,63");
+
+  display.display();   // <-- without this: nothing
+}
+
+void loop() {}</pre></div>
+      <div class="pane" data-pane="b">
+        <textarea class="code" spellcheck="false">d.clearDisplay();
+
+// the four corners
+d.drawPixel(0, 0, 1);
+d.drawPixel(127, 0, 1);
+d.drawPixel(0, 63, 1);
+d.drawPixel(127, 63, 1);
+
+d.drawRect(0, 0, 128, 64, 1);
+d.setCursor(4, 4);
+d.print("0,0");
+d.setCursor(88, 52);
+d.print("127,63");
+
+// y increases DOWNWARD
+d.drawLine(64, 4, 64, 26, 1);
+d.fillTriangle(64, 30, 60, 24, 68, 24, 1);
+d.setCursor(70, 14);
+d.print("+y");
+
+d.display();</textarea>
+        <div class="bar"><button class="btn run">Run</button><button class="btn ghost reset">Reset</button><span class="msg"></span></div>
+      </div>
+    </div>
+    <div class="rig">
+      <div class="mod"><canvas width="128" height="64"></canvas><div class="mod-foot"><span>SSD1306</span><span>128 × 64</span></div></div>
+      <div class="rig-cap">live simulator — edit the code, hit Run</div>
+    </div>
+  </div>
+
+  <h3>Clear, draw, push</h3>
+  <p>Every frame is the same three beats: <code>clearDisplay()</code>, then your drawing calls, then <code>display()</code>. If you skip the clear, last frame's pixels stay — which is a bug most of the time and a technique occasionally.</p>
+
+  <div class="weights">
+    <div class="weights-t">Weights</div>
+    <div class="weights-s">Drills under constraint. Do them before moving on.</div>
+    <ol>
+      <li>Delete <code>d.display()</code> and run. Sit with the blank screen for a second — that's the bug you'll hit for real later.</li>
+      <li>Remove <code>clearDisplay()</code> and run twice with different coordinates. Watch the buffer accumulate.</li>
+      <li>Draw a pixel at <code>(128, 64)</code>. Explain to yourself why nothing appears and nothing breaks.</li>
+      <li>Without running it: predict what <code>drawRect(0,0,128,64,1)</code> costs in bytes of buffer change vs. <code>fillRect(0,0,128,64,1)</code>. Then reason it out.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== 02 ===================== -->
+<section class="lesson" data-title="Text">
+  <div class="eyebrow">Lesson 02 — type on a 1-bit grid</div>
+  <h2>Text</h2>
+  <p class="lede">The built-in font is 5×7 in a 6×8 cell. That's not a limitation to work around — it's the entire typographic system, and it's worth knowing exactly.</p>
+
+  <p>At <code>setTextSize(1)</code> every character occupies 6 pixels across and 8 down, including its spacing. Which gives you hard numbers:</p>
+
+  <table>
+    <tr><th>Size</th><th>Cell</th><th>Cols × rows on 128×64</th><th>Good for</th></tr>
+    <tr><td>1</td><td>6 × 8</td><td>21 × 8</td><td>body text, labels, data</td></tr>
+    <tr><td>2</td><td>12 × 16</td><td>10 × 4</td><td>headings, one value</td></tr>
+    <tr><td>3</td><td>18 × 24</td><td>7 × 2</td><td>a number you read across a room</td></tr>
+    <tr><td>4</td><td>24 × 32</td><td>5 × 2</td><td>clock digits, nothing else</td></tr>
+  </table>
+
+  <p>Sizes above 1 are integer-scaled — every pixel becomes a 2×2 or 3×3 block. There's no smoothing and no separate font file. That chunkiness is the aesthetic; fighting it looks worse than leaning into it.</p>
+
+  <div class="note">
+    <div class="note-t">setCursor is the top-left, not the baseline</div>
+    <p>Unlike almost every other text API you've used, <code>setCursor(x, y)</code> positions the <em>top-left corner</em> of the character cell. To vertically centre a size-1 line on a 64px screen you want <code>y = 28</code>, not 32.</p>
+  </div>
+
+  <div class="bench" data-demo="text">
+    <div>
+      <div class="tabs" role="tablist">
+        <button class="tab" aria-selected="true" data-pane="a" role="tab">Arduino .ino</button>
+        <button class="tab" data-pane="b" role="tab">Try it here</button>
+      </div>
+      <div class="pane on" data-pane="a"><pre class="code">display.clearDisplay();
+display.setTextColor(SSD1306_WHITE);
+
+display.setTextSize(1);
+display.setCursor(0, 0);
+display.print("TEMPERATURE");
+
+display.setTextSize(3);
+display.setCursor(0, 14);
+display.print("28.4");
+
+display.setTextSize(1);
+display.setCursor(74, 26);
+display.print("degC");
+
+// inverted text: white bg, black glyphs
+display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+display.setCursor(0, 48);
+display.print(" LIVE  vizag  ");
+
+display.display();</pre></div>
+      <div class="pane" data-pane="b">
+        <textarea class="code" spellcheck="false">d.clearDisplay();
+d.setTextColor(1);
+
+d.setTextSize(1);
+d.setCursor(0, 0);
+d.print("TEMPERATURE");
+
+d.setTextSize(3);
+d.setCursor(0, 14);
+d.print("28.4");
+
+d.setTextSize(1);
+d.setCursor(74, 26);
+d.print("degC");
+
+// inverted: black glyphs on white
+d.setTextColor(0, 1);
+d.setCursor(0, 48);
+d.print(" LIVE  vizag  ");
+
+d.display();</textarea>
+        <div class="bar"><button class="btn run">Run</button><button class="btn ghost reset">Reset</button><span class="msg"></span></div>
+      </div>
+    </div>
+    <div class="rig">
+      <div class="mod"><canvas width="128" height="64"></canvas><div class="mod-foot"><span>SSD1306</span><span>128 × 64</span></div></div>
+      <div class="rig-cap">live simulator — edit the code, hit Run</div>
+    </div>
+  </div>
+
+  <h3>Two colour arguments</h3>
+  <p><code>setTextColor(fg)</code> draws glyphs and leaves the background untouched — so new text draws <em>on top of</em> old text and turns into mush. <code>setTextColor(fg, bg)</code> paints the whole cell, which erases what was underneath. For anything that updates in place, use the two-argument form or explicitly <code>fillRect</code> the area black first.</p>
+
+  <div class="weights">
+    <div class="weights-t">Weights</div>
+    <div class="weights-s">Drills under constraint. Do them before moving on.</div>
+    <ol>
+      <li>Fit a label and a value on one 128px row with no overlap, using only size 1. Count the characters before you write it.</li>
+      <li>Centre a string of arbitrary length horizontally. You know each char is 6px wide — derive the x.</li>
+      <li>Write text at size 2 that updates every second without ghosting. Solve it twice: once with two-arg <code>setTextColor</code>, once with <code>fillRect</code>.</li>
+      <li>Design a readable temperature display where the number is legible from three metres and the units still fit.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== 03 ===================== -->
+<section class="lesson" data-title="Primitives">
+  <div class="eyebrow">Lesson 03 — shapes and structure</div>
+  <h2>Primitives</h2>
+  <p class="lede">Eleven drawing functions. Everything you will ever build on this display is a composition of these, and at 1-bit there are no gradients to hide behind.</p>
+
+  <table>
+    <tr><th>Call</th><th>Signature</th></tr>
+    <tr><td><code>drawPixel</code></td><td>x, y, colour</td></tr>
+    <tr><td><code>drawLine</code></td><td>x0, y0, x1, y1, colour</td></tr>
+    <tr><td><code>drawFastHLine</code> / <code>drawFastVLine</code></td><td>x, y, length, colour — cheaper than drawLine</td></tr>
+    <tr><td><code>drawRect</code> / <code>fillRect</code></td><td>x, y, w, h, colour</td></tr>
+    <tr><td><code>drawRoundRect</code> / <code>fillRoundRect</code></td><td>x, y, w, h, radius, colour</td></tr>
+    <tr><td><code>drawCircle</code> / <code>fillCircle</code></td><td>cx, cy, radius, colour</td></tr>
+    <tr><td><code>drawTriangle</code> / <code>fillTriangle</code></td><td>x0,y0, x1,y1, x2,y2, colour</td></tr>
+  </table>
+
+  <p>Colour is <code>1</code> (SSD1306_WHITE, pixel on), <code>0</code> (BLACK, off), or <code>2</code> (INVERSE, flip whatever's there). <code>INVERSE</code> is genuinely useful — it's how you highlight a menu row without redrawing it.</p>
+
+  <div class="note">
+    <div class="note-t">Rect coordinates are position + size, circles are centre + radius</div>
+    <p>Mixing these up is the most common shape bug. <code>fillRect(10, 10, 40, 20, 1)</code> starts at the corner. <code>fillCircle(10, 10, 20, 1)</code> is centred on that point and extends 20px in every direction.</p>
+  </div>
+
+  <div class="bench" data-demo="prims">
+    <div>
+      <div class="tabs" role="tablist">
+        <button class="tab" aria-selected="true" data-pane="a" role="tab">Arduino .ino</button>
+        <button class="tab" data-pane="b" role="tab">Try it here</button>
+      </div>
+      <div class="pane on" data-pane="a"><pre class="code">display.clearDisplay();
+
+// a signal-strength meter from fast vlines
+for (uint8_t i = 0; i &lt; 5; i++) {
+  uint8_t h = 4 + i * 5;
+  display.fillRect(4 + i * 7, 28 - h, 5, h, SSD1306_WHITE);
+}
+
+// a rounded card
+display.drawRoundRect(46, 4, 78, 26, 4, SSD1306_WHITE);
+display.setCursor(52, 9);
+display.print("ESP32-S3");
+display.setCursor(52, 19);
+display.print("240 MHz");
+
+// a progress bar
+display.drawRect(4, 40, 120, 10, SSD1306_WHITE);
+display.fillRect(6, 42, 74, 6, SSD1306_WHITE);
+
+// INVERSE flips whatever is underneath
+display.fillRect(60, 38, 30, 14, SSD1306_INVERSE);
+
+display.display();</pre></div>
+      <div class="pane" data-pane="b">
+        <textarea class="code" spellcheck="false">d.clearDisplay();
+
+// signal bars
+for (let i = 0; i < 5; i++) {
+  const h = 4 + i * 5;
+  d.fillRect(4 + i * 7, 28 - h, 5, h, 1);
+}
+
+// rounded card
+d.drawRoundRect(46, 4, 78, 26, 4, 1);
+d.setCursor(52, 9);
+d.print("ESP32-S3");
+d.setCursor(52, 19);
+d.print("240 MHz");
+
+// progress bar
+d.drawRect(4, 40, 120, 10, 1);
+d.fillRect(6, 42, 74, 6, 1);
+
+// 2 = INVERSE, flips what's there
+d.fillRect(60, 38, 30, 14, 2);
+
+d.display();</textarea>
+        <div class="bar"><button class="btn run">Run</button><button class="btn ghost reset">Reset</button><span class="msg"></span></div>
+      </div>
+    </div>
+    <div class="rig">
+      <div class="mod"><canvas width="128" height="64"></canvas><div class="mod-foot"><span>SSD1306</span><span>128 × 64</span></div></div>
+      <div class="rig-cap">live simulator — edit the code, hit Run</div>
+    </div>
+  </div>
+
+  <div class="weights">
+    <div class="weights-t">Weights</div>
+    <div class="weights-s">Drills under constraint. Do them before moving on.</div>
+    <ol>
+      <li>Build a battery indicator — outline, terminal nub, and a fill that tracks a 0–100 variable. No text.</li>
+      <li>Draw a clock face with 12 tick marks using trigonometry. Notice how brutal rounding is at this size.</li>
+      <li>Make a menu with three rows where the selected row is highlighted using <code>INVERSE</code> and nothing else.</li>
+      <li>Constraint: build a recognisable weather icon in under 8 primitive calls.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== 04 ===================== -->
+<section class="lesson" data-title="Motion without delay()">
+  <div class="eyebrow">Lesson 04 — the animation rule</div>
+  <h2>Motion without delay()</h2>
+  <p class="lede">The moment you want two things moving at once, <code>delay()</code> stops being a tool and becomes the bug. This lesson is the single most transferable idea in the whole course.</p>
+
+  <p><code>delay(100)</code> freezes the entire chip. No button reads, no WiFi servicing, no sensor polling, no second animation. It works for exactly one demo and then never again.</p>
+
+  <p>The replacement is a timestamp comparison. You keep a <code>last</code> variable, check <code>millis() - last &gt;= interval</code>, and if it's time, do the thing and update <code>last</code>. Everything else in <code>loop()</code> keeps running at full speed.</p>
+
+  <div class="bench" data-demo="motion">
+    <div>
+      <div class="tabs" role="tablist">
+        <button class="tab" aria-selected="true" data-pane="a" role="tab">Arduino .ino</button>
+        <button class="tab" data-pane="b" role="tab">Try it here</button>
+      </div>
+      <div class="pane on" data-pane="a"><pre class="code">// three independent timers, one loop, zero delay()
+
+uint32_t tBounce = 0, tBlink = 0, tClock = 0;
+int      ballX = 0, ballDir = 2;
+bool     dotOn = false;
+uint16_t secs = 0;
+
+void loop() {
+  uint32_t now = millis();
+
+  if (now - tBounce &gt;= 16) {          // ~60 fps
+    tBounce = now;
+    ballX += ballDir;
+    if (ballX &lt;= 4 || ballX &gt;= 123) ballDir = -ballDir;
+  }
+  if (now - tBlink &gt;= 500) {          // 2 Hz
+    tBlink = now;
+    dotOn = !dotOn;
+  }
+  if (now - tClock &gt;= 1000) {         // 1 Hz
+    tClock = now;
+    secs++;
+  }
+
+  display.clearDisplay();
+  display.fillCircle(ballX, 40, 4, SSD1306_WHITE);
+  if (dotOn) display.fillRect(120, 2, 5, 5, SSD1306_WHITE);
+  display.setCursor(0, 0);
+  display.print(secs);
+  display.print("s");
+  display.display();
+}</pre></div>
+      <div class="pane" data-pane="b">
+        <textarea class="code" spellcheck="false">// animate() runs every frame. `t` is ms since start.
+// Return false to stop. This mirrors your loop().
+
+animate((t) => {
+  d.clearDisplay();
+
+  // bouncing ball -- position from time, no state
+  const span = 119;
+  const p = (t / 16) % (span * 2);
+  const x = 4 + (p < span ? p : span * 2 - p);
+  d.fillCircle(x, 40, 4, 1);
+
+  // 2 Hz blink
+  if (Math.floor(t / 500) % 2 === 0) d.fillRect(120, 2, 5, 5, 1);
+
+  // 1 Hz counter
+  d.setCursor(0, 0);
+  d.print(Math.floor(t / 1000) + "s");
+
+  d.drawFastHLine(0, 52, 128, 1);
+  d.setCursor(0, 56);
+  d.print("no delay() anywhere");
+
+  d.display();
+  return true;
+});</textarea>
+        <div class="bar"><button class="btn run">Run</button><button class="btn ghost reset">Reset</button><span class="msg"></span></div>
+      </div>
+    </div>
+    <div class="rig">
+      <div class="mod"><canvas width="128" height="64"></canvas><div class="mod-foot"><span>SSD1306</span><span>128 × 64</span></div></div>
+      <div class="rig-cap">live simulator — edit the code, hit Run</div>
+    </div>
+  </div>
+
+  <div class="note">
+    <div class="note-t">Frame budget</div>
+    <p>A full <code>display()</code> pushes 1024 bytes. At 400kHz I²C that's roughly 25ms of wire time, so your realistic ceiling is about 30–40fps if you redraw everything. Redraw only what changed and you get much more headroom.</p>
+  </div>
+
+  <div class="weights">
+    <div class="weights-t">Weights</div>
+    <div class="weights-s">Drills under constraint. Do them before moving on.</div>
+    <ol>
+      <li>Add a fourth timer at 250ms that does something visible, without touching the other three.</li>
+      <li>Make the ball accelerate as it falls and lose energy on each bounce. Still no <code>delay()</code>.</li>
+      <li>Rewrite the bounce using explicit state (<code>x</code> and <code>dir</code> variables) rather than deriving it from <code>t</code>. Note which version is easier to reason about, and which survives a paused frame.</li>
+      <li>Measure your actual frame time with <code>micros()</code> and print the fps on screen. Now optimise it.</li>
+    </ol>
+  </div>
+</section>
+<!-- ===================== 05 ===================== -->
+<section class="lesson" data-title="Bitmaps">
+  <div class="eyebrow">Lesson 05 — pixels you author elsewhere</div>
+  <h2>Bitmaps</h2>
+  <p class="lede">Primitives get you geometry. For anything with character — a logo, an icon, an eyebrow — you draw it in a real tool and ship it as bytes.</p>
+
+  <p>A monochrome bitmap is a byte array where each bit is a pixel, packed left-to-right, 8 pixels per byte, row by row. A 16×16 icon is 32 bytes. You store it in flash with <code>PROGMEM</code> so it doesn't eat your precious 320KB of RAM, and blit it with <code>drawBitmap</code>.</p>
+
+  <table>
+    <tr><th>Size</th><th>Bytes</th><th>Typical use</th></tr>
+    <tr><td>8 × 8</td><td>8</td><td>status glyph</td></tr>
+    <tr><td>16 × 16</td><td>32</td><td>icon</td></tr>
+    <tr><td>32 × 32</td><td>128</td><td>logo, face element</td></tr>
+    <tr><td>128 × 64</td><td>1024</td><td>full-screen splash</td></tr>
+  </table>
+
+  <p>Rows pad to whole bytes, so a 12px-wide bitmap still costs 2 bytes per row. Design at multiples of 8 when you can.</p>
+
+  <div class="note">
+    <div class="note-t">Getting from image to bytes</div>
+    <p>Draw at true size in any pixel editor, export a 1-bit PNG or BMP, then convert with <strong>image2cpp</strong> (javl.github.io/image2cpp) — set output to Arduino code, horizontal byte orientation. Do not draw at 512px and scale down; a 1-bit threshold of a downscaled image looks like static.</p>
+  </div>
+
+  <div class="bench" data-demo="bitmap">
+    <div>
+      <div class="tabs" role="tablist">
+        <button class="tab" aria-selected="true" data-pane="a" role="tab">Arduino .ino</button>
+        <button class="tab" data-pane="b" role="tab">Try it here</button>
+      </div>
+      <div class="pane on" data-pane="a"><pre class="code">// 16x16 icon = 32 bytes, stored in flash not RAM
+const unsigned char PROGMEM iconBolt[] = {
+  0x00,0x60, 0x00,0xC0, 0x01,0x80, 0x03,0x00,
+  0x06,0x00, 0x0F,0xF0, 0x1F,0xE0, 0x00,0xC0,
+  0x01,0x80, 0x03,0x00, 0x06,0x00, 0x0C,0x00,
+  0x18,0x00, 0x30,0x00, 0x20,0x00, 0x00,0x00
+};
+
+void setup() {
+  // ...init...
+  display.clearDisplay();
+  display.drawBitmap(8, 12, iconBolt, 16, 16, SSD1306_WHITE);
+  display.setTextSize(2);
+  display.setCursor(34, 14);
+  display.print("4.2V");
+  display.display();
+}</pre></div>
+      <div class="pane" data-pane="b">
+        <textarea class="code" spellcheck="false">// same 32 bytes, same packing, same drawBitmap
+const iconBolt = [
+  0x00,0x60, 0x00,0xC0, 0x01,0x80, 0x03,0x00,
+  0x06,0x00, 0x0F,0xF0, 0x1F,0xE0, 0x00,0xC0,
+  0x01,0x80, 0x03,0x00, 0x06,0x00, 0x0C,0x00,
+  0x18,0x00, 0x30,0x00, 0x20,0x00, 0x00,0x00
+];
+
+d.clearDisplay();
+d.drawBitmap(6, 8, iconBolt, 16, 16, 1);
+d.setTextSize(2);
+d.setCursor(30, 10);
+d.print("4.2V");
+
+// blit the same 32 bytes four more times --
+// bitmaps are cheap to reuse, expensive to author
+for (let i = 0; i < 5; i++) {
+  d.drawBitmap(6 + i * 20, 40, iconBolt, 16, 16, 1);
+}
+
+d.setCursor(0, 0);
+d.setTextSize(1);
+d.print("32 bytes, 6 draws");
+d.display();</textarea>
+        <div class="bar"><button class="btn run">Run</button><button class="btn ghost reset">Reset</button><span class="msg"></span></div>
+      </div>
+    </div>
+    <div class="rig">
+      <div class="mod"><canvas width="128" height="64"></canvas><div class="mod-foot"><span>SSD1306</span><span>128 × 64</span></div></div>
+      <div class="rig-cap">live simulator — edit the code, hit Run</div>
+    </div>
+  </div>
+
+  <div class="weights">
+    <div class="weights-t">Weights</div>
+    <div class="weights-s">Drills under constraint. Do them before moving on.</div>
+    <ol>
+      <li>Hand-author an 8×8 icon by writing the eight bytes directly in binary (<code>0b00111100</code>). Do it without a converter — once — so the packing stops being magic.</li>
+      <li>Convert a real logo through image2cpp and get it on screen at the correct size on the first try.</li>
+      <li>Build a 4-frame animation as four bitmaps and play it at 8fps with a non-blocking timer.</li>
+      <li>Compute the flash cost of a 60-frame full-screen animation. Decide whether it fits. This is the calculation that ends most animation ideas.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== 06 ===================== -->
+<section class="lesson" data-title="Making it feel alive">
+  <div class="eyebrow">Lesson 06 — expression</div>
+  <h2>Making it feel alive</h2>
+  <p class="lede">Two rounded rectangles read as eyes. What makes them read as <em>alive</em> is timing, not shape — and that's a design problem, not a graphics one.</p>
+
+  <p>This is the most-copied thing people do with these displays, and most implementations get the drawing right and the behaviour wrong. Four mechanics do almost all the work:</p>
+
+  <ul>
+    <li><strong>Interpolation.</strong> Never snap between states. Move a fraction of the remaining distance each frame and everything reads as intentional.</li>
+    <li><strong>Autoblink with jitter.</strong> A blink every 3.0s reads as a machine. Every 3s ± a random 0–2s reads as a creature.</li>
+    <li><strong>Idle drift.</strong> Eyes that never move look dead. Small random saccades during idle do more than any expression set.</li>
+    <li><strong>Asymmetry.</strong> Offset one eye by a pixel, or blink them 30ms apart. Perfect symmetry is uncanny.</li>
+  </ul>
+
+  <div class="note warn">
+    <div class="note-t">Before you build this: it's a solved problem</div>
+    <p>FluxGarage's <strong>RoboEyes</strong> library already does configurable eye width, height, corner radius and spacing, with happy/tired/angry/default moods plus autoblink, idle, laugh and confused animations, all with smooth transitions. <strong>IrisOLED</strong> ships expression bitmaps with a driver-agnostic non-blocking player. Both are on Adafruit's blog and Arduino's Library Manager.</p>
+    <p>Build your own anyway — <em>for the understanding</em>. But if your public library's headline feature is "cute eyes", you're shipping into a category with an incumbent. Your differentiation has to be somewhere else.</p>
+  </div>
+
+  <div class="bench" data-demo="eyes">
+    <div>
+      <div class="tabs" role="tablist">
+        <button class="tab" aria-selected="true" data-pane="a" role="tab">Arduino .ino</button>
+        <button class="tab" data-pane="b" role="tab">Try it here</button>
+      </div>
+      <div class="pane on" data-pane="a"><pre class="code">// hand-rolled, ~40 lines, no library
+struct Eye { float h; float tgt; int x; };
+Eye L = {26, 26, 28}, R = {26, 26, 84};
+uint32_t tBlink = 0, tIdle = 0;
+int      gaze = 0, gazeTgt = 0;
+uint16_t nextBlink = 3000;
+
+void loop() {
+  uint32_t now = millis();
+
+  if (now - tBlink &gt; nextBlink) {
+    tBlink = now;
+    nextBlink = 2200 + random(2400);   // jitter
+    L.tgt = R.tgt = 2;                 // close
+  }
+  if (now - tBlink &gt; 110) L.tgt = R.tgt = 26;   // reopen
+
+  if (now - tIdle &gt; 1400) {
+    tIdle = now;
+    gazeTgt = random(-9, 10);          // saccade
+  }
+
+  // interpolate -- this is what sells it
+  L.h   += (L.tgt - L.h) * 0.35;
+  R.h   += (R.tgt - R.h) * 0.30;       // slightly slower = asymmetry
+  gaze  += (gazeTgt - gaze) * 0.18;
+
+  display.clearDisplay();
+  display.fillRoundRect(L.x + gaze - 17, 32 - L.h/2, 34, (int)L.h, 8, SSD1306_WHITE);
+  display.fillRoundRect(R.x + gaze - 17, 32 - R.h/2, 34, (int)R.h, 8, SSD1306_WHITE);
+  display.display();
+}</pre></div>
+      <div class="pane" data-pane="b">
+        <textarea class="code" spellcheck="false">let lh = 26, rh = 26, ltg = 26, rtg = 26;
+let gaze = 0, gazeTgt = 0;
+let tBlink = 0, tIdle = 0, nextBlink = 2600;
+
+animate((t) => {
+  if (t - tBlink > nextBlink) {
+    tBlink = t;
+    nextBlink = 2200 + Math.random() * 2400;
+    ltg = rtg = 2;
+  }
+  if (t - tBlink > 110) { ltg = 26; rtg = 26; }
+
+  if (t - tIdle > 1400) {
+    tIdle = t;
+    gazeTgt = Math.round(Math.random() * 18 - 9);
+  }
+
+  // interpolation is the whole trick
+  lh += (ltg - lh) * 0.35;
+  rh += (rtg - rh) * 0.30;   // asymmetric on purpose
+  gaze += (gazeTgt - gaze) * 0.18;
+
+  d.clearDisplay();
+  d.fillRoundRect(28 + gaze - 17, 32 - lh / 2, 34, Math.max(2, lh), 8, 1);
+  d.fillRoundRect(84 + gaze - 17, 32 - rh / 2, 34, Math.max(2, rh), 8, 1);
+  d.display();
+  return true;
+});</textarea>
+        <div class="bar"><button class="btn run">Run</button><button class="btn ghost reset">Reset</button><span class="msg"></span></div>
+      </div>
+    </div>
+    <div class="rig">
+      <div class="mod"><canvas width="128" height="64"></canvas><div class="mod-foot"><span>SSD1306</span><span>128 × 64</span></div></div>
+      <div class="rig-cap">live simulator — edit the code, hit Run</div>
+    </div>
+  </div>
+
+  <div class="weights">
+    <div class="weights-t">Weights</div>
+    <div class="weights-s">Drills under constraint. Do them before moving on.</div>
+    <ol>
+      <li>Set the interpolation factor to <code>1.0</code> (instant snap). Watch it die. That one number is the difference between alive and mechanical.</li>
+      <li>Add three moods — happy, tired, angry — using only eyelid geometry. No new shapes.</li>
+      <li>Make the eyes track a value from a sensor or a serial input, so the expression means something.</li>
+      <li>Hard one: build a face that has never been on this display before. Not eyes. Something that is yours.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== 07 ===================== -->
+<section class="lesson" data-title="Scrolling and marquee">
+  <div class="eyebrow">Lesson 07 — more text than screen</div>
+  <h2>Scrolling and marquee</h2>
+  <p class="lede">21 characters per line is not many. Sooner or later you have text that doesn't fit, and there are three completely different ways to deal with it.</p>
+
+  <h3>1. Hardware scroll</h3>
+  <p>The SSD1306 has scrolling built into the controller — <code>startscrollleft()</code>, <code>startscrollright()</code>, and the diagonal variants. It costs zero CPU and zero I²C traffic once started, because the chip does it. But it scrolls the <em>whole framebuffer</em>, you can't scroll one region, and you can't draw while it runs. Use it for a splash screen, not a UI.</p>
+
+  <h3>2. Software marquee</h3>
+  <p>You redraw text at a moving x offset each frame. Full control, works per-region, composes with everything else on screen. Costs a full <code>display()</code> per frame. This is what you want 90% of the time.</p>
+
+  <h3>3. Don't scroll</h3>
+  <p>Page the text instead — show 21 characters, hold for 1.5s, show the next 21. Reading a marquee is genuinely harder than reading static text, and on a 128px screen paging is usually the better UX. Worth trying before you reach for motion.</p>
+
+  <div class="bench" data-demo="marquee">
+    <div>
+      <div class="tabs" role="tablist">
+        <button class="tab" aria-selected="true" data-pane="a" role="tab">Arduino .ino</button>
+        <button class="tab" data-pane="b" role="tab">Try it here</button>
+      </div>
+      <div class="pane on" data-pane="a"><pre class="code">const char* msg = "devsforfun studio -- hardware from first principles -- ";
+int      scrollX = 128;
+uint32_t tScroll = 0;
+// display.setTextWrap(false); in setup() -- required
+
+void loop() {
+  uint32_t now = millis();
+  if (now - tScroll &gt;= 40) {          // 25 px/sec
+    tScroll = now;
+    scrollX -= 1;
+    int wpx = strlen(msg) * 6;        // 6px per char at size 1
+    if (scrollX &lt; -wpx) scrollX = 128;
+  }
+
+  display.clearDisplay();
+
+  // static header stays put while the band scrolls
+  display.setCursor(0, 0);
+  display.print("STATUS");
+  display.drawFastHLine(0, 10, 128, SSD1306_WHITE);
+
+  display.setCursor(scrollX, 26);
+  display.print(msg);
+
+  display.drawFastHLine(0, 40, 128, SSD1306_WHITE);
+  display.display();
+}</pre></div>
+      <div class="pane" data-pane="b">
+        <textarea class="code" spellcheck="false">const msg = "devsforfun studio -- hardware from first principles -- ";
+const wpx = msg.length * 6;
+
+d.setTextWrap(false);   // else GFX wraps at the edge
+
+animate((t) => {
+  const x = 128 - ((t / 40) % (wpx + 128));
+
+  d.clearDisplay();
+
+  d.setCursor(0, 0);
+  d.print("STATUS");
+  d.drawFastHLine(0, 10, 128, 1);
+
+  d.setCursor(Math.round(x), 26);
+  d.print(msg);
+
+  d.drawFastHLine(0, 40, 128, 1);
+
+  // paging alternative, same message, bottom row
+  const page = Math.floor(t / 1600) % 3;
+  d.setCursor(0, 48);
+  d.print(msg.substr(page * 21, 21));
+
+  d.display();
+  return true;
+});</textarea>
+        <div class="bar"><button class="btn run">Run</button><button class="btn ghost reset">Reset</button><span class="msg"></span></div>
+      </div>
+    </div>
+    <div class="rig">
+      <div class="mod"><canvas width="128" height="64"></canvas><div class="mod-foot"><span>SSD1306</span><span>128 × 64</span></div></div>
+      <div class="rig-cap">live simulator — edit the code, hit Run</div>
+    </div>
+  </div>
+
+  <div class="weights">
+    <div class="weights-t">Weights</div>
+    <div class="weights-s">Drills under constraint. Do them before moving on.</div>
+    <ol>
+      <li>Make the marquee loop seamlessly — the tail should meet the head with no gap. Harder than it looks.</li>
+      <li>Scroll one region while a second region animates independently. This is where hardware scroll would have failed you.</li>
+      <li>Run both scroll and page versions of the same 60-character message. Time yourself reading each. Pick a default and write down why.</li>
+      <li>Add speed control that stays smooth at 10px/s and at 120px/s.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== 08 ===================== -->
+<section class="lesson" data-title="Real constraints">
+  <div class="eyebrow">Lesson 08 — where it actually breaks</div>
+  <h2>Real constraints</h2>
+  <p class="lede">Everything above works on the bench. These are the four things that break it in a real build, and knowing them is most of what separates a demo from a product.</p>
+
+  <h3>RAM</h3>
+  <p>Adafruit_SSD1306 allocates the full 1024-byte framebuffer. On your S3 with 320KB that's nothing. On an ATmega328 with 2KB it's half your memory — which is why the original RoboEyes notes that Serial can misbehave on 328P boards from exhausted memory. If you ever port down, switch to U8g2's page-buffer mode, which trades CPU for a fraction of the RAM.</p>
+
+  <h3>Bandwidth</h3>
+  <p>1024 bytes per full refresh. At 100kHz that's ~100ms — 10fps ceiling. At 400kHz, ~25ms, so 30–40fps. Long jumper wires and a 400kHz clock is a classic intermittent-failure combination: it works on the bench and dies on the desk. If it's flaky, drop to 100kHz before you suspect anything else.</p>
+
+  <h3>Burn-in is real</h3>
+  <p>These are OLEDs, not LCDs. Static pixels degrade permanently. A label that sits in the same place for a week will ghost. Mitigations: shift the whole UI by a few pixels every few minutes, invert periodically, dim with <code>display.dim(true)</code>, and blank the screen when nobody's looking.</p>
+
+  <h3>It might not be an SSD1306</h3>
+  <p>The SH1106 is pin-compatible, visually identical, and answers on the same address — but its RAM is 132 pixels wide, so an SSD1306 driver renders it with a 2px offset and garbage at the edges. If your display is <em>almost</em> right, that's the reason. Switch to U8g2 with the <code>SH1106</code> constructor.</p>
+
+  <table>
+    <tr><th>Symptom</th><th>Cause</th></tr>
+    <tr><td>Blank, but init returned true</td><td>Missing <code>display()</code>, or wrong height (32 vs 64)</td></tr>
+    <tr><td>Top quarter only, garbage below</td><td>It's a 128×32 module declared as 64</td></tr>
+    <tr><td>2px shift, edge artefacts</td><td>SH1106 controller, not SSD1306</td></tr>
+    <tr><td>Works, then dies after minutes</td><td>I²C too fast for the wire length. Drop to 100kHz</td></tr>
+    <tr><td>Faint permanent ghost of old UI</td><td>Burn-in. Too late for that panel</td></tr>
+    <tr><td>Upside down</td><td><code>setRotation(2)</code></td></tr>
+  </table>
+
+  <div class="weights">
+    <div class="weights-t">Weights</div>
+    <div class="weights-s">Drills under constraint. Do them before moving on.</div>
+    <ol>
+      <li>Measure your real frame time with <code>micros()</code> around <code>display()</code>. Compare 100kHz vs 400kHz. Get a number, not a feeling.</li>
+      <li>Redraw only a changed region instead of the whole buffer. Measure the difference.</li>
+      <li>Implement pixel-shift burn-in protection that moves the UI ±2px every 5 minutes without the user noticing.</li>
+      <li>Port one sketch to U8g2 page-buffer mode and compare reported free heap.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== 09 ===================== -->
+<section class="lesson" data-title="What to build">
+  <div class="eyebrow">Lesson 09 — the exit</div>
+  <h2>What to build</h2>
+  <p class="lede">The display is an output device. On its own it's a toy. Paired with something that produces real data, it becomes a product — and that pairing is the whole point.</p>
+
+  <h3>Projects that teach you something new</h3>
+  <table>
+    <tr><th>Build</th><th>What it forces you to learn</th></tr>
+    <tr><td>NTP wall clock</td><td>WiFi stack, timezones, RTC drift, big-digit layout</td></tr>
+    <tr><td>Sensor readout (BME280)</td><td>Second device on the same bus, address conflicts, units and rounding</td></tr>
+    <tr><td>Serial console for a headless build</td><td>Ring buffers, text wrapping, scrollback in 8 rows</td></tr>
+    <tr><td>Rotary-encoder menu system</td><td>Interrupts, debounce, state machines, UI hierarchy</td></tr>
+    <tr><td>Live sparkline of any value</td><td>Circular buffers, autoscaling, dropping data honestly</td></tr>
+    <tr><td>Macropad with a face</td><td>Native USB HID, and expression that reacts to real input</td></tr>
+    <tr><td>Network status panel</td><td>HTTP client, JSON parsing, failure states on a 1-bit screen</td></tr>
+  </table>
+
+  <div class="note">
+    <div class="note-t">The pattern worth noticing</div>
+    <p>Every one of those is <em>display + one new subsystem</em>. That's the correct difficulty curve. The display becomes the thing you already know, which makes it the debugging surface for whatever you're learning next — which is exactly why it belongs at the start of a curriculum rather than the end.</p>
+  </div>
+
+  <h3>What this course deliberately left out</h3>
+  <ul>
+    <li><strong>Custom fonts.</strong> GFX supports them; they cost flash and they're a rabbit hole. Learn the 5×7 grid first.</li>
+    <li><strong>SPI wiring.</strong> Faster, more pins, worth it above ~40fps. Your 4-pin module can't do it anyway.</li>
+    <li><strong>U8g2 in depth.</strong> Better fonts, lower RAM, worse documentation. Go there when Adafruit_GFX stops fitting.</li>
+    <li><strong>Colour.</strong> ST7735 and ST7789 at 16-bit change every constraint in Lesson 08 — the framebuffer alone becomes 100KB+. That's a different course.</li>
+  </ul>
+
+  <div class="weights">
+    <div class="weights-t">Final weight</div>
+    <div class="weights-s">The one that matters.</div>
+    <ol>
+      <li>Pick one project above. Ship it end to end, including the enclosure-less ugly version. Ship beats polish.</li>
+      <li>Write down every failure you hit and how long each cost you. That document is worth more than the project.</li>
+      <li>Then take the weights off: build the same thing again from a blank file, no reference. Time it. That number is your actual skill level.</li>
+    </ol>
+  </div>
+</section>
+
+<div class="pager">
+  <button class="btn ghost" id="prev">← Previous</button>
+  <button class="btn" id="next">Next →</button>
+</div>
+
+</main>
+</div></div>
+
+<footer><div class="wrap">128×64 — a working course on the monochrome OLED · built on an ESP32-S3-N16R8 and an SSD1306 at 0x3C · the simulator is a JavaScript mirror of the Adafruit GFX API, not an emulator</div></footer>
+<script>
+(function(){
+"use strict";
+const FONT_HEX = "000000000000005F00000007000700147F147F14242A7F2A12231308646236495522500005030000001C2241000041221C0014083E081408083E080800503000000808080808006060000020100804023E5149453E00427F400042615149462141454B311814127F1027454545393C4A49493001710905033649494936064949291E003636000000563600000008142241141414141441221408000201510906324979413E7E1111117E7F494949363E414141227F4141221C7F494949417F090901013E414151327F0808087F00417F41002040413F017F081422417F404040407F0204027F7F0408107F3E4141413E7F090909063E4151215E7F09192946464949493101017F01013F4040403F1F2040201F7F2018207F63140814630304780403615149454300007F4141020408102041417F000004020102044040404040000102040020545478407F284444383844444428384444287F385454541800087E090218A4A49C787F0804047800447D40002040403D007F1028440000417F40007C047804787C080404783844444438FC1824241818242418FC7C08040408485454542404043F44243C4040207C1C2040201C3C4030403C44281028444C9090907C4464544C440008364100000077000000413608000201020402";
+const FONT = new Uint8Array(FONT_HEX.length/2);
+for (let i=0;i<FONT.length;i++) FONT[i]=parseInt(FONT_HEX.substr(i*2,2),16);
+
+const W=128,H=64,S=4;
+
+class Disp {
+  constructor(canvas){
+    this.c=canvas; this.c.width=W*S; this.c.height=H*S;
+    this.ctx=canvas.getContext("2d");
+    this.buf=new Uint8Array(W*H);
+    this.cx=0; this.cy=0; this.ts=1; this.fg=1; this.bg=null; this.wrap=true; this.rot=0;
+  }
+  clearDisplay(){ this.buf.fill(0); }
+  drawPixel(x,y,c){
+    x=x|0; y=y|0;
+    if(x<0||y<0||x>=W||y>=H) return;
+    const i=y*W+x;
+    if(c===2) this.buf[i]^=1; else this.buf[i]= c?1:0;
+  }
+  drawFastHLine(x,y,w,c){ if(w<0){x+=w;w=-w;} for(let i=0;i<w;i++) this.drawPixel(x+i,y,c); }
+  drawFastVLine(x,y,h,c){ if(h<0){y+=h;h=-h;} for(let i=0;i<h;i++) this.drawPixel(x,y+i,c); }
+  drawLine(x0,y0,x1,y1,c){
+    x0|=0;y0|=0;x1|=0;y1|=0;
+    const dx=Math.abs(x1-x0), dy=-Math.abs(y1-y0);
+    const sx=x0<x1?1:-1, sy=y0<y1?1:-1;
+    let err=dx+dy;
+    for(;;){
+      this.drawPixel(x0,y0,c);
+      if(x0===x1&&y0===y1) break;
+      const e2=2*err;
+      if(e2>=dy){err+=dy;x0+=sx;}
+      if(e2<=dx){err+=dx;y0+=sy;}
+    }
+  }
+  drawRect(x,y,w,h,c){
+    this.drawFastHLine(x,y,w,c); this.drawFastHLine(x,y+h-1,w,c);
+    this.drawFastVLine(x,y,h,c); this.drawFastVLine(x+w-1,y,h,c);
+  }
+  fillRect(x,y,w,h,c){ for(let j=0;j<h;j++) this.drawFastHLine(x,y+j,w,c); }
+  fillScreen(c){ this.fillRect(0,0,W,H,c); }
+  _circHelper(x0,y0,r,corner,c){
+    let f=1-r, ddx=1, ddy=-2*r, x=0, y=r;
+    while(x<y){
+      if(f>=0){y--;ddy+=2;f+=ddy;}
+      x++; ddx+=2; f+=ddx;
+      if(corner&4){this.drawPixel(x0+x,y0+y,c);this.drawPixel(x0+y,y0+x,c);}
+      if(corner&2){this.drawPixel(x0+x,y0-y,c);this.drawPixel(x0+y,y0-x,c);}
+      if(corner&8){this.drawPixel(x0-y,y0+x,c);this.drawPixel(x0-x,y0+y,c);}
+      if(corner&1){this.drawPixel(x0-y,y0-x,c);this.drawPixel(x0-x,y0-y,c);}
+    }
+  }
+  drawCircle(x0,y0,r,c){
+    if(r<0) return;
+    this.drawPixel(x0,y0-r,c);this.drawPixel(x0,y0+r,c);
+    this.drawPixel(x0-r,y0,c);this.drawPixel(x0+r,y0,c);
+    this._circHelper(x0,y0,r,15,c);
+  }
+  _fillCircHelper(x0,y0,r,corner,delta,c){
+    let f=1-r, ddx=1, ddy=-2*r, x=0, y=r, py=y, px=x;
+    delta=delta||0;
+    while(x<y){
+      if(f>=0){y--;ddy+=2;f+=ddy;}
+      x++; ddx+=2; f+=ddx;
+      if(x<(y+1)){
+        if(corner&1) this.drawFastVLine(x0+x,y0-y,2*y+delta,c);
+        if(corner&2) this.drawFastVLine(x0-x,y0-y,2*y+delta,c);
+      }
+      if(y!==py){
+        if(corner&1) this.drawFastVLine(x0+py,y0-px,2*px+delta,c);
+        if(corner&2) this.drawFastVLine(x0-py,y0-px,2*px+delta,c);
+        py=y;
+      }
+      px=x;
+    }
+  }
+  fillCircle(x0,y0,r,c){ this.drawFastVLine(x0,y0-r,2*r+1,c); this._fillCircHelper(x0,y0,r,3,0,c); }
+  drawRoundRect(x,y,w,h,r,c){
+    const m=Math.min(w,h)/2; if(r>m) r=m;
+    this.drawFastHLine(x+r,y,w-2*r,c); this.drawFastHLine(x+r,y+h-1,w-2*r,c);
+    this.drawFastVLine(x,y+r,h-2*r,c); this.drawFastVLine(x+w-1,y+r,h-2*r,c);
+    this._circHelper(x+r,y+r,r,1,c);
+    this._circHelper(x+w-r-1,y+r,r,2,c);
+    this._circHelper(x+w-r-1,y+h-r-1,r,4,c);
+    this._circHelper(x+r,y+h-r-1,r,8,c);
+  }
+  fillRoundRect(x,y,w,h,r,c){
+    const m=Math.min(w,h)/2; if(r>m) r=m;
+    this.fillRect(x+r,y,w-2*r,h,c);
+    this._fillCircHelper(x+w-r-1,y+r,r,1,h-2*r-1,c);
+    this._fillCircHelper(x+r,y+r,r,2,h-2*r-1,c);
+  }
+  drawTriangle(x0,y0,x1,y1,x2,y2,c){
+    this.drawLine(x0,y0,x1,y1,c);this.drawLine(x1,y1,x2,y2,c);this.drawLine(x2,y2,x0,y0,c);
+  }
+  fillTriangle(x0,y0,x1,y1,x2,y2,c){
+    const p=[[x0,y0],[x1,y1],[x2,y2]].sort((a,b)=>a[1]-b[1]);
+    const [ax,ay]=p[0],[bx,by]=p[1],[cx2,cy2]=p[2];
+    const edge=(y,X0,Y0,X1,Y1)=> Y1===Y0?X0:X0+(X1-X0)*(y-Y0)/(Y1-Y0);
+    for(let y=Math.ceil(ay); y<=Math.floor(cy2); y++){
+      if(y<0||y>=H) continue;
+      const xa=edge(y,ax,ay,cx2,cy2);
+      const xb = y<by ? edge(y,ax,ay,bx,by) : edge(y,bx,by,cx2,cy2);
+      const l=Math.round(Math.min(xa,xb)), r=Math.round(Math.max(xa,xb));
+      this.drawFastHLine(l,y,r-l+1,c);
+    }
+  }
+  drawBitmap(x,y,bmp,w,h,c){
+    const bw=Math.floor((w+7)/8);
+    for(let j=0;j<h;j++) for(let i=0;i<w;i++){
+      const b=bmp[j*bw+(i>>3)];
+      if(b & (0x80>>(i&7))) this.drawPixel(x+i,y+j,c);
+    }
+  }
+  setCursor(x,y){ this.cx=x; this.cy=y; }
+  setTextSize(s){ this.ts=Math.max(1,s|0); }
+  setTextColor(fg,bg){ this.fg=fg; this.bg=(bg===undefined)?null:bg; }
+  setTextWrap(w){ this.wrap=!!w; }
+  drawChar(x,y,ch,fg,bg,size){
+    const code=ch.charCodeAt(0);
+    if(code<32||code>126) return;
+    const off=(code-32)*5;
+    for(let col=0;col<6;col++){
+      const bits = col<5 ? FONT[off+col] : 0;
+      for(let row=0;row<8;row++){
+        const on=(bits>>row)&1;
+        if(on){ if(size===1) this.drawPixel(x+col,y+row,fg);
+                else this.fillRect(x+col*size,y+row*size,size,size,fg); }
+        else if(bg!==null){ if(size===1) this.drawPixel(x+col,y+row,bg);
+                else this.fillRect(x+col*size,y+row*size,size,size,bg); }
+      }
+    }
+  }
+  write(ch){
+    if(ch==="\n"){ this.cx=0; this.cy+=8*this.ts; return; }
+    if(ch==="\r") return;
+    if(this.wrap && this.cx+6*this.ts>W){ this.cx=0; this.cy+=8*this.ts; }
+    this.drawChar(this.cx,this.cy,ch,this.fg,this.bg,this.ts);
+    this.cx+=6*this.ts;
+  }
+  print(v){ const s=String(v); for(const ch of s) this.write(ch); }
+  println(v){ this.print(v===undefined?"":v); this.write("\n"); }
+  invertDisplay(){ for(let i=0;i<this.buf.length;i++) this.buf[i]^=1; }
+  setRotation(){}
+  dim(){}
+  display(){
+    const g=this.ctx;
+    g.fillStyle="#06080A"; g.fillRect(0,0,W*S,H*S);
+    g.fillStyle="rgba(205,239,245,0.045)";
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(!this.buf[y*W+x]) g.fillRect(x*S,y*S,S-1,S-1);
+    const path=new Path2D();
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(this.buf[y*W+x]) path.rect(x*S,y*S,S-1,S-1);
+    g.shadowColor="rgba(150,220,240,0.55)"; g.shadowBlur=5;
+    g.fillStyle="#CDEFF5"; g.fill(path);
+    g.shadowBlur=0;
+  }
+}
+
+/* ---------------- benches ---------------- */
+const benches=[];
+document.querySelectorAll(".bench").forEach(el=>{
+  const canvas=el.querySelector("canvas");
+  const ta=el.querySelector("textarea");
+  const msg=el.querySelector(".msg");
+  const d=new Disp(canvas);
+  const b={el,d,ta,msg,orig:ta.value,raf:0,ran:false};
+  benches.push(b);
+
+  el.querySelectorAll(".tab").forEach(tab=>{
+    tab.addEventListener("click",()=>{
+      el.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t===tab?"true":"false"));
+      el.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on", p.dataset.pane===tab.dataset.pane));
+    });
+  });
+  el.querySelector(".run").addEventListener("click",()=>run(b));
+  el.querySelector(".reset").addEventListener("click",()=>{ ta.value=b.orig; run(b); });
+});
+
+function stop(b){ if(b.raf){ cancelAnimationFrame(b.raf); b.raf=0; } }
+function stopAll(){ benches.forEach(stop); }
+
+function run(b){
+  stop(b);
+  b.msg.textContent="";
+  b.d.setCursor(0,0); b.d.setTextSize(1); b.d.setTextColor(1); b.d.setTextWrap(true);
+  b.d.clearDisplay();
+  const animate=(fn)=>{
+    const t0=performance.now();
+    const step=()=>{
+      let cont=true;
+      try{ cont=fn(performance.now()-t0); }
+      catch(e){ b.msg.textContent="⚠ "+e.message; return; }
+      if(cont!==false) b.raf=requestAnimationFrame(step);
+    };
+    b.raf=requestAnimationFrame(step);
+  };
+  try{
+    new Function("d","animate", b.ta.value)(b.d, animate);
+  }catch(e){
+    b.msg.textContent="⚠ "+e.message;
+  }
+  b.ran=true;
+}
+
+/* ---------------- lesson nav ---------------- */
+const lessons=[...document.querySelectorAll(".lesson")];
+const navlist=document.getElementById("navlist");
+let cur=0;
+
+lessons.forEach((sec,i)=>{
+  const li=document.createElement("li");
+  const btn=document.createElement("button");
+  btn.className="nav-btn";
+  btn.innerHTML='<span class="n">'+String(i).padStart(2,"0")+'</span><span>'+sec.dataset.title+'</span>';
+  btn.addEventListener("click",()=>show(i));
+  li.appendChild(btn); navlist.appendChild(li);
+});
+const navBtns=[...navlist.querySelectorAll(".nav-btn")];
+
+function show(i){
+  cur=Math.max(0,Math.min(lessons.length-1,i));
+  stopAll();
+  lessons.forEach((s,k)=>s.classList.toggle("on",k===cur));
+  navBtns.forEach((b,k)=>b.setAttribute("aria-current",k===cur?"true":"false"));
+  document.getElementById("prev").disabled = cur===0;
+  document.getElementById("next").disabled = cur===lessons.length-1;
+  lessons[cur].querySelectorAll(".bench").forEach(el=>{
+    const b=benches.find(x=>x.el===el); if(b) run(b);
+  });
+  window.scrollTo({top:0,behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  try{ history.replaceState(null,"","#l"+cur); }catch(e){}
+}
+document.getElementById("prev").addEventListener("click",()=>show(cur-1));
+document.getElementById("next").addEventListener("click",()=>show(cur+1));
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="TEXTAREA") return;
+  if(e.key==="ArrowLeft") show(cur-1);
+  if(e.key==="ArrowRight") show(cur+1);
+});
+
+const m=location.hash.match(/^#l(\d+)$/);
+show(m?parseInt(m[1],10):0);
+})();
+</script>
+</body>
+</html>

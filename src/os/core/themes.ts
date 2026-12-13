@@ -31,6 +31,13 @@ export const theme = keep('theme', () => createStore<ThemeState>({ id: settings.
 /* ---------------------------------------------------------------- fonts */
 
 const fontsByTheme = keep('fonts', () => new Map<ThemeId, FontFace[]>())
+/** The same fonts as sources, so an embedded same-origin document can register them too. */
+const fontSources = keep('fontSources', () => new Map<ThemeId, { family: string; src: string; descriptors: FontFaceDescriptors }[]>())
+
+/** Fonts of the active theme as FontFace arguments (for iframes: their document has its own font set). */
+export function themeFontSources() {
+  return [...fontSources.values()].flat()
+}
 
 /**
  * Register a web font for a theme. `src` is a CSS src list, so themes can
@@ -44,6 +51,9 @@ export function addThemeFont(themeId: ThemeId, family: string, src: string, desc
   const list = fontsByTheme.get(themeId)
   if (list) list.push(face)
   else fontsByTheme.set(themeId, [face])
+  const srcs = fontSources.get(themeId) ?? []
+  srcs.push({ family, src, descriptors: { display: 'swap', ...descriptors } })
+  fontSources.set(themeId, srcs)
   return face.load().catch(() => null)
 }
 
@@ -52,6 +62,7 @@ function dropFontsExcept(id: ThemeId) {
     if (tid === id) continue
     for (const f of list) document.fonts.delete(f)
     fontsByTheme.delete(tid)
+    fontSources.delete(tid)
   }
 }
 

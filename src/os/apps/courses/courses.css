@@ -1,0 +1,82 @@
+/* Courses: layout only; colours from theme tokens (each course keeps its own accent on its tile). */
+.courses-wrap { height: 100%; min-height: 0; container-type: inline-size; }
+.courses-root { display: grid; grid-template-columns: 250px minmax(0, 1fr); height: 100%; min-height: 0; background: var(--os-bg); }
+.courses-root > .os-sidebar { min-height: 0; overflow: auto; }
+
+.courses-tile {
+  flex: none; display: inline-grid; place-items: center; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .26);
+  background: linear-gradient(160deg, color-mix(in oklab, var(--c) 78%, white), var(--c) 55%, color-mix(in oklab, var(--c) 80%, black));
+  color: #fff; font-weight: 800; font-size: calc(var(--s) * var(--f)); letter-spacing: -.03em; line-height: 1;
+  box-shadow: inset 0 .5px 0 rgb(255 255 255 / .4), 0 .5px 1.5px rgb(0 0 0 / .25);
+  white-space: nowrap; overflow: hidden;
+}
+.courses-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+.courses-row-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.courses-row-n { opacity: .55; font-size: .9em; font-variant-numeric: tabular-nums; }
+
+.courses-lessons { margin: 2px 0 8px; padding: 0 0 0 14px; list-style: none; }
+.courses-lesson {
+  display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 4px 8px; border: 0; border-radius: 6px;
+  background: none; color: inherit; font: inherit; font-size: 12.5px; text-align: left; cursor: default;
+}
+.courses-lesson:hover { background: color-mix(in oklab, var(--os-fg) 6%, transparent); }
+.courses-lesson[aria-current] { background: color-mix(in oklab, var(--os-accent) 16%, transparent); color: var(--os-fg); font-weight: 600; }
+.courses-n { flex: none; width: 1.6em; color: var(--os-fg-muted); font-variant-numeric: tabular-nums; font-weight: 500; }
+.courses-lesson-title { flex: 1; min-width: 0; }
+.courses-check { color: #30a14e; font-weight: 700; }
+
+.courses-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.courses-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--os-border); }
+.courses-nav { display: flex; }
+.courses-where { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; overflow: hidden; white-space: nowrap; }
+.courses-where-n { color: var(--os-fg-muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+.courses-where-t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.courses-done[aria-pressed=true] { color: #248a3d; }
+[data-scheme=dark] .courses-done[aria-pressed=true] { color: #30d158; }
+
+.courses-doc { position: relative; flex: 1; min-height: 0; background: var(--os-bg); }
+.courses-frame { display: block; width: 100%; height: 100%; border: 0; background: var(--os-bg); opacity: 0; transition: opacity .18s; }
+.courses-frame[data-loaded] { opacity: 1; }
+.courses-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; }
+
+/* Library. Courses often share an accent, so each cover turns its hue a little (--h) to tell them apart. */
+.courses-cover { --c: var(--accent-of, #0e6e82); }
+@supports (color: oklch(from red l c h)) {
+  .courses-cover { --c: oklch(from var(--accent-of, #0e6e82) l c calc(h + var(--h, 0))); }
+}
+.courses-library { flex: 1; min-height: 0; overflow: auto; padding: 26px clamp(16px, 4%, 40px) 40px; }
+.courses-lib-head { max-width: 980px; margin: 0 auto 18px; }
+.courses-lib-head h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -.02em; }
+.courses-lib-head p { margin: 0; max-width: 60ch; color: var(--os-fg-muted); }
+.courses-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; max-width: 980px; margin: 0 auto; }
+.courses-card {
+  display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; border-radius: 16px; overflow: hidden;
+  background: var(--os-bg-2); color: inherit; font: inherit; text-align: left; cursor: default;
+  box-shadow: 0 0 0 .5px var(--os-border), 0 1px 3px rgb(0 0 0 / .06);
+  transition: transform .18s, box-shadow .18s;
+}
+.courses-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 .5px var(--os-border), 0 10px 26px rgb(0 0 0 / .12); }
+.courses-card:focus-visible { outline: 3px solid color-mix(in oklab, var(--os-accent) 55%, transparent); outline-offset: 2px; }
+.courses-cover {
+  position: relative; display: grid; place-items: end start; aspect-ratio: 16 / 7; padding: 14px 16px; overflow: hidden;
+  background:
+    linear-gradient(rgb(255 255 255 / .07) .5px, transparent .5px) 0 0 / 18px 18px,
+    linear-gradient(90deg, rgb(255 255 255 / .07) .5px, transparent .5px) 0 0 / 18px 18px,
+    radial-gradient(120% 120% at 100% 0%, color-mix(in oklab, var(--c) 70%, white), var(--c) 55%, color-mix(in oklab, var(--c) 65%, black));
+  color: #fff;
+}
+.courses-cover-mark { font-weight: 800; font-size: clamp(26px, 9cqi, 40px); line-height: .92; letter-spacing: -.045em; text-shadow: 0 1px 12px rgb(0 0 0 / .18); }
+.courses-card-body { display: flex; flex-direction: column; gap: 3px; padding: 12px 16px 14px; }
+.courses-card-title { font-weight: 650; font-size: 15px; }
+.courses-card-sub { color: var(--os-fg-muted); font-size: 13px; }
+.courses-card-tag { margin-top: 4px; font-size: 12.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.courses-card-foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: var(--os-fg-muted); font-size: 12px; }
+.courses-meter { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in oklab, var(--os-fg) 10%, transparent); overflow: hidden; }
+.courses-meter > i { display: block; height: 100%; border-radius: inherit; background: var(--os-accent); }
+
+@container (max-width: 760px) {
+  .courses-root { grid-template-columns: minmax(0, 1fr); }
+  .courses-root > .os-sidebar { display: none; }
+}
+[data-form=phone] .courses-root { grid-template-columns: minmax(0, 1fr); }
+[data-form=phone] .courses-where { visibility: hidden; }

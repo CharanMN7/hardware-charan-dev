@@ -23,7 +23,7 @@ export default defineConfig({
     // Inkform's blog (content/blog/*.mdx): listed and rendered at build time
     // into /data/posts*.json for the Blog app. Inkform adds no routes.
     inkform({ docs: false, contentRoot: './content' }),
-    sitemap({ filter: (page) => !page.endsWith('/404') && !page.includes('/data/') }),
+    sitemap({ filter: (page) => !page.endsWith('/404') && !page.includes('/data/') && !page.includes('/course-files/') }),
   ],
   vite: {
     resolve: { alias: { '@os': fileURLToPath(new URL('./src/os', import.meta.url)) } },
