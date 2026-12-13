@@ -134,8 +134,8 @@ footer{border-top:1.5px solid var(--ink);padding:22px 0 40px;font-family:"IBM Pl
   </div>
 
   <h3>Why it mattered</h3>
-  <p>The 2730 was explicitly aimed at emerging markets — <a href="https://www.gsmarena.com/nokia_2730_classic-2800.php" target="_blank" rel="noopener">GSMArena described it at launch</a> as part of a trio of very cheap handsets built to deliver value rather than specs. At around ₹3,450 it put 3G, a camera, a music player, a web browser and a Java app platform in the hands of people who had never owned a computer.</p>
-  <p>That's not nostalgia trivia — it's your thesis. For a lot of people in India this class of device <em>was</em> the first computer. Comments still accumulating on that GSMArena page are people saying it was their mother's first phone, or the first device they used the internet on, or what they wrote university assignments with. You are not the only person with this memory, and that is exactly why the story travels.</p>
+  <p>The 2730 was explicitly aimed at emerging markets — <a href="https://www.gsmarena.com/nokia_2730_classic-2800.php" target="_blank" rel="noopener">GSMArena described it at launch</a> as part of a trio of very cheap handsets built to deliver value rather than specs. At around ₹3,450 in India (about $70 at the time) it put 3G, a camera, a music player, a web browser and a Java app platform in the hands of people who had never owned a computer.</p>
+  <p>That's not nostalgia trivia — it's your thesis. For a lot of people in India, and across the other emerging markets it was sold in, this class of device <em>was</em> the first computer. Comments still accumulating on that GSMArena page are people saying it was their mother's first phone, or the first device they used the internet on, or what they wrote university assignments with. You are not the only person with this memory, and that is exactly why the story travels.</p>
 
   <h3>Where to go deeper</h3>
   <ul>
@@ -148,7 +148,7 @@ footer{border-top:1.5px solid var(--ink);padding:22px 0 40px;font-family:"IBM Pl
 
   <div class="note go">
     <div class="note-t">Detail worth using</div>
-    <p>The <strong>BL-5C is still manufactured and still cheap in India</strong>. You can put the exact battery model from the original device into your rebuild. That's not a technical decision, it's a story beat — and it costs you nothing.</p>
+    <p>The <strong>BL-5C is still manufactured, still cheap, and easy to find almost anywhere</strong>. You can put the exact battery model from the original device into your rebuild. That's not a technical decision, it's a story beat — and it costs you nothing.</p>
   </div>
 </section>
 
@@ -229,7 +229,7 @@ footer{border-top:1.5px solid var(--ink);padding:22px 0 40px;font-family:"IBM Pl
     <tr><td>Brain</td><td>ESP32-S3 (you already own it)</td><td>Allwinner F1C200s</td></tr>
     <tr><td>Runs</td><td>Custom firmware — menu, dialler UI, music, camera, notes, WiFi apps, devsforfun ID login</td><td>Linux + FreeJ2ME or SquirrelJME for .jar</td></tr>
     <tr><td>Board difficulty</td><td>Moderate — 2-layer, no high-speed routing</td><td>Hard — DDR timing, three power rails, 4-layer, length matching</td></tr>
-    <tr><td>Cost to first light</td><td>₹0 extra beyond peripherals</td><td>PCB fab required; no breadboard path</td></tr>
+    <tr><td>Cost to first light</td><td>Nothing extra beyond peripherals</td><td>PCB fab required; no breadboard path</td></tr>
     <tr><td>Content it makes</td><td>~40 days of daily builds</td><td>The finale arc</td></tr>
   </table>
 
@@ -244,27 +244,27 @@ footer{border-top:1.5px solid var(--ink);padding:22px 0 40px;font-family:"IBM Pl
 <section class="sec" data-title="Components">
   <div class="eyebrow">Section 02 — every subsystem, with options</div>
   <h2>Components</h2>
-  <p class="lede">Options rather than answers, with a pick marked where there's a clear one. Prices are indicative in ₹ for India — verify at purchase, they move constantly.</p>
+  <p class="lede">Options rather than answers, with a pick marked where there's a clear one. Prices are rough US-dollar figures for generic modules, to give a sense of scale. They vary a lot by country and seller, and they move constantly.</p>
 
   <div class="note">
     <div class="note-t">What you already own</div>
-    <p>ESP32-S3-N16R8 · SSD1306 OLED · Arduino Nano 33 BLE Sense · MAX7219 matrix · a speaker · a camera module · breadboard and jumpers. Roughly ₹4,000 of the Phase A build is already on your desk. Start there and buy nothing until a subsystem actually blocks you.</p>
+    <p>ESP32-S3-N16R8 · SSD1306 OLED · Arduino Nano 33 BLE Sense · MAX7219 matrix · a speaker · a camera module · breadboard and jumpers. Roughly $45 of the Phase A build is already on your desk. Start there and buy nothing until a subsystem actually blocks you.</p>
   </div>
 
   <h3>Display</h3>
   <p>The original was <strong>240 × 320 at 2.0″</strong>. Matching that resolution exactly is non-negotiable if you want .jar games to render at their native aspect without scaling artefacts — most S40 games were authored for exactly this canvas.</p>
 
-  <div class="opt"><div class="opt-h"><span class="opt-n">ILI9341 2.4″ SPI TFT — 240×320</span><span class="opt-p">₹350–550</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">ILI9341 2.4″ SPI TFT — 240×320</span><span class="opt-p">~$4–7</span></div><div class="opt-b">
     <p><span class="tag pick">Pick</span> Exact original resolution, 0.4″ bigger which helps aging eyes and camera framing. Enormous library support (TFT_eSPI, LovyanGFX, LVGL). Drivable at 40 MHz SPI with DMA — one project reports 30+ fps this way with frame pushes entirely off the CPU.</p>
     <p><strong>Challenges:</strong> 9 pins, so plan your GPIO budget early. Modules ship with wildly different backlight wiring — some need a PWM pin, some are hard-tied. Many have a 5V regulator and level shifter you don't want at 3.3 V; buy the 3.3 V-native variant. Mounting orientation bites everyone: expect to fix an upside-down image with MADCTL or <code>setRotation</code>.</p>
   </div></div>
 
-  <div class="opt"><div class="opt-h"><span class="opt-n">ST7789 2.0″ / 2.4″ IPS — 240×320</span><span class="opt-p">₹400–700</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">ST7789 2.0″ / 2.4″ IPS — 240×320</span><span class="opt-p">~$5–8</span></div><div class="opt-b">
     <p><span class="tag">Alternative</span> Better colour and viewing angles than ILI9341, and 2.0″ variants exist that match the original size exactly. Same SPI interface, same libraries.</p>
     <p><strong>Challenges:</strong> More driver variance between vendors — offset bugs where the image sits shifted a few pixels are common and you fix them per-module. Slightly pricier for the same pixels.</p>
   </div></div>
 
-  <div class="opt"><div class="opt-h"><span class="opt-n">Sharp Memory LCD 2.7″ — 400×240</span><span class="opt-p">₹2,500–3,500</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">Sharp Memory LCD 2.7″ — 400×240</span><span class="opt-p">~$30–40</span></div><div class="opt-b">
     <p><span class="tag later">Later</span> The Beepy/Playdate screen. 1-bit, sunlight readable, gorgeous, extremely low power, low SPI bandwidth. It has a cult following for good reason.</p>
     <p><strong>Challenges:</strong> Wrong aspect ratio for your games, monochrome, and 6× the price. Beautiful for a terminal device, wrong for this one. Note it as a variant others could build.</p>
   </div></div>
@@ -272,17 +272,17 @@ footer{border-top:1.5px solid var(--ink);padding:22px 0 40px;font-family:"IBM Pl
   <h3>Keyboard</h3>
   <p>You said BlackBerry-style. That's a solved problem with a real ecosystem behind it — <a href="https://hackaday.com/2025/06/04/the-blackberry-keyboard-how-an-open-source-ecosystem-sprouts/" target="_blank" rel="noopener">Hackaday traced how it grew</a> from Q10 pinout reverse-engineering on EEVblog forums into Debian repos, Buildroot distros and dozens of printed cases.</p>
 
-  <div class="opt"><div class="opt-h"><span class="opt-n">Solder Party BBQ20KBD — Q20 keyboard + trackpad</span><span class="opt-p">₹3,500–5,000 imported</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">BBQ20KBD — Q20 keyboard + trackpad breakout</span><span class="opt-p">~$40–60 with shipping</span></div><div class="opt-b">
     <p><span class="tag pick">Pick for the final build</span> RP2040 polls the keyboard matrix and optical trackpad into a FIFO; you read it over I²C, or use it as a USB HID device. Qwiic/STEMMA QT connector, backlight control over I²C, injection-moulded case. Four extra buttons over the Q10 — which is exactly where your dedicated gaming keys go.</p>
-    <p><strong>Challenges:</strong> Expensive and imported, so it's a later purchase. Physically small keys — fine for typing, questionable for action games, which is why you want separate game buttons regardless.</p>
+    <p><strong>Challenges:</strong> Expensive, and usually shipped from its maker, so it's a later purchase. Physically small keys — fine for typing, questionable for action games, which is why you want separate game buttons regardless.</p>
   </div></div>
 
-  <div class="opt"><div class="opt-h"><span class="opt-n">arturo182 BBQ10KBD adapter + Q10 keyboard</span><span class="opt-p">~$13.50 board, ~$6.50 keyboard</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">BBQ10KBD adapter + Q10 keyboard</span><span class="opt-p">~$13.50 board, ~$6.50 keyboard</span></div><div class="opt-b">
     <p><span class="tag">Cheaper</span> The original design — an ATSAMD20 acts as an I²C slave exposing a key FIFO and register map with caps-lock status and backlight brightness. There's a Raspberry Pi kernel module, plus CircuitPython and Arduino libraries.</p>
     <p><strong>Challenges:</strong> Sourcing genuine Q10 keyboards is getting harder as stock dries up. The Hirose BM14B(0.8)-24DS-0.4V connector is 0.4 mm pitch — if you integrate it onto your own PCB rather than buying the breakout, that's a genuinely difficult hand-solder.</p>
   </div></div>
 
-  <div class="opt"><div class="opt-h"><span class="opt-n">Tactile switch matrix on breadboard</span><span class="opt-p">₹150–300</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">Tactile switch matrix on breadboard</span><span class="opt-p">~$2–4</span></div><div class="opt-b">
     <p><span class="tag pick">Pick for Phase A</span> 12 tactile switches in a 4×3 matrix reproduces the actual 2730 keypad. Costs almost nothing, teaches you matrix scanning, debounce, and ghosting — which you need to understand before you use anyone's I²C keyboard as a black box.</p>
     <p><strong>Challenges:</strong> Ghosting without diodes. You'll need one 1N4148 per key for reliable multi-key rollover, which matters for games. This is a great episode: build it wrong, film the ghosting, add diodes, film the fix.</p>
   </div></div>
@@ -291,70 +291,68 @@ footer{border-top:1.5px solid var(--ink);padding:22px 0 40px;font-family:"IBM Pl
   <p>For the finished enclosure you asked about membrane/plastic buttons. Realistically: silicone/rubber keypads need a mould, and one-off moulds are expensive. Two workable routes — 3D-print rigid key caps that sit over tactile switches (easiest, what most DIY handhelds do), or buy a generic silicone keypad and design your PCB's carbon-contact pads to match its footprint. The second is how real phones do it and would be a genuinely impressive thing to pull off on camera.</p>
 
   <h3>Audio out</h3>
-  <div class="opt"><div class="opt-h"><span class="opt-n">MAX98357A — I²S DAC + 3W class-D amp</span><span class="opt-p">₹250–400</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">MAX98357A — I²S DAC + 3W class-D amp</span><span class="opt-p">~$3–5</span></div><div class="opt-b">
     <p><span class="tag pick">Pick</span> One module, digital in, speaker out. Three wires from the ESP32 (BCLK, LRC, DIN). No analogue DAC noise, no separate amp, and the ESP32's I²S peripheral drives it with DMA so audio doesn't fight your display for CPU.</p>
     <p><strong>Challenges:</strong> Mono only. Draws real current on peaks — budget for it in your power design or you'll get brownouts that look like software bugs.</p>
   </div></div>
-  <div class="opt"><div class="opt-h"><span class="opt-n">PCM5102A I²S DAC + PAM8403 amp</span><span class="opt-p">₹400–650 combined</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">PCM5102A I²S DAC + PAM8403 amp</span><span class="opt-p">~$5–8 combined</span></div><div class="opt-b">
     <p><span class="tag">Alternative</span> Stereo, better DAC, and gives you a headphone-out path — which the original had via its 3.5 mm jack. Two modules instead of one.</p>
     <p><strong>Challenges:</strong> More board area, more wiring, an extra failure point. Worth it only if headphone output matters to you, and for a music-player device it probably does.</p>
   </div></div>
 
   <h3>Microphone</h3>
-  <div class="opt"><div class="opt-h"><span class="opt-n">INMP441 — I²S MEMS mic</span><span class="opt-p">₹250–400</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">INMP441 — I²S MEMS mic</span><span class="opt-p">~$3–5</span></div><div class="opt-b">
     <p><span class="tag pick">Pick</span> Digital output, shares the I²S bus concept you're already learning for audio out, no analogue noise pickup. Needed if you want voice notes, or the internet-calling angle you mentioned.</p>
     <p><strong>Challenges:</strong> ESP32 I²S can run mic-in and speaker-out simultaneously but you'll want separate I²S peripherals — plan the pin budget. Analogue electret + MAX9814 is cheaper but noisier and you'd be fighting hum next to a switching regulator.</p>
   </div></div>
 
   <h3>Storage</h3>
-  <div class="opt"><div class="opt-h"><span class="opt-n">microSD breakout, SPI mode</span><span class="opt-p">₹80–150</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">microSD breakout, SPI mode</span><span class="opt-p">~$1–2</span></div><div class="opt-b">
     <p><span class="tag pick">Pick</span> Same bus type you already know. Original supported up to 2 GB officially, 8–16 GB in practice on newer firmware. Your version supports whatever card you put in it — that's a clean "the rebuild beats the original" beat.</p>
     <p><strong>Challenges:</strong> Buy the 3.3 V-native breakout, not the 5 V one with a regulator. SD and display can share the SPI bus but contention will cost you frame rate — give SD its own bus if you have pins. FAT32 for compatibility.</p>
   </div></div>
 
   <h3>Power</h3>
-  <div class="opt"><div class="opt-h"><span class="opt-n">BL-5C 1020 mAh + TP4056 charger + MT3608 boost</span><span class="opt-p">₹150 + ₹40 + ₹60</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">BL-5C 1020 mAh + TP4056 charger + MT3608 boost</span><span class="opt-p">~$2 + $0.50 + $0.75</span></div><div class="opt-b">
     <p><span class="tag pick">Pick</span> The actual original battery. Cheap, still made, removable — which was a feature the original had and modern phones don't. TP4056 handles USB charging with protection; boost to a stable rail above your regulator's dropout.</p>
     <p><strong>Challenges:</strong> Boost-then-buck is the pattern people land on — 3.7 V nominal swings 3.0–4.2 V across discharge, which is below what a buck to 3.3 V needs at the bottom end. Get the TP4056 variant <em>with</em> DW01 protection. Never charge unattended on a breadboard.</p>
   </div></div>
-  <div class="opt"><div class="opt-h"><span class="opt-n">Dedicated PMIC (AXP192 / IP5306)</span><span class="opt-p">₹200–400</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">Dedicated PMIC (AXP192 / IP5306)</span><span class="opt-p">~$2–5</span></div><div class="opt-b">
     <p><span class="tag later">Phase B</span> Charging, boost, fuel gauge, and power-path in one chip with I²C battery reporting — so your UI can show a real percentage instead of a guess from ADC voltage.</p>
     <p><strong>Challenges:</strong> More complex to bring up, and it's a PCB-era decision. On breadboard, discrete modules teach you more.</p>
   </div></div>
 
   <h3>Camera</h3>
-  <div class="opt"><div class="opt-h"><span class="opt-n">OV2640 — 2 MP</span><span class="opt-p">₹400–700</span></div><div class="opt-b">
+  <div class="opt"><div class="opt-h"><span class="opt-n">OV2640 — 2 MP</span><span class="opt-p">~$5–8</span></div><div class="opt-b">
     <p><span class="tag pick">Pick</span> Exactly 2 MP, same as the original. First-class ESP32 support via <code>esp32-camera</code>, and the S3 has the parallel camera interface for it.</p>
     <p><strong>Challenges:</strong> Eats a lot of GPIO — count pins before committing to the keyboard matrix too. Needs PSRAM for frame buffers, which your N16R8 has. Camera plus display plus SD simultaneously is where you'll first run out of memory bandwidth, and that's a good lesson to film.</p>
   </div></div>
 
   <h3>Total, Phase A</h3>
   <table>
-    <tr><th>Subsystem</th><th>Choice</th><th>₹</th></tr>
+    <tr><th>Subsystem</th><th>Choice</th><th>~$</th></tr>
     <tr><td>Compute</td><td>ESP32-S3-N16R8</td><td>owned</td></tr>
-    <tr><td>Display</td><td>ILI9341 2.4″ SPI</td><td>450</td></tr>
-    <tr><td>Input</td><td>12× tactile + 12× 1N4148</td><td>200</td></tr>
-    <tr><td>Audio out</td><td>MAX98357A + speaker</td><td>350</td></tr>
-    <tr><td>Mic</td><td>INMP441</td><td>300</td></tr>
-    <tr><td>Storage</td><td>microSD breakout + 16 GB card</td><td>400</td></tr>
-    <tr><td>Power</td><td>BL-5C + holder + TP4056 + MT3608</td><td>350</td></tr>
-    <tr><td>Camera</td><td>OV2640</td><td>550</td></tr>
-    <tr><td>Passives, wire, protoboard</td><td>—</td><td>400</td></tr>
-    <tr><td><strong>Phase A total</strong></td><td></td><td><strong>≈ ₹3,000</strong></td></tr>
+    <tr><td>Display</td><td>ILI9341 2.4″ SPI</td><td>5</td></tr>
+    <tr><td>Input</td><td>12× tactile + 12× 1N4148</td><td>3</td></tr>
+    <tr><td>Audio out</td><td>MAX98357A + speaker</td><td>4</td></tr>
+    <tr><td>Mic</td><td>INMP441</td><td>4</td></tr>
+    <tr><td>Storage</td><td>microSD breakout + 16 GB card</td><td>5</td></tr>
+    <tr><td>Power</td><td>BL-5C + holder + TP4056 + MT3608</td><td>4</td></tr>
+    <tr><td>Camera</td><td>OV2640</td><td>7</td></tr>
+    <tr><td>Passives, wire, protoboard</td><td>—</td><td>5</td></tr>
+    <tr><td><strong>Phase A total</strong></td><td></td><td><strong>≈ $35–40</strong></td></tr>
   </table>
-  <p>Phase B adds the F1C200s (₹300–600 for the chip, or ₹1,200–1,800 for a LicheePi-Nano-class board to develop against first), plus PCB fab and assembly — realistically ₹4,000–8,000 for a small run of a 4-layer board with assembly. That's the number to plan around.</p>
+  <p>Phase B adds the F1C200s (~$4–7 for the chip, or ~$15–20 for a LicheePi-Nano-class board to develop against first), plus PCB fab and assembly — realistically $50–100 for a small run of a 4-layer board with assembly. That's the number to plan around.</p>
 
   <h3>Where to buy</h3>
   <table>
-    <tr><th>Source</th><th>Best for</th><th>Note</th></tr>
-    <tr><td>Robu.in</td><td>Most modules, fastest India delivery</td><td>Highest prices, best reliability. Start here for anything blocking you</td></tr>
-    <tr><td>Robocraze / Quartz Components</td><td>Same catalogue, often cheaper</td><td>Compare against Robu before buying</td></tr>
-    <tr><td>Sunrom</td><td>Discrete components, connectors</td><td>Good for passives and odd parts</td></tr>
-    <tr><td>Element14 / Mouser India</td><td>Genuine branded ICs, datasheets</td><td>Use when authenticity matters — regulators, PMICs</td></tr>
-    <tr><td>LCSC</td><td>Bulk components for PCB assembly</td><td>Integrates with JLCPCB's parts library. Phase B</td></tr>
-    <tr><td>AliExpress</td><td>Cheapest modules, F1C200s chips</td><td>3–6 week shipping. Order Phase B parts early</td></tr>
-    <tr><td>Tindie / Pimoroni</td><td>BBQ20KBD keyboard</td><td>Only real source. Import duty applies</td></tr>
-    <tr><td>Local Vizag markets</td><td>Breadboards, wire, tactile switches, BL-5C</td><td>Same-day, no shipping, and it's B-roll</td></tr>
+    <tr><th>Kind of seller</th><th>Best for</th><th>Note</th></tr>
+    <tr><td>Electronics shops and online stores in your country</td><td>Most modules, fastest delivery</td><td>Often pricier, usually most reliable. Start here for anything blocking you, and compare a couple before buying</td></tr>
+    <tr><td>Authorised distributors</td><td>Genuine branded ICs, datasheets</td><td>Use when authenticity matters — regulators, PMICs</td></tr>
+    <tr><td>Overseas marketplaces</td><td>Cheapest modules, F1C200s chips</td><td>Weeks of shipping. Order Phase B parts early</td></tr>
+    <tr><td>Your PCB fab's own parts service</td><td>Bulk components for PCB assembly</td><td>Picks straight from the parts library the assembly line stocks. Phase B</td></tr>
+    <tr><td>The maker's own store</td><td>Niche boards like the BBQ20KBD</td><td>Often the only real source. Check shipping and import duty for where you live</td></tr>
+    <tr><td>A local electronics market or shop</td><td>Breadboards, wire, tactile switches, BL-5C</td><td>Same-day, no shipping, and it's B-roll</td></tr>
   </table>
 </section>
 
@@ -368,28 +366,28 @@ footer{border-top:1.5px solid var(--ink);padding:22px 0 40px;font-family:"IBM Pl
   <table>
     <tr><th>Tool</th><th>Cost</th><th>Verdict</th></tr>
     <tr><td><strong>KiCad 9</strong></td><td>Free, open source</td><td><strong>Use this.</strong> Fully capable of 4-layer DDR routing with length matching and differential pairs. Genuinely industry-used, not a toy. Every open project you'll reference — f1c_dbc, FunKey, Beepy — ships KiCad files you can open and read</td></tr>
-    <tr><td>Altium Designer</td><td>~$3,000/yr</td><td>What a lot of Indian hardware firms use. Learn it later, when a client requires it. Free student licence exists if you can still claim it</td></tr>
-    <tr><td>EasyEDA</td><td>Free</td><td>Tied to JLCPCB and LCSC — parts library links straight to stock. Good for a first simple board, limiting for a complex one</td></tr>
+    <tr><td>Altium Designer</td><td>~$3,000/yr</td><td>What a lot of hardware firms use. Learn it later, when a client requires it. Free student licence exists if you can still claim it</td></tr>
+    <tr><td>EasyEDA</td><td>Free</td><td>Tied to one fab house and its parts distributor — the library links straight to their stock. Good for a first simple board, limiting for a complex one</td></tr>
     <tr><td>Flux.ai</td><td>Freemium</td><td>You already tried it and it required expertise at every step. That frustration is literally the origin of PCBmaker. Revisit only as competitive research</td></tr>
     <tr><td>Fusion 360 Electronics</td><td>Free personal tier</td><td>Worth it only if you're also doing the enclosure in Fusion and want ECAD/MCAD sync — which for a phone-shaped object is actually a real argument</td></tr>
   </table>
 
   <div class="note">
     <div class="note-t">Learn KiCad on Phase A, not Phase B</div>
-    <p>Route the ESP32-S3 board first — 2 layers, no high-speed constraints, nothing that will humiliate you. Get one board fabbed, find your mistakes, fix them. <em>Then</em> attempt DDR routing. Attempting the hard board first means a ₹6,000 failure with nothing learned.</p>
+    <p>Route the ESP32-S3 board first — 2 layers, no high-speed constraints, nothing that will humiliate you. Get one board fabbed, find your mistakes, fix them. <em>Then</em> attempt DDR routing. Attempting the hard board first means an expensive failure with nothing learned.</p>
   </div>
 
   <h3>Fabrication</h3>
-  <p>JLCPCB and PCBWay both ship to India, both do 2-layer prototypes for a few hundred rupees plus shipping, and both offer assembly. For Phase B you want assembly — the F1C200s QFN and the DDR passives are not a pleasant hand-solder. Budget realistically: fab is cheap, assembly and shipping are not, and Indian customs adds time.</p>
+  <p>Several prototype fab houses ship worldwide, make 2-layer boards for a few dollars plus shipping, and offer assembly. For Phase B you want assembly — the F1C200s QFN and the DDR passives are not a pleasant hand-solder. Budget realistically: fab is cheap, assembly and shipping are not, and customs can add time depending on where you live.</p>
 
   <h3>Enclosure</h3>
-  <p>You have Bambu Lab access, which is the good outcome — reliable enough that print failures won't become the bottleneck.</p>
+  <p>You have access to a reliable 3D printer, which is the good outcome — print failures won't become the bottleneck.</p>
   <table>
     <tr><th>Tool</th><th>Cost</th><th>For</th></tr>
     <tr><td><strong>Fusion 360</strong></td><td>Free personal</td><td>Parametric, imports KiCad board outlines as STEP so the case fits the actual PCB. This matters enormously — most first enclosures fail because they were modelled against a guess</td></tr>
     <tr><td>FreeCAD</td><td>Free, open</td><td>Fully free with no licence terms to worry about. Steeper learning curve</td></tr>
     <tr><td>Onshape</td><td>Free (public docs)</td><td>Browser-based, good collaboration. Your designs are public on the free tier — fine, since you're open-sourcing anyway</td></tr>
-    <tr><td>Bambu Studio</td><td>Free</td><td>Slicing. Comes with the printer</td></tr>
+    <tr><td>Your printer's slicer</td><td>Free</td><td>Slicing. Every printer comes with one</td></tr>
   </table>
   <p><strong>Expect to print the case five to eight times.</strong> Tolerances on button holes, USB cutouts, screw bosses and the display bezel are where everyone fails. That failure sequence is one of the best content arcs available to you — a shelf of eight rejected prints is a genuinely great shot.</p>
 

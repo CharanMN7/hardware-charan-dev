@@ -40,8 +40,7 @@ export const resources: Resource[] = [
         listType: 'ol',
         listItems: [
           { title: 'KiCad Documentation', href: 'https://docs.kicad.org/' },
-          { title: 'OSH Park — PCB Fabrication', href: 'https://oshpark.com/' },
-          { title: 'PCBWay — PCB Manufacturing', href: 'https://www.pcbway.com/' },
+          { title: 'Rick Hartley — How to Achieve Proper Grounding', href: 'https://www.youtube.com/watch?v=ySuUZEjARPY' },
         ],
       },
       {

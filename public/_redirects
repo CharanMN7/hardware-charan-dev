@@ -4,5 +4,8 @@
 # Trailing-slash URLs redirect permanently (308) to the clean URL, as the Next.js site did
 # for every path, unknown ones included (Workers' own trailing-slash redirect is a 307).
 # Site URLs have at most two segments (/blog/<slug>).
+# Renamed pages.
+/parts/realme-laptop /parts/laptop 301
+
 /:a/ /:a 308
 /:a/:b/ /:a/:b 308
