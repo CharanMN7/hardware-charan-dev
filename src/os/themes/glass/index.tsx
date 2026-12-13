@@ -215,3 +215,6 @@ const theme: ThemeModule = {
 }
 
 export default theme
+
+/* Shared with themes built on Glass's desktop (Tron): the same chrome, re-skinned by their own CSS. */
+export { AppBar, css as glassCss, insets as glassInsets, StatusBar, WindowFrame }

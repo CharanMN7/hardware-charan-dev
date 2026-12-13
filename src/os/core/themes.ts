@@ -15,7 +15,7 @@ import { insets, retitleForTheme } from './wm'
  */
 const modules = import.meta.glob<{ default: ThemeManifest }>('../themes/*/manifest.ts', { eager: true })
 
-const ORDER: ThemeId[] = ['retro', 'exp', 'os7', 'newos', 'glass']
+const ORDER: ThemeId[] = ['retro', 'exp', 'os7', 'newos', 'glass', 'tron']
 export const themeManifests: ThemeManifest[] = Object.values(modules)
   .map(m => m.default)
   .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))

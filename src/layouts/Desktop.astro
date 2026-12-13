@@ -52,7 +52,7 @@ const { open, args, ...seo } = Astro.props;
         d.dataset.scheme = dark ? 'dark' : 'light';
         d.dataset.motion = mm('(prefers-reduced-motion: reduce)') ? 'reduced' : 'full';
         d.dataset.transparency = mm('(prefers-reduced-transparency: reduce)') ? 'reduced' : 'full';
-        var tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.content = dark ? '#1e1e1e' : '#f2f2f2';
+        var tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.content = d.dataset.theme === 'tron' ? '#000000' : dark ? '#1e1e1e' : '#f2f2f2';
         if (s.perf === 'lite') d.dataset.perf = 'lite';
         else if (s.perf !== 'full') {
           var n = navigator, mem = n.deviceMemory, tier = n.cpuPerformance, cores = n.hardwareConcurrency, c = n.connection, pr = null;
@@ -67,6 +67,7 @@ const { open, args, ...seo } = Astro.props;
     <style is:inline>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #e9d6c4; }
       html[data-scheme="dark"] body { background: #17121b; }
+      html[data-theme="tron"] body { background: #000; }
       #root { position: fixed; inset: 0; z-index: 1; }
       #boot { position: fixed; inset: 0; display: grid; place-items: center; background: inherit; }
       #boot i { width: 120px; height: 3px; border-radius: 3px; background: rgba(127,127,127,.25); overflow: hidden; position: relative; }

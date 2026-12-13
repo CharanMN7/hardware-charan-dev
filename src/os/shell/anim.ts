@@ -18,6 +18,10 @@ const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)'
 export function animateOpen(el: HTMLElement, kind: ThemeFeatures['openAnimation'], from?: DOMRect | null, m?: WindowMotion) {
   if (!motionOK() || kind === 'none' || m?.ms === 0) return
   if (kind === 'zoomrect') return zoomRects(from ?? null, el.getBoundingClientRect())
+  if (m?.keyframes) {
+    el.animate(m.keyframes, { duration: m.ms, easing: m.easing })
+    return
+  }
   const base = getComputedStyle(el).transform
   const t = base === 'none' ? '' : base
   el.animate(
@@ -33,6 +37,10 @@ export function animateOpen(el: HTMLElement, kind: ThemeFeatures['openAnimation'
 
 export function animateClose(el: HTMLElement, kind: ThemeFeatures['openAnimation'], m?: WindowMotion): Promise<void> {
   if (!motionOK() || kind === 'none' || kind === 'zoomrect' || m?.ms === 0) return Promise.resolve()
+  if (m?.keyframes) {
+    const k = el.animate(m.keyframes, { duration: m.ms, easing: m.easing, fill: 'forwards' })
+    return k.finished.then(() => undefined, () => undefined)
+  }
   const base = getComputedStyle(el).transform
   const t = base === 'none' ? '' : base
   const a = el.animate(

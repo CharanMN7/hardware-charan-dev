@@ -127,3 +127,13 @@ html[data-embed][data-skin=os] footer { border-top: 1px solid var(--rule); font-
 html[data-embed][data-skin=os] .nav-btn { border-radius: 7px; border-left: 0; }
 html[data-embed][data-skin=os] .nav-btn[aria-current=true] { background: var(--tint); color: var(--accent); }
 html[data-embed][data-skin=os] .nav-label { border-bottom-color: var(--rule); }
+
+/* Tron: square, lit edges, uppercase labels. */
+html[data-embed][data-skin=os][data-ostheme=tron] { --tint: rgb(var(--t-rgb) / .08); color-scheme: dark; --warn: #ff9a3c; --go: var(--accent); }
+html[data-embed][data-skin=os][data-ostheme=tron] * { border-radius: 0 !important; }
+html[data-embed][data-skin=os][data-ostheme=tron] :is(.rx, .ledger, .opt, .weights, .code) { box-shadow: inset 0 0 0 1px rgb(var(--t-rgb) / .3); border-color: rgb(var(--t-rgb) / .3); }
+html[data-embed][data-skin=os][data-ostheme=tron] :is(h2, .brand) { letter-spacing: -.01em; }
+html[data-embed][data-skin=os][data-ostheme=tron] :is(.eyebrow, .note-t, .rx-lbl, .unlock-t, .hook-t, th, .tab, .btn) { letter-spacing: .14em; }
+html[data-embed][data-skin=os][data-ostheme=tron] :is(.btn, .tab[aria-selected=true]) { text-transform: uppercase; }
+html[data-embed][data-skin=os][data-ostheme=tron] .btn:not(.ghost) { color: #000; box-shadow: 0 0 10px rgb(var(--t-rgb) / .4); }
+html[data-embed][data-skin=os][data-ostheme=tron] .brand span { text-shadow: 0 0 12px rgb(var(--t-rgb) / .7); }

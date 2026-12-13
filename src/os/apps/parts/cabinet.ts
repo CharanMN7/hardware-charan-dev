@@ -14,9 +14,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Kind, KindId, Part } from '@/data/parts'
 import { drawPart } from './drawings'
+import { holoCanvas } from './holo'
 
 export interface CabinetLook {
   dark: boolean
+  /** The Tron theme: black metal, lit edges, holograms in the drawers, outlined tags. */
+  tron?: boolean
   /** CSS colour for the handles of drawers that are open or match a search. */
   accent: string
 }
@@ -72,6 +75,8 @@ interface Drawer {
   hot: number
   hotT: number
   bump: number
+  /** Tron: the front's lit outline. */
+  edge: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> | null
   cx: number
   cy: number
   w: number
@@ -185,15 +190,43 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
   const milk = new THREE.Color(0xf5f7f9)
   const handleBase = new THREE.Color()
 
+  let tron = !!o.look.tron
+  let accentCss = ''
+  const edgeMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.85, toneMapped: false })
+  shared.add(edgeMat)
+
   function applyLook(l: CabinetLook) {
-    // Graphite anodised aluminium: white drawers read against it in either scheme.
-    metal.color.set(l.dark ? 0x4d5157 : 0x80868e)
-    rail.color.set(l.dark ? 0x3d4146 : 0x6c7279)
-    handleBase.set(l.dark ? 0x8d939a : 0x9ba1a9)
+    tron = !!l.tron
+    accentCss = l.accent.trim() || '#0a84ff'
     try {
-      accent.setStyle(l.accent.trim() || '#0a84ff')
+      accent.setStyle(accentCss)
     } catch {
       accent.set(0x0a84ff)
+    }
+    if (tron) {
+      // Black anodised metal; the light is in the edges and the holograms.
+      metal.color.set(0x0c171b)
+      rail.color.set(0x081115)
+      back.color.set(0x000000)
+      tray.color.set(0x050b0e)
+      handleBase.copy(accent).multiplyScalar(0.35)
+      edgeMat.color.copy(accent)
+      // No white clear-coat sheen and a dim room: the light comes from the edges and holograms.
+      metal.clearcoat = 0
+      metal.roughness = 0.45
+      scene.environmentIntensity = 0.28
+      key.intensity = 0.5
+    } else {
+      metal.clearcoat = 0.35
+      metal.roughness = 0.3
+      scene.environmentIntensity = 1.1
+      key.intensity = 1.5
+      // Graphite anodised aluminium: white drawers read against it in either scheme.
+      metal.color.set(l.dark ? 0x4d5157 : 0x80868e)
+      rail.color.set(l.dark ? 0x3d4146 : 0x6c7279)
+      back.color.set(0x2b2e33)
+      tray.color.set(0xf2f4f6)
+      handleBase.set(l.dark ? 0x8d939a : 0x9ba1a9)
     }
   }
   applyLook(o.look)
@@ -211,7 +244,38 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
   const plane = (w: number, h: number) => geo(`p${w.toFixed(3)}|${h.toFixed(3)}`, () => new THREE.PlaneGeometry(w, h))
   let owned: { geo: THREE.BufferGeometry[]; mat: THREE.Material[]; tex: THREE.Texture[] } = { geo: [], mat: [], tex: [] }
 
+  /** Tron's tag: the label in the grid colour, mono, in a lit outline on black. */
+  function tronTag(text: string, lw: number, lh: number) {
+    const W = Math.round(lw * TEX)
+    const H = Math.round(lh * TEX)
+    const c = canvas(W, H)
+    const x = c.getContext('2d')!
+    x.fillStyle = 'rgba(0,4,6,.92)'
+    x.fillRect(0, 0, W, H)
+    x.strokeStyle = accentCss
+    x.lineWidth = Math.max(2, H * 0.06)
+    x.shadowColor = accentCss
+    x.shadowBlur = H * 0.25
+    x.strokeRect(x.lineWidth, x.lineWidth, W - 2 * x.lineWidth, H - 2 * x.lineWidth)
+    const fam = '"Share Tech Mono", ui-monospace, monospace'
+    let s = Math.round(H * 0.56)
+    x.font = `400 ${s}px ${fam}`
+    const w = x.measureText(text).width
+    const max = W - H * 0.5
+    if (w > max) {
+      s = Math.floor((s * max) / w)
+      x.font = `400 ${s}px ${fam}`
+    }
+    x.textAlign = 'center'
+    x.textBaseline = 'middle'
+    x.fillStyle = accentCss
+    x.shadowBlur = H * 0.18
+    x.fillText(text, W / 2, H * 0.54)
+    return tex(c)
+  }
+
   function tapeTexture(text: string, bg: string, ink: string, lw: number, lh: number) {
+    if (tron) return tronTag(text, lw, lh)
     const W = Math.round(lw * TEX)
     const H = Math.round(lh * TEX)
     const c = canvas(W, H)
@@ -251,6 +315,49 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
     const H = Math.round(h * TEX)
     const c = canvas(W, H)
     const x = c.getContext('2d')!
+    if (tron) {
+      // A dark bay with a lit floor grid, the part standing in it as a hologram.
+      const bg = x.createRadialGradient(W / 2, H * 0.85, H * 0.05, W / 2, H * 0.7, Math.max(W, H) * 0.8)
+      bg.addColorStop(0, '#08262c')
+      bg.addColorStop(1, '#000306')
+      x.fillStyle = bg
+      x.fillRect(0, 0, W, H)
+      x.save()
+      x.globalAlpha = 0.28
+      x.strokeStyle = accentCss
+      x.lineWidth = 1
+      x.beginPath()
+      const hy = H * 0.62
+      for (let k = -12; k <= 12; k++) {
+        x.moveTo(W / 2 + k * W * 0.02, hy)
+        x.lineTo(W / 2 + k * W * 0.16, H)
+      }
+      for (let j = 1; j < 7; j++) {
+        const y = hy + (H - hy) * (1 - 1 / (1 + j * 0.45))
+        x.moveTo(0, y)
+        x.lineTo(W, y)
+      }
+      x.stroke()
+      x.restore()
+      if (it) {
+        const ih = 0.55 * TEX
+        const bw = it.wide ? 896 : 448
+        const k = ih / 256
+        const mask = holoCanvas(it, k, false)
+        const lit = canvas(mask.width, mask.height)
+        const lx = lit.getContext('2d')!
+        lx.drawImage(mask, 0, 0)
+        lx.globalCompositeOperation = 'source-in'
+        lx.fillStyle = accentCss
+        lx.fillRect(0, 0, lit.width, lit.height)
+        const dw = bw * k
+        x.shadowColor = accentCss
+        x.shadowBlur = 10
+        x.drawImage(lit, (W - dw) / 2, H / 2 + 0.085 * TEX - ih / 2, dw, ih)
+        x.shadowBlur = 0
+      }
+      return tex(c)
+    }
     const g = x.createRadialGradient(W / 2, H * 0.38, H * 0.06, W / 2, H * 0.5, Math.max(W, H) * 0.75)
     g.addColorStop(0, '#ffffff')
     g.addColorStop(0.6, '#f3f5f7')
@@ -397,6 +504,11 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
     const fg = frameGeometry(W, H)
     owned.geo.push(fg)
     add(fg, metal, 0, 0, 0)
+    if (tron) {
+      const eg = new THREE.EdgesGeometry(fg, 40)
+      owned.geo.push(eg)
+      group.add(new THREE.LineSegments(eg, edgeMat))
+    }
     for (let r = 1; r < rows; r++) add(box(W - 2 * F, G, D - 0.06), rail, 0, H / 2 - F - r * CH - (r - 1) * G - G / 2, -0.03)
 
     slots.forEach((sl, i) => {
@@ -440,6 +552,14 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
       })
       owned.mat.push(fm)
       const front = add(rbox(w - 0.016, CH - 0.016, 0.03, 0.014), fm, 0, 0, D / 2 - 0.015, g)
+      let edge: Drawer['edge'] = null
+      if (tron) {
+        const em = new THREE.LineBasicMaterial({ color: accent.clone(), transparent: true, opacity: 0.35, toneMapped: false })
+        owned.mat.push(em)
+        edge = new THREE.LineSegments(geo(`e${w.toFixed(3)}`, () => new THREE.EdgesGeometry(new THREE.BoxGeometry(w - 0.016, CH - 0.016, 0.03))), em)
+        edge.position.set(0, 0, D / 2 - 0.015)
+        g.add(edge)
+      }
 
       const hm = new THREE.MeshPhysicalMaterial({ color: handleBase.clone(), metalness: 0.9, roughness: 0.25, clearcoat: 1 })
       owned.mat.push(hm)
@@ -463,7 +583,7 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
       cast.renderOrder = 5
       cast.visible = false
 
-      const d: Drawer = { g, it, front, tape, card, handle, cast, cur: 0, tgt: 0, dim: 0, dimT: 0, hot: 0, hotT: 0, bump: 0, cx, cy, w, sl }
+      const d: Drawer = { g, it, front, tape, card, handle, cast, cur: 0, tgt: 0, dim: 0, dimT: 0, hot: 0, hotT: 0, bump: 0, cx, cy, w, sl, edge }
       for (const m of [front, tape, card]) m.userData.d = d
       drawers.push(d)
     })
@@ -609,6 +729,7 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
       // Faded, not gone: the cut-off (alphaTest) sits well below the dimmest tape.
       d.tape.material.opacity = 1 - 0.5 * d.dim
       d.handle.material.color.copy(handleBase).lerp(accent, d.hot)
+      if (d.edge) d.edge.material.opacity = (0.35 + 0.65 * d.hot) * (1 - 0.6 * d.dim)
       const s = Math.min(1, Math.max(0, z / OPEN))
       d.cast.visible = s > 0.01
       d.cast.material.opacity = 0.4 * s
@@ -716,7 +837,13 @@ export function createCabinet(o: CabinetOptions): CabinetHandle {
       refresh()
     },
     setLook(l) {
+      const was = { tron, accentCss }
       applyLook(l)
+      // Tron's textures are drawn in the grid colour: switching in or out of it, or recolouring it, rebuilds.
+      if (was.tron !== tron || (tron && was.accentCss !== accentCss)) {
+        build(cols)
+        return
+      }
       for (const d of drawers) d.handle.material.color.copy(handleBase).lerp(accent, d.hot)
       kick()
     },

@@ -19,6 +19,8 @@ export const BRIDGE = `(function () {
       var cs = window.parent.getComputedStyle(p);
       for (var i = 0; i < T.length; i++) r.style.setProperty('--os-' + T[i], cs.getPropertyValue('--os-' + T[i]));
       r.setAttribute('data-scheme', p.getAttribute('data-scheme') || 'light');
+      r.setAttribute('data-ostheme', p.getAttribute('data-theme') || '');
+      r.style.setProperty('--t-rgb', cs.getPropertyValue('--t-rgb'));
       r.setAttribute('data-skin', o.skin || localStorage.getItem('${STYLE_KEY}') || 'os');
       var nav = 'nav' in o ? o.nav : false;
       if (nav) r.removeAttribute('data-nonav'); else r.setAttribute('data-nonav', '');
