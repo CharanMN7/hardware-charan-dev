@@ -403,6 +403,9 @@
   background: none;
 }
 [data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) .os-app-host > * { background: none; }
+/* Apps that wrap their layout (a container query, an overlay) hold the sidebar one level down: that
+   layout box must not paint either, or it hides the desktop behind the sidebar's glass. */
+[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) .os-app-host > * > :first-child:has(> .os-sidebar:first-child) { background: none; }
 [data-theme=glass] .os-window > .os-window-body .os-app-host > * > .os-sidebar:first-child,
 [data-theme=glass] .os-window > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child {
   padding-top: calc(var(--os-titlebar-h) + 2px);
