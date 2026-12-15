@@ -11,6 +11,7 @@
 /* ================================================================ tokens */
 :root[data-theme=glass] {
   color-scheme: light;
+  --os-tabs-align: center; /* tabs are a segmented control: centred, as in the Mac's own apps */
   /* 1.2 one knob: 0 clear · .5 default · 1 tinted (state.ts writes the preference inline) */
   --glass: .5;
   --g-a: calc(.36 + .52 * var(--glass));
@@ -382,10 +383,10 @@
    with an .os-sidebar, it runs the full height under the lights, the window is
    transparent behind it (so it samples the wallpaper and windows behind), and
    the title moves to the right of it. */
-[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) {
+[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) {
   background: transparent;
 }
-[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child)::before {
+[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child)::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -393,45 +394,45 @@
   border-radius: inherit;
   background: var(--os-bg);
 }
-[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) > .os-titlebar {
+[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) > .os-titlebar {
   z-index: 2;
   margin-bottom: calc(-1 * var(--os-titlebar-h));
   background: none;
 }
-[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) > .os-window-body {
+[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) > .os-window-body {
   border-radius: inherit;
   background: none;
 }
-[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) .os-app-host > * { background: none; }
+[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) .os-app-host > * { background: none; }
 /* Apps that wrap their layout (a container query, an overlay) hold the sidebar one level down: that
    layout box must not paint either, or it hides the desktop behind the sidebar's glass. */
-[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) .os-app-host > * > :first-child:has(> .os-sidebar:first-child) { background: none; }
-[data-theme=glass] .os-window > .os-window-body .os-app-host > * > .os-sidebar:first-child,
-[data-theme=glass] .os-window > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child {
+[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) .os-app-host > * > :first-child:has(> :is(.os-sidebar, [data-os-side]):first-child) { background: none; }
+[data-theme=glass] .os-window > .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child,
+[data-theme=glass] .os-window > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child {
   padding-top: calc(var(--os-titlebar-h) + 2px);
   border-right: .5px solid var(--g-sep);
   background: rgb(var(--g-rgb) / var(--g-side-a));
   backdrop-filter: blur(var(--g-blur)) saturate(1.8);
 }
-[data-theme=glass] .os-window > .os-window-body .os-app-host > * > .os-sidebar:first-child ~ :not(.os-statusbar),
-[data-theme=glass] .os-window > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child ~ :not(.os-statusbar) { margin-top: var(--os-titlebar-h); }
+[data-theme=glass] .os-window > .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child ~ :not(.os-statusbar),
+[data-theme=glass] .os-window > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child ~ :not(.os-statusbar) { margin-top: var(--os-titlebar-h); }
 /* Anchor the title (and the window background behind the content) to the
    sidebar's edge; browsers without scoped anchors keep a solid window. */
 @supports (anchor-scope: --g-sb) {
-  [data-theme=glass] .os-window > .os-window-body .os-app-host > * > .os-sidebar:first-child,
-  [data-theme=glass] .os-window > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child { anchor-name: --g-sb; }
-  [data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child)::before {
+  [data-theme=glass] .os-window > .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child,
+  [data-theme=glass] .os-window > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child { anchor-name: --g-sb; }
+  [data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child)::before {
     left: anchor(--g-sb right, 0px);
     border-radius: 0 var(--os-radius-window) var(--os-radius-window) 0;
   }
-  [data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) .os-titlebar-title {
+  [data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) .os-titlebar-title {
     position: absolute;
     top: 0;
     right: 16px;
     left: calc(anchor(--g-sb right, 200px) + 20px);
     line-height: var(--os-titlebar-h);
   }
-  [data-theme=glass] .os-window[data-state=maximized]:has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child)::before { border-radius: 0; }
+  [data-theme=glass] .os-window[data-state=maximized]:has(> .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child)::before { border-radius: 0; }
 }
 
 /* window drag/snap overlays (created by shell/drag.ts) */
@@ -1081,6 +1082,10 @@
 [data-theme=glass] .os-window[data-active=true] .os-sidebar-item[aria-current] > svg { color: inherit; }
 [data-theme=glass] .os-sidebar-item:focus-visible { box-shadow: var(--os-focus); }
 [data-theme=glass][data-input=touch] .os-sidebar-item { min-height: 44px; }
+/* A list that is itself the sidebar column (Notes): a plain source list on the glass, no card. */
+[data-theme=glass] [data-os-side] .os-list,
+[data-theme=glass][data-scheme=dark] [data-os-side] .os-list { padding: 2px 10px 10px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+[data-theme=glass] [data-os-side] .os-list:focus-visible { box-shadow: inset 0 0 0 2px var(--os-accent); }
 
 [data-theme=glass] .os-statusbar {
   display: flex;
@@ -1296,24 +1301,24 @@
 [data-theme=glass] .g-sidebar-btn:active { background: var(--g-fill-1); }
 [data-theme=glass] .g-sidebar-btn:focus-visible { outline: none; box-shadow: var(--os-focus); }
 [data-theme=glass] .os-window:not([data-active=true]) .g-sidebar-btn { color: var(--g-label-3); }
-[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) .g-sidebar-btn { display: grid; }
+[data-theme=glass] .os-window:has(> .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) .g-sidebar-btn { display: grid; }
 [data-theme=glass][data-input=touch] .g-sidebar-btn { width: 36px; height: 32px; border-radius: 16px; }
 
 /* Sidebar out of the way: the title follows the button, the window's own surface runs edge to edge. */
 @supports (anchor-scope: --g-sb) {
-  [data-theme=glass] .os-window:not([data-side=shown]):has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) .os-titlebar-title { left: 128px; }
-  [data-theme=glass][data-input=touch] .os-window:not([data-side=shown]):has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child) .os-titlebar-title { left: 150px; }
-  [data-theme=glass] .os-window:not([data-side=shown]):has(> .os-window-body .os-app-host > * > .os-sidebar:first-child, > .os-window-body .os-app-host > * > :first-child > .os-sidebar:first-child)::before { left: 0; border-radius: inherit; }
+  [data-theme=glass] .os-window:not([data-side=shown]):has(> .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) .os-titlebar-title { left: 128px; }
+  [data-theme=glass][data-input=touch] .os-window:not([data-side=shown]):has(> .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) .os-titlebar-title { left: 150px; }
+  [data-theme=glass] .os-window:not([data-side=shown]):has(> .os-window-body .os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, > .os-window-body .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child)::before { left: 0; border-radius: inherit; }
 }
 /* Narrow windows: the sidebar floats over the content as a glass panel. */
-[data-theme=glass] .os-window[data-narrow] :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) {
+[data-theme=glass] .os-window[data-narrow] :is(.os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) {
   background: rgb(var(--g-rgb) / .82);
   backdrop-filter: blur(28px) saturate(1.8);
   border-right: .5px solid var(--g-sep);
   border-radius: 0 16px 16px 0;
   box-shadow: 14px 0 40px rgb(0 0 0 / .16);
 }
-[data-theme=glass][data-perf=lite] .os-window[data-narrow] :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) { background: var(--os-bg); backdrop-filter: none; }
+[data-theme=glass][data-perf=lite] .os-window[data-narrow] :is(.os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) { background: var(--os-bg); backdrop-filter: none; }
 
 /* Full screen: square, edge to edge; the menu bar and Dock slide away and come back at the screen's edges. */
 [data-theme=glass] .os-window[data-full] { border-radius: 0; box-shadow: none; }

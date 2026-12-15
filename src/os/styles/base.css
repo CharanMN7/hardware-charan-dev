@@ -57,7 +57,8 @@ button { cursor: default; }
 
 /*
  * Sidebars (see shell/Window.tsx and wm.toggleSidebar). An app's first
- * .os-sidebar sits in a grid column sized var(--os-side-w, <app default>);
+ * .os-sidebar, or a first column marked [data-os-side] (Notes' list), sits in
+ * a grid column sized var(--os-side-w, <app default>);
  * a secondary list column (blog posts, notes) uses var(--os-list-w, …).
  * data-side on the window says what to do:
  *   shown   — its column, as the app laid it out;
@@ -67,23 +68,23 @@ button { cursor: default; }
  */
 .os-window:is([data-side="hidden"], [data-side="overlay"]) { --os-side-w: 0px; }
 .os-window[data-full][data-side="hidden"] { --os-list-w: 0px; }
-.os-window :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) {
+.os-window :is(.os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) {
   transition: opacity .2s, transform .32s cubic-bezier(.32, .72, 0, 1), visibility .32s;
 }
-.os-window[data-side="hidden"]:not([data-narrow]) :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) {
+.os-window[data-side="hidden"]:not([data-narrow]) :is(.os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) {
   visibility: hidden; opacity: 0; min-width: 0; overflow: hidden; padding-inline: 0 !important; border-width: 0 !important;
 }
-.os-window[data-narrow] :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) {
+.os-window[data-narrow] :is(.os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) {
   position: relative; z-index: 20; justify-self: start; align-self: stretch;
   width: min(272px, 82cqi, 82vw); max-width: none; height: 100%;
   transform: translateX(-104%); visibility: hidden;
 }
-.os-window[data-narrow][data-side="overlay"] :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) {
+.os-window[data-narrow][data-side="overlay"] :is(.os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) {
   transform: none; visibility: visible;
 }
 .os-window[data-full][data-side="hidden"] [data-os-list] { visibility: hidden; min-width: 0; overflow: hidden; border-width: 0 !important; }
 @media (prefers-reduced-motion: reduce) {
-  .os-window :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child) { transition: none; }
+  .os-window :is(.os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) { transition: none; }
 }
 .os-window[data-collapsed] { height: auto !important; }
 .os-window[data-collapsed] :is(.os-window-body, .os-window-menubar, .os-window-toolbar, .os-statusbar) { display: none; }
