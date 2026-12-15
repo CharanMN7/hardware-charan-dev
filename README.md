@@ -57,7 +57,7 @@ Courses are self-contained HTML files in `content/courses/`; adding one is dropp
 
 ## Gallery
 
-Photos by Charan, in an R2 bucket at `photos.charan.dev` that os.devsforfun.com's Gallery reads too. Add some with `npm run photos -- add ~/Pictures/bench --album "Workbench"`: the script resizes them, strips their metadata and updates the index, and both sites show them without a deploy.
+Photos by Charan, in an R2 bucket at `photos.charan.dev` that os.devsforfun.com's Gallery reads too. Add some with `npm run photos -- add ~/Pictures/bench --album "Workbench"`: the script resizes them, strips their metadata and updates the index, and both sites show them without a deploy. `--site hardware` or `--site os` keeps a photo to one of them.
 
 ## Blog
 

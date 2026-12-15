@@ -5,6 +5,9 @@
  */
 export const PHOTOS_URL = 'https://photos.charan.dev'
 
+/** This site's name in the index. */
+const SITE = 'hardware'
+
 export interface Photo {
   /** Content hash, so a photo's addresses never change meaning and can be cached for good. */
   id: string
@@ -21,6 +24,8 @@ export interface Photo {
   album?: string
   /** YYYY-MM-DD */
   taken?: string
+  /** The only site that shows it; without one, both do. */
+  site?: string
 }
 
 const url = (p: Photo, w: number) => `${PHOTOS_URL}/${p.id}/${w}.webp`
@@ -41,7 +46,7 @@ export function loadLibrary(): Promise<Photo[]> {
       if (!r.ok) throw new Error(`photo index: ${r.status}`)
       return r.json() as Promise<{ photos: Photo[] }>
     })
-    .then(d => d.photos)
+    .then(d => d.photos.filter(p => !p.site || p.site === SITE))
     .catch(e => {
       library = null
       throw e

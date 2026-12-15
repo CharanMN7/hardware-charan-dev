@@ -8,6 +8,7 @@
  *   npm run photos -- add desk.heic --album "Workbench" --title "New desk" --alt "A desk with…"
  *   npm run photos -- list
  *   npm run photos -- set <id> --title "…" --alt "…" --album "…" --taken 2026-10-03
+ *   npm run photos -- set <id> --site hardware        show it on one site only (hardware, os or both)
  *   npm run photos -- remove <id>…
  *
  * Every copy is WebP without metadata: no location, no camera details. Only the
@@ -28,11 +29,12 @@ const BUCKET = 'charan-photos'
 const PUBLIC = 'https://photos.charan.dev'
 const WIDTHS = [400, 800, 1200, 1800, 2560]
 const QUALITY = 80
+const SITES = ['hardware', 'os', 'both']
 const PICTURE = /\.(jpe?g|png|webp|avif|heic|heif|tiff?)$/i
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
-  options: Object.fromEntries(['album', 'title', 'alt', 'taken', 'local'].map(k => [k, { type: 'string' }])),
+  options: Object.fromEntries(['album', 'title', 'alt', 'taken', 'site', 'local'].map(k => [k, { type: 'string' }])),
 })
 const [command, ...rest] = positionals
 const tmp = mkdtempSync(join(tmpdir(), 'photos-'))
@@ -136,6 +138,7 @@ async function add(file) {
     album: opt.album,
     taken: opt.taken ?? (await takenOn(file)),
     added: new Date().toISOString().slice(0, 10),
+    ...site(),
   }
 }
 
@@ -157,7 +160,7 @@ const commands = {
     await writeIndex(photos)
   },
   async list() {
-    for (const p of (await readIndex()).photos) console.log([p.id, p.taken ?? '—', p.album ?? '—', p.title ?? '—', p.alt].join('  '))
+    for (const p of (await readIndex()).photos) console.log([p.id, p.site ?? 'both', p.taken ?? '—', p.album ?? '—', p.title ?? '—', p.alt].join('  '))
   },
   async set() {
     const { photos } = await readIndex()
@@ -174,10 +177,13 @@ const commands = {
     for (const p of gone) for (const w of p.ws) await del(`${p.id}/${w}.webp`)
   },
 }
-const given = () => Object.fromEntries(['title', 'alt', 'album', 'taken'].filter(k => opt[k] !== undefined).map(k => [k, opt[k] || undefined]))
+/** A photo without a site is on both. */
+const site = () => (opt.site === undefined ? {} : { site: opt.site === 'both' ? undefined : opt.site })
+const given = () => ({ ...Object.fromEntries(['title', 'alt', 'album', 'taken'].filter(k => opt[k] !== undefined).map(k => [k, opt[k] || undefined])), ...site() })
 
 try {
   if (!commands[command]) throw new Error('Use add, list, set or remove (see the top of scripts/photos.mjs).')
+  if (opt.site !== undefined && !SITES.includes(opt.site)) throw new Error(`--site is ${SITES.join(', ')}.`)
   await commands[command]()
 } catch (e) {
   console.error(e.stderr?.trim() || e.message)
