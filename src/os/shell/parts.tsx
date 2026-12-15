@@ -38,7 +38,7 @@ export function appMenu(win: WinState | undefined, style: 'mac' | 'win' = 'mac')
 
 /** Whether a window's app shows a sidebar right now (the first .os-sidebar of its content). */
 export const hasSidebar = (id: string) =>
-  !!document.querySelector(`.os-window[data-win="${CSS.escape(id)}"] :is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child)`)
+  !!document.querySelector(`.os-window[data-win="${CSS.escape(id)}"] :is(.os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child)`)
 
 export function windowMenu(win: WinState | undefined): MenuSpec {
   return {

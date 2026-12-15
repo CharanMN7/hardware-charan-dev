@@ -501,7 +501,7 @@ export default function Notes({ winId, args }: AppProps) {
 
   return (
     <div className="notes-root" data-form={phone ? 'phone' : undefined} data-screen={screen} data-find={find.open || undefined} onKeyDown={onKeyDown}>
-      <div className="notes-side" data-os-list>
+      <div className="notes-side" data-os-side>
         <div className="notes-search">
           <Input
             type="search"

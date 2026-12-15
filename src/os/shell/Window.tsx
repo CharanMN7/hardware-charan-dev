@@ -11,7 +11,7 @@ const EDGES: Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
 
 /** Below this window width an app's sidebar stops taking room and slides over the content instead. */
 const NARROW = 720
-const SIDEBAR = ':is(.os-app-host > * > .os-sidebar:first-child, .os-app-host > * > :first-child > .os-sidebar:first-child)'
+const SIDEBAR = ':is(.os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child)'
 
 /** Where the open animation starts (the icon that was clicked), set by launchers. */
 let launchOrigin: DOMRect | null = null
@@ -36,7 +36,8 @@ function WindowImpl({ id }: { id: string }) {
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < NARROW))
+    // The window's own width, borders included: a 720-wide window keeps its sidebar in every theme.
+    const ro = new ResizeObserver(([e]) => setNarrow((e.borderBoxSize?.[0]?.inlineSize ?? el.offsetWidth) < NARROW))
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
