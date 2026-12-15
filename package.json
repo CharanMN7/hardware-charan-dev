@@ -18,6 +18,7 @@
     "cf:preview": "astro build && wrangler dev",
     "cf:deploy": "astro build && wrangler deploy",
     "format": "prettier --write \"**/*.{js,ts,json,md}\"",
+    "photos": "node scripts/photos.mjs",
     "clean:dotfiles": "find . -type f -name '._*' -exec rm -f {} +"
   },
   "dependencies": {
@@ -43,6 +44,7 @@
     "@types/three": "^0.187.0",
     "@webgpu/types": "^0.1.74",
     "prettier": "^3.5.1",
+    "sharp": "^0.35.6",
     "typescript": "^5",
     "wrangler": "^4.173.0"
   }

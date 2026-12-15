@@ -9,7 +9,7 @@ export type IconName =
   | 'computer' | 'folder' | 'folder-open' | 'document' | 'text' | 'image'
   | 'trash-empty' | 'trash-full' | 'settings' | 'notes' | 'calculator'
   | 'terminal' | 'paint' | 'web' | 'clock' | 'about' | 'files' | 'viewer'
-  | 'search' | 'power' | 'help' | 'user' | 'drive' | 'app'
+  | 'search' | 'power' | 'help' | 'user' | 'drive' | 'app' | 'gallery'
   /* hardware.charan.dev's own apps (themes without them fall back to 'app') */
   | 'blog' | 'resources' | 'parts' | 'courses' | 'link'
 
@@ -17,7 +17,7 @@ export const ICON_NAMES: readonly IconName[] = [
   'computer', 'folder', 'folder-open', 'document', 'text', 'image',
   'trash-empty', 'trash-full', 'settings', 'notes', 'calculator',
   'terminal', 'paint', 'web', 'clock', 'about', 'files', 'viewer',
-  'search', 'power', 'help', 'user', 'drive', 'app',
+  'search', 'power', 'help', 'user', 'drive', 'app', 'gallery',
   'blog', 'resources', 'parts', 'courses', 'link',
 ]
 

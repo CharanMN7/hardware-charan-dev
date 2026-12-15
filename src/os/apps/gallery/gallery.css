@@ -1,14 +1,42 @@
-.gal-root { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--os-bg); color: var(--os-fg); }
-.gal-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 170px 1fr; }
-.gal-pane { min-height: 0; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
-.gal-pane > .os-tabs { align-self: var(--os-tabs-align, flex-start); }
-.gal-pane > .os-tabpanel { display: flex; flex-direction: column; gap: 12px; }
-.gal-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.gal-col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-.gal-static { position: static; display: inline-block; }
-.gal-dialog { border: 1px dashed var(--os-border); }
-.gal-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-.gal-icons figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--os-fg-muted); }
-[data-form="phone"] .gal-main { grid-template-columns: 1fr; }
-[data-form="phone"] .gal-main > .os-sidebar { display: none; }
+/* Gallery: layout only; colours are theme tokens (each photo brings its own placeholder colour). */
+.gal-root { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--os-bg); color: var(--os-fg); outline: none; }
+.gal-root > .os-toolbar { flex: none; }
+.gal-gap { flex: 1; }
+.gal-root > .os-toolbar > .gal-size { flex: none; width: 130px; min-width: 0; }
+.gal-root > .os-toolbar > .os-select { flex: none; width: auto; min-width: 132px; }
+.gal-count { padding: 0 8px; white-space: nowrap; color: var(--os-fg-muted); font-variant-numeric: tabular-nums; }
+[data-input="touch"] .gal-root .os-toolbar-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+.gal-body { position: relative; flex: 1; min-height: 0; }
+
+/* Justified rows: a tile's width and growth follow its aspect ratio (--r), so a full row's tiles
+   share one height. The endless ::after keeps the last row from stretching. */
+.gal-wall { position: absolute; inset: 0; overflow: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding: 12px; }
+/* Hidden, not removed, under an open photo: it keeps its place, and themes with see-through windows don't show it. */
+.gal-wall[inert] { visibility: hidden; }
+.gal-wall::after { content: ""; flex: 1e6 0 0; }
+.gal-tile {
+  position: relative; flex: calc(var(--r) * 100) 1 calc(var(--r) * var(--row)); min-width: 0; max-width: 100%; aspect-ratio: var(--r);
+  margin: 0; padding: 0; border: 0; border-radius: var(--os-radius, 0); overflow: hidden; cursor: pointer;
+  background-size: cover; background-position: center; appearance: none;
+}
+.gal-tile:focus-visible { outline: 3px solid var(--os-accent); outline-offset: 2px; }
+:is(.gal-tile, .gal-frame) > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s ease-out; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+:is(.gal-tile, .gal-frame) > img[data-ready] { opacity: 1; }
+/* Prints had square corners before 2007. */
+:is([data-theme="retro"], [data-theme="exp"]) .gal-tile { border-radius: 0; }
+@media (hover: hover) { .gal-tile:hover > img { filter: brightness(1.06); } }
+
+/* One photo, over the wall (which keeps its place underneath). Zoomed in, the stage scrolls. */
+.gal-stage { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; background: var(--os-bg); touch-action: pan-y; }
+.gal-stage[data-zoomed] { place-items: safe center; overflow: auto; touch-action: pan-x pan-y; cursor: zoom-out; }
+.gal-frame { position: relative; flex: none; aspect-ratio: var(--r); background-size: cover; background-position: center; }
+.gal-caption { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; padding: 9px 16px; border-top: 1px solid var(--os-border); text-align: center; }
+.gal-caption > span { color: var(--os-fg-muted); }
+
+.gal-note { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; color: var(--os-fg-muted); }
+.gal-note > p { margin: 0; max-width: 36ch; text-wrap: balance; }
+
+[data-form="phone"] .gal-wall { gap: 3px; padding: 3px; }
+[data-form="phone"] .gal-tile { border-radius: 0; }
+[data-perf="lite"] .gal-root img { transition: none; }
+@media (prefers-reduced-motion: reduce) { .gal-root img { transition: none; } }

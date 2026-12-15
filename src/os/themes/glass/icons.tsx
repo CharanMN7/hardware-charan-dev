@@ -39,6 +39,7 @@ export const G = {
   page: { d: PAGE },
   text: { d: `${PAGE}M5.6 8.2h4.8M5.6 10.8h3.4` },
   image: { d: 'M3.2 2.8h9.6a1.4 1.4 0 0 1 1.4 1.4v7.6a1.4 1.4 0 0 1-1.4 1.4H3.2a1.4 1.4 0 0 1-1.4-1.4V4.2a1.4 1.4 0 0 1 1.4-1.4zM2.2 11.4 5.6 8l2.8 2.8 1.8-1.8 3.6 3.4M10.7 6.1h.01' },
+  photos: { d: 'M3 5h7.2a1.2 1.2 0 0 1 1.2 1.2v6a1.2 1.2 0 0 1-1.2 1.2H3a1.2 1.2 0 0 1-1.2-1.2v-6A1.2 1.2 0 0 1 3 5zM4.6 5V3.8a1.2 1.2 0 0 1 1.2-1.2H13a1.2 1.2 0 0 1 1.2 1.2v5.6a1.2 1.2 0 0 1-1.2 1.2h-1.6M2 11.9l2.6-2.6 2.2 2.2 1.4-1.4 2.9 2.9' },
   trash: { d: 'M2.4 4.2h11.2M6 4.2V2.8a.8.8 0 0 1 .8-.8h2.4a.8.8 0 0 1 .8.8v1.4M3.8 4.2l.7 8.9a1.2 1.2 0 0 0 1.2 1.1h4.6a1.2 1.2 0 0 0 1.2-1.1l.7-8.9M6.6 7v4.4M9.4 7v4.4' },
   notes: { d: 'M3.6 2h8.8a1.2 1.2 0 0 1 1.2 1.2v9.6a1.2 1.2 0 0 1-1.2 1.2H3.6a1.2 1.2 0 0 1-1.2-1.2V3.2A1.2 1.2 0 0 1 3.6 2zM2.4 5.2h11.2M5 8.2h6M5 10.8h3.8' },
   calc: { d: 'M4 1.8h8a1.2 1.2 0 0 1 1.2 1.2v10a1.2 1.2 0 0 1-1.2 1.2H4A1.2 1.2 0 0 1 2.8 13V3A1.2 1.2 0 0 1 4 1.8zM5.2 4.4h5.6v2.2H5.2zM5.4 9.3h.01M8 9.3h.01M10.6 9.3h.01M5.4 11.8h.01M8 11.8h.01M10.6 11.8h.01' },
@@ -104,7 +105,7 @@ const SMALL: Record<IconName, GlyphSpec> = {
   computer: G.display, folder: G.folder, 'folder-open': G.folderOpen, document: G.page, text: G.text, image: G.image,
   'trash-empty': G.trash, 'trash-full': G.trash, settings: G.cog, notes: G.notes, calculator: G.calc, terminal: G.term,
   paint: G.palette, web: G.globe, clock: G.clock, about: G.info, files: G.files, viewer: G.eye, search: G.search,
-  power: G.power, help: G.help, user: G.user, drive: G.drive, app: G.window,
+  power: G.power, help: G.help, user: G.user, drive: G.drive, app: G.window, gallery: G.photos,
   blog: G.note, resources: G.bookmark, parts: G.drawers, courses: G.cap, link: G.link,
 }
 
@@ -286,6 +287,18 @@ const TILES: Partial<Record<IconName, Tile>> = {
         <rect x="17" y="20.5" width="30" height="23" rx="2" style={S('#dfe9ff')} />
         <circle cx="40.5" cy="26.5" r="3" style={M('#ffcc00')} />
         <path d="M17 39.5l8-8.5 6.5 6.5 4.5-4.5 11 10V41a2.5 2.5 0 0 1-2.5 2.5H19.5A2.5 2.5 0 0 1 17 41z" style={M('#5e5ce6')} />
+      </>
+    ),
+  },
+  gallery: {
+    b1: '#ffb84d', b2: '#f0436a', hue: '#ff9d6b',
+    art: () => (
+      <>
+        <rect x="23" y="13.5" width="28" height="23" rx="4" transform="rotate(8 37 25)" style={S('rgb(255 255 255 / .5)')} />
+        <rect x="12.5" y="21.5" width="35" height="29" rx="4.5" style={P(W)} />
+        <rect x="16" y="25" width="28" height="22" rx="2" style={S('#cfe6ff')} />
+        <circle cx="37.5" cy="31" r="3" style={M('#ffcc00')} />
+        <path d="M16 43l7.5-8 6 6 4-4L44 46.4a2 2 0 0 1-1.6.6H18a2 2 0 0 1-2-2z" style={M('#34c759')} />
       </>
     ),
   },
