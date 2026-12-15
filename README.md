@@ -21,6 +21,7 @@ Open [http://localhost:4321](http://localhost:4321).
 | `npm run build` | Build the static site into `dist/` |
 | `npm run preview` | Serve `dist/` locally |
 | `npm run check` | Type-check `.astro` and `.ts` files |
+| `npm run photos -- add …` | Resize photos and put them in the Gallery (R2); see the top of `scripts/photos.mjs` |
 | `npm run cf:preview` | Build, then serve `dist/` through Cloudflare's asset router (`wrangler dev`) |
 | `npm run cf:deploy` | Build and deploy by hand (`wrangler deploy`) |
 
@@ -32,13 +33,13 @@ content/courses/     # courses, one self-contained HTML file each
 docs/design/         # the Glass theme's design research and static sample
 public/              # icons, manifest, Cloudflare _headers and _redirects
 src/
-  pages/             # /, /blog, /blog/<slug>, /resources, /parts, /parts/<id>, /courses, /courses/<slug>, 404, rss.xml, robots.txt, data/*.json, course-files/<slug>
+  pages/             # /, /blog, /blog/<slug>, /resources, /parts, /parts/<id>, /courses, /courses/<slug>, /gallery, 404, rss.xml, robots.txt, data/*.json, course-files/<slug>
   layouts/Desktop.astro  # head + SEO, pre-paint boot script, static content, desktop root
   os/                # the desktop (React), ported from github.com/devsForFun/os
     core/            # state, settings, window manager, themes, apps, virtual files
     shell/, ui/      # shell parts and the controls apps are built from
     themes/glass/    # the Glass theme
-    apps/            # blog, resources, parts, courses, about + files, notes, terminal, paint, calculator, clock, settings, trash
+    apps/            # blog, resources, parts, courses, gallery, about + files, notes, terminal, paint, calculator, clock, settings, trash
   data/resources.ts  # the Resources app's links
   data/parts.ts      # the Parts Cabinet's inventory
   lib/courses.ts     # reads content/courses/*.html at build
@@ -53,6 +54,10 @@ Every part on the bench, in `src/data/parts.ts`: a kind, a label for the drawer 
 ## Courses
 
 Courses are self-contained HTML files in `content/courses/`; adding one is dropping a file there (see `content/courses/README.md`). The Courses app lists them with their lessons, shows each in a frame restyled to match the desktop (or as written: View ▸ Original Style), and remembers which lessons you've marked done in your browser.
+
+## Gallery
+
+Photos by Charan, in an R2 bucket at `photos.charan.dev` that os.devsforfun.com's Gallery reads too. Add some with `npm run photos -- add ~/Pictures/bench --album "Workbench"`: the script resizes them, strips their metadata and updates the index, and both sites show them without a deploy.
 
 ## Blog
 

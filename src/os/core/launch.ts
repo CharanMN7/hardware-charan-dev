@@ -68,7 +68,7 @@ export function handleLaunch() {
   if (q.has('shared')) void importShared()
   if (q.has('app') || q.has('open') || q.has('source') || q.has('shared')) {
     // Drop one-shot params but keep ephemeral overrides (?theme=…) so a reload stays in that mode.
-    for (const k of ['app', 'open', 'source', 'new', 'file', 'folder', 'tab', 'shared']) q.delete(k)
+    for (const k of ['app', 'open', 'source', 'new', 'file', 'folder', 'tab', 'photo', 'shared']) q.delete(k)
     history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : ''))
   }
 

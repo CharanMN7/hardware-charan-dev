@@ -1,15 +1,15 @@
 import type { AppManifest } from '@os/core/types'
 
-/** Kitchen sink of every primitive: for theme work and visual regression checks (?app=gallery). */
 export default {
   id: 'gallery',
-  name: 'Controls',
-  icon: 'app',
+  name: 'Gallery',
+  icon: 'gallery',
   load: () => import('./App'),
-  size: { w: 760, h: 600 },
-  minSize: { w: 360, h: 300 },
+  size: { w: 900, h: 620 },
+  minSize: { w: 340, h: 320 },
   singleton: true,
-  launcher: false,
-  description: 'Every control in the current theme',
-  keywords: ['controls', 'kitchen sink', 'components', 'gallery'],
+  pinned: 14,
+  desktop: true,
+  description: 'Photos by Charan',
+  keywords: ['photos', 'pictures', 'images', 'camera', 'album'],
 } satisfies AppManifest
