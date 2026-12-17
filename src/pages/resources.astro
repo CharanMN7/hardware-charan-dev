@@ -1,22 +1,23 @@
 ---
 import Desktop from '@/layouts/Desktop.astro';
-import { resources } from '@/data/resources';
+import { resourceGroups } from '@/data/resources';
 ---
 
 <Desktop
   title="Resources"
-  description="Useful resources for learning electronics and hardware: fundamentals, circuit design, PCB design, microcontrollers, firmware and communities."
+  description="The places I actually use while learning electronics and hardware, what each one is and why I like it."
   open="resources"
 >
   <h1>Resources</h1>
   {
-    resources.map((r) => (
+    resourceGroups().map((g) => (
       <section>
-        <h2>{r.sectionTitle}</h2>
-        {r.sectionContent.map((s) => (
+        <h2>{g.title}</h2>
+        {g.items.map((r) => (
           <>
-            <h3>{s.title}</h3>
-            <ul>{s.listItems.map((i) => <li><a href={i.href}>{i.title}</a></li>)}</ul>
+            <h3><a href={r.href}>{r.title}</a></h3>
+            <p>{r.summary}</p>
+            {r.note && <p>{r.note}</p>}
           </>
         ))}
       </section>

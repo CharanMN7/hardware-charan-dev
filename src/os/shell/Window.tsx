@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from 'react'
+import { getApp } from '@os/core/apps'
 import { useEnv } from '@os/core/env'
 import { useTheme } from '@os/core/themes'
 import type { WinState } from '@os/core/types'
-import { canClose, closeWin, focus, minimize, setSideOpen, toggleCollapse, toggleMaximize, useIsFocused, useMenus, useWin, useZ } from '@os/core/wm'
+import { canClose, closeWin, focus, minimize, setSideOpen, toggleCollapse, toggleMaximize, useIsFocused, useMenus, useWin, useZ, wm } from '@os/core/wm'
 import { animateClose, animateMinimize, animateOpen, animateRestore, minimizeTarget } from './anim'
 import { makeDoubleTap, NO_DRAG, startMove, startResize, type Edge } from './drag'
 import { HostSlot } from './AppHosts'
@@ -98,7 +99,22 @@ function WindowImpl({ id }: { id: string }) {
   }, [active])
 
   const outline = theme.features.outlineDrag || perf === 'lite'
-  const snap = theme.features.snap
+  // A bare window is an object (a sheet of paper): it doesn't snap into halves of the screen.
+  const bare = !!win && !!getApp(win.appId)?.bare
+  const snap = theme.features.snap && !bare
+
+  // It has no frame to grab either, so a mouse drags it by any part. Fingers scroll it, and drag by the strip on top.
+  useEffect(() => {
+    const el = ref.current
+    if (!bare || !el) return
+    const down = (e: PointerEvent) => {
+      const w = wm.get().wins[id]
+      if (e.pointerType === 'touch' || w?.mode !== 'normal' || w.full || (e.target as Element).closest('.os-titlebar')) return
+      startMove(e as unknown as RPointerEvent, id, el, { outline, snap: false })
+    }
+    el.addEventListener('pointerdown', down)
+    return () => el.removeEventListener('pointerdown', down)
+  }, [bare, id, outline])
 
   // Open animation once, on mount.
   useLayoutEffect(() => {
@@ -188,6 +204,7 @@ function WindowImpl({ id }: { id: string }) {
       data-collapsed={win.collapsed || undefined}
       data-snap={win.snap ?? undefined}
       data-full={win.full || undefined}
+      data-bare={(normal && bare) || undefined}
       data-narrow={narrow || undefined}
       data-side={side}
       style={style}

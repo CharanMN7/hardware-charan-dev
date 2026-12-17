@@ -1,66 +1,30 @@
+/**
+ * Places Charan learns from, shown by the Resources app and /resources.
+ * Add one when it has earned it: `summary` says what it is, `note` is why he likes it.
+ * Groups appear in the order they are first used.
+ */
 export interface Resource {
-  sectionTitle: string;
-  sectionContent: {
-    title: string;
-    listType: 'ol' | 'ul';
-    listItems: {
-      title: string;
-      href: string;
-    }[];
-  }[];
+  title: string;
+  href: string;
+  group: string;
+  summary: string;
+  note?: string;
 }
 
 export const resources: Resource[] = [
   {
-    sectionTitle: 'Electronics Fundamentals',
-    sectionContent: [
-      {
-        title: 'Getting Started',
-        listType: 'ol',
-        listItems: [
-          { title: 'All About Circuits — Textbook', href: 'https://www.allaboutcircuits.com/textbook/' },
-          { title: 'SparkFun Tutorials', href: 'https://learn.sparkfun.com/' },
-        ],
-      },
-      {
-        title: 'Circuit Design',
-        listType: 'ol',
-        listItems: [
-          { title: 'The Art of Electronics (Horowitz & Hill)', href: 'https://artofelectronics.net/' },
-          { title: 'EEVblog — Electronics Engineering Video Blog', href: 'https://www.eevblog.com/' },
-        ],
-      },
-    ],
-  },
-  {
-    sectionTitle: 'PCBs & Embedded Systems',
-    sectionContent: [
-      {
-        title: 'PCB Design',
-        listType: 'ol',
-        listItems: [
-          { title: 'KiCad Documentation', href: 'https://docs.kicad.org/' },
-          { title: 'Rick Hartley — How to Achieve Proper Grounding', href: 'https://www.youtube.com/watch?v=ySuUZEjARPY' },
-        ],
-      },
-      {
-        title: 'Microcontrollers & Firmware',
-        listType: 'ul',
-        listItems: [
-          { title: 'Arduino Documentation', href: 'https://docs.arduino.cc/' },
-          { title: 'ESP32 — Espressif Docs', href: 'https://docs.espressif.com/' },
-          { title: 'PlatformIO — Embedded IDE', href: 'https://platformio.org/' },
-        ],
-      },
-      {
-        title: 'Communities',
-        listType: 'ul',
-        listItems: [
-          { title: 'r/PrintedCircuitBoard', href: 'https://www.reddit.com/r/PrintedCircuitBoard/' },
-          { title: 'r/esp32', href: 'https://www.reddit.com/r/esp32/' },
-          { title: 'Hackaday', href: 'https://hackaday.com/' },
-        ],
-      },
-    ],
+    title: 'Hackster.io',
+    href: 'https://www.hackster.io/',
+    group: 'Communities',
+    summary:
+      'A community of more than 2 million people who build hardware and share how they did it: the write-up, the parts list, the schematics and the code. It also runs competitions, usually around a board or a theme. Pitch an idea early and you can often get the hardware for free, then submit what you built for prizes.',
+    note: 'I like it for the cool competitions it hosts.',
   },
 ];
+
+/** Resources by group, in order. */
+export function resourceGroups(list: Resource[] = resources): { title: string; items: Resource[] }[] {
+  const groups = new Map<string, Resource[]>();
+  for (const r of list) groups.set(r.group, [...(groups.get(r.group) ?? []), r]);
+  return [...groups].map(([title, items]) => ({ title, items }));
+}

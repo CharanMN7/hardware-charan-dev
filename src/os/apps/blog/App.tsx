@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { saveWindowArgs, useWindowMenus, useWindowTitle } from '@os/core/appkit'
 import { useEnv } from '@os/core/env'
 import { notify } from '@os/core/notify'
+import { Icon } from '@os/core/themes'
 import type { AppProps, MenuSpec } from '@os/core/types'
 import { Button, Input, Sidebar, SidebarItem } from '@os/ui'
 import { formatDate, loadPost, loadPosts, type PostBody, type PostMeta } from './data'
@@ -49,8 +50,17 @@ export default function Blog({ winId, args }: AppProps) {
     if (!slug && posts?.length && !phone) setSlug(posts[0].slug)
   }, [posts, slug, phone])
 
+  // A saved window or an old link can name a post that has since been taken down: back to the list.
+  const gone = !!slug && !!posts && !posts.some(p => p.slug === slug)
   useEffect(() => {
-    if (!slug) {
+    if (!gone) return
+    setSlug(null)
+    saveWindowArgs(winId, { slug: undefined })
+    if (location.pathname.startsWith('/blog/')) history.replaceState(null, '', `/blog${location.search}`)
+  }, [gone, winId])
+
+  useEffect(() => {
+    if (!slug || gone) {
       setBody(null)
       return
     }
@@ -69,7 +79,7 @@ export default function Blog({ winId, args }: AppProps) {
     return () => {
       live = false
     }
-  }, [slug, winId])
+  }, [slug, gone, winId])
 
   // Closing the window takes the address bar back to the desktop.
   useEffect(
@@ -164,7 +174,7 @@ export default function Blog({ winId, args }: AppProps) {
               <span className="blog-item-desc">{p.description}</span>
             </li>
           ))}
-          {posts && shown.length === 0 && <li className="blog-empty os-hint">No posts match.</li>}
+          {posts && shown.length === 0 && <li className="blog-empty os-hint">{posts.length ? 'No posts match.' : 'No posts yet.'}</li>}
           {!posts && !failed && <li className="blog-empty os-hint">Loading…</li>}
           {failed && <li className="blog-empty os-hint">Couldn’t load the posts.</li>}
         </ul>
@@ -202,7 +212,12 @@ export default function Blog({ winId, args }: AppProps) {
         ) : (
           slug && <p className="os-hint blog-loading">Loading…</p>
         )}
-        {!slug && !phone && posts?.length === 0 && <p className="os-hint">No posts yet.</p>}
+        {!slug && !phone && posts?.length === 0 && (
+          <div className="blog-none">
+            <Icon name="blog" size={64} />
+            <p>No posts yet. New ones are on the way.</p>
+          </div>
+        )}
       </article>
     </div>
     </div>

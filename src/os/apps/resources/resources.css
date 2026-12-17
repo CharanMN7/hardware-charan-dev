@@ -6,20 +6,23 @@
 .res-bar { flex: none; display: flex; gap: 8px; padding: 10px 14px; }
 .res-bar > .os-input { flex: 1; min-width: 0; max-width: 320px; margin-left: auto; }
 .res-scroll { flex: 1; min-height: 0; overflow: auto; padding: 4px 18px 24px; }
-.res-group + .res-group { margin-top: 18px; }
-.res-group-title { margin: 6px 0 4px; font-size: 1.25em; }
-.res-list-title { margin: 12px 0 8px; font-size: .78em; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--os-fg-muted); }
-.res-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.res-group + .res-group { margin-top: 22px; }
+.res-group-title { margin: 6px 0 10px; font-size: 1.25em; }
+.res-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
+.res-cards > li { display: grid; }
 .res-card {
-  display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 54px;
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px;
   border: 1px solid var(--os-border); border-radius: calc(var(--os-radius, 6px) * 1.6);
   background: var(--os-bg-2); color: var(--os-fg); text-decoration: none;
 }
 .res-card:hover { border-color: var(--os-accent); }
 .res-card:focus-visible { outline: none; box-shadow: var(--os-focus); }
+.res-card-head { display: flex; align-items: center; gap: 10px; }
 .res-card-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--os-field-bg); color: var(--os-accent); }
 .res-card-text { display: flex; flex-direction: column; min-width: 0; }
 .res-card-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .res-card-host { font-size: .85em; color: var(--os-fg-muted); }
 .res-card-go { margin-left: auto; color: var(--os-fg-muted); }
+.res-card-summary { max-width: 62ch; line-height: 1.5; text-wrap: pretty; }
+.res-card-note { max-width: 62ch; padding-top: 10px; border-top: 1px solid var(--os-border); line-height: 1.5; color: var(--os-fg-muted); }
 .res-empty { padding: 20px 0; }

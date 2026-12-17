@@ -29,6 +29,8 @@
 .blog-chip:hover { border-color: var(--os-accent); }
 .blog-cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: calc(var(--os-radius, 6px) * 2); margin: 0 0 22px; }
 .blog-loading { text-align: center; padding-top: 40px; }
+.blog-none { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; color: var(--os-fg-muted); }
+.blog-none p { margin: 0; }
 .blog-back { margin: -12px 0 8px -8px; }
 
 /* Inkform prose, in the theme's colours and type. */

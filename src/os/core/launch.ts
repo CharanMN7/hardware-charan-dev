@@ -37,15 +37,18 @@ export function handlePageLaunch(root: HTMLElement) {
   openApp(app, args)
 }
 
+/** The app a first-time visitor sees open. */
+const FIRST_APP = 'parts'
+
 /**
- * First visit to the desktop (/) with nothing restored: open the Blog and
+ * First visit to the desktop (/) with nothing restored: open FIRST_APP and
  * say hello once. Later visits start where the visitor left off.
  */
 function welcome() {
   if (settings.get().onboarded || ephemeral) return
   updateSettings({ onboarded: true })
   if (Object.keys(wm.get().wins).length) return
-  openApp('blog')
+  openApp(FIRST_APP)
   void import('./notify').then(({ notify }) =>
     notify({
       title: 'Welcome to Hardware with Charan',

@@ -21,6 +21,7 @@ const jsonLd = [
 <Desktop title="Blog" description={description} jsonLd={jsonLd} open="blog">
   <h1>Blog</h1>
   <p>{description}</p>
+  {posts.length === 0 && <p>No posts yet.</p>}
   <ul>
     {posts.map((p) => <li><a href={`/blog/${p.slug}`}>{p.title}</a>{p.description ? ` — ${p.description}` : ''}</li>)}
   </ul>
