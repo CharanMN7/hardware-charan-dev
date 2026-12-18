@@ -1,6 +1,6 @@
 # Hardware with Charan
 
-A public learning journal for exploring electronics and hardware, built as a desktop in the browser: the blog, resources, a 3D parts cabinet, the courses and a project checklist are apps that open in windows. The look is **Glass**, modelled on the latest macOS with original artwork, and you can make it yours in Settings (light/dark, accent colour, glass level, wallpaper, Dock). Static [Astro](https://astro.build) + React, deployed as an assets-only Cloudflare Worker. The blog is [Inkform](https://github.com/inkform-dev/framework)'s, through `@inkform/astro`.
+A public learning journal for exploring electronics and hardware, built as a desktop in the browser: the blog, resources, a 3D parts cabinet, the courses and a project checklist are apps that open in windows. It opens in **Glass**, modelled on the latest macOS with original artwork, and every theme of the [os](https://os.devsforfun.com) desktop is one click away in Settings (retro, exp, OS 7, new os, Glass, Tron), along with light/dark, accent colour, glass level, wallpaper and Dock. Static [Astro](https://astro.build) + React, deployed as an assets-only Cloudflare Worker. The blog is [Inkform](https://github.com/inkform-dev/framework)'s, through `@inkform/astro`.
 
 ## Quick start
 
@@ -21,7 +21,10 @@ Open [http://localhost:4321](http://localhost:4321).
 | `npm run build` | Build the static site into `dist/` |
 | `npm run preview` | Serve `dist/` locally |
 | `npm run check` | Type-check `.astro` and `.ts` files |
-| `npm run photos -- add …` | Resize photos and put them in the Gallery (R2); see the top of `scripts/photos.mjs` |
+| `npm run photos -- add …` | Resize photos and put them in the Gallery (R2); see the top of `src/os/scripts/photos.mjs` |
+| `npm run os:sync` | Copy the desktop engine (`src/os`) from the os repo (`../os`, main) |
+| `npm run os:check` | Fail if `src/os` differs from what was synced (`build` runs it) |
+| `npm run size` | Bundle budgets for the last build |
 | `npm run cf:preview` | Build, then serve `dist/` through Cloudflare's asset router (`wrangler dev`) |
 | `npm run cf:deploy` | Build and deploy by hand (`wrangler deploy`) |
 
@@ -33,13 +36,12 @@ content/courses/     # courses, one self-contained HTML file each
 docs/design/         # the Glass theme's design research and static sample
 public/              # icons, manifest, Cloudflare _headers and _redirects
 src/
-  pages/             # /, /blog, /blog/<slug>, /resources, /parts, /parts/<id>, /courses, /courses/<slug>, /checklist, /gallery, 404, rss.xml, robots.txt, data/*.json, course-files/<slug>
-  layouts/Desktop.astro  # head + SEO, pre-paint boot script, static content, desktop root
-  os/                # the desktop (React), ported from github.com/devsForFun/os
-    core/            # state, settings, window manager, themes, apps, virtual files
-    shell/, ui/      # shell parts and the controls apps are built from
-    themes/glass/    # the Glass theme
-    apps/            # blog, resources, parts, courses, checklist, gallery, about + files, notes, terminal, paint, calculator, clock, settings, trash
+  os/                # THE ENGINE: the desktop (React), its themes, engine apps (Blog, Gallery, Files, Notes, Terminal…)
+                     # and the Astro layer. A copy of github.com/devsForFun/os's src/os (npm run os:sync); never edit it here.
+  site/              # this site: config.ts (name, default theme, Dock order, welcome, terminal, About),
+                     # apps/ (parts, courses, resources, checklist), themes/<id>/ (the parts icon per theme), terminal.ts
+  pages/             # /, 404, /resources, /parts, /parts/<id>, /courses, /courses/<slug>, /checklist, data/courses.json, course-files/<slug>
+                     # (the engine adds /blog, /blog/<slug>, /gallery, rss.xml, robots.txt, data/posts*.json)
   data/resources.ts  # the Resources app's links
   data/parts.ts      # the Parts Cabinet's inventory
   lib/courses.ts     # reads content/courses/*.html at build
@@ -49,7 +51,7 @@ Each URL opens the desktop with its app: `/blog/<slug>` opens that post in the B
 
 ## Parts Cabinet
 
-Every part on the bench, in `src/data/parts.ts`: a kind, a label for the drawer tape, what it is, what it's good for, specs and notes. The app shows them as a 3D cabinet of drawers (three.js, loaded on demand), an icon grid or a sortable list, with an Info pane per part; `/parts/<id>` links to one. Each part's picture is drawn in code (`src/os/apps/parts/drawings.ts`), so a new part needs either a new drawing or an existing `icon`.
+Every part on the bench, in `src/data/parts.ts`: a kind, a label for the drawer tape, what it is, what it's good for, specs and notes. The app shows them as a 3D cabinet of drawers (three.js, loaded on demand), an icon grid or a sortable list, with an Info pane per part; `/parts/<id>` links to one. Each part's picture is drawn in code (`src/site/apps/parts/drawings.ts`), so a new part needs either a new drawing or an existing `icon`.
 
 ## Courses
 
@@ -57,7 +59,7 @@ Courses are self-contained HTML files in `content/courses/`; adding one is dropp
 
 ## Gallery
 
-Photos by Charan, in an R2 bucket at `photos.charan.dev` that os.devsforfun.com's Gallery reads too. Add some with `npm run photos -- add ~/Pictures/bench --album "Workbench"`: the script resizes them, strips their metadata and updates the index, and both sites show them without a deploy. `--site hardware` or `--site os` keeps a photo to one of them.
+Photos by Charan, in an R2 bucket at `photos.charan.dev` that os.devsforfun.com's and swe.charan.dev's Galleries read too. Add some with `npm run photos -- add ~/Pictures/bench --album "Workbench"`: the script resizes them, strips their metadata and updates the index, and the sites show them without a deploy. Photos added here are shared with os.devsforfun.com; `--site hardware` keeps one to this site (`--site` takes any site ids, comma-separated).
 
 ## Blog
 
@@ -118,7 +120,7 @@ Node comes from `.nvmrc` (Workers Builds would otherwise use Node 24). Every pus
 - `build.format: 'file'` writes `blog.html`; `html_handling: "drop-trailing-slash"` serves it at `/blog`, the URL shape the Next.js site had.
 - Any URL ending in a slash, unknown ones included, 308s to the clean URL with its query kept, through two generic rules in `public/_redirects` (`/:a/` and `/:a/:b/`; no URL is deeper than `/blog/<slug>`), as Next did. `.html` URLs redirect to the clean URL (Next answered 404).
 - Unknown paths get `404.html` with a 404 status (`not_found_handling: "404-page"`).
-- `public/_headers` caches `/_astro/*` for a year (immutable), adds basic security headers, and sends `X-Robots-Tag: noindex` on the `*.workers.dev` address and preview URLs so only `hardware.charan.dev` gets indexed.
+- `public/_headers` caches `/assets/*` for a year (immutable), adds basic security headers, and sends `X-Robots-Tag: noindex` on the `*.workers.dev` address and preview URLs so only `hardware.charan.dev` gets indexed.
 
 ## License
 
