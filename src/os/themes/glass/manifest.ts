@@ -1,4 +1,5 @@
 import type { ThemeManifest } from '@os/core/types'
+import boot from './boot'
 
 export default {
   id: 'glass',
@@ -8,6 +9,6 @@ export default {
     accent: '#0088ff',
     chrome: 'rgb(250 250 252 / .7)',
   },
-  themeColor: { light: '#f2f2f2', dark: '#1e1e1e' },
+  themeColor: boot.themeColor,
   load: () => import('./index'),
 } satisfies ThemeManifest

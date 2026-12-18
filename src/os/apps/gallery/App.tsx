@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react'
-import { saveWindowArgs, useWindowMenus, useWindowTitle } from '@os/core/appkit'
+import { saveWindowArgs, useAddress, useWindowMenus, useWindowTitle } from '@os/core/appkit'
 import { useEnv } from '@os/core/env'
 import { Icon } from '@os/core/themes'
 import type { AppProps, MenuItem, MenuSpec } from '@os/core/types'
+import { appStyle } from '@os/core/styles'
 import { Button, Range, Select, StatusBar, StatusCell, Toolbar, ToolbarButton, ToolbarGroup } from '@os/ui'
 import { caption, loadLibrary, source, type Photo } from './library'
-import './gallery.css'
+import css from './gallery.css?inline'
+
+appStyle('gallery', css)
 
 /**
  * Gallery: the photo library as a wall of justified rows, and one photo at a
@@ -69,13 +72,8 @@ export default function Gallery({ winId, args }: AppProps) {
     }
   }, [photo])
 
-  // hardware.charan.dev: the address bar follows the window, like the site's other apps.
-  useEffect(() => {
-    if (location.pathname !== '/gallery') history.replaceState(null, '', `/gallery${location.search}`)
-    return () => {
-      if (location.pathname === '/gallery') history.replaceState(null, '', `/${location.search}`)
-    }
-  }, [])
+  // The address bar follows the window, like every app with its own page.
+  useAddress('/gallery')
 
   useWindowTitle(winId, photo?.title ?? (album || 'Gallery'))
   useWindowMenus(

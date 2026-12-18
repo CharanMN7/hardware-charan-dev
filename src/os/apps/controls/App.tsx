@@ -4,11 +4,14 @@ import { notify } from '@os/core/notify'
 import { openMenu, shortcutLabel } from '@os/core/popups'
 import { Icon } from '@os/core/themes'
 import { ICON_NAMES, type AppProps } from '@os/core/types'
+import { appStyle } from '@os/core/styles'
 import {
   Button, Checkbox, Field, Group, Input, Kbd, List, ListItem, Progress, Radio, Range, Segmented, Select, Sep,
   Sidebar, SidebarItem, StatusBar, StatusCell, Switch, TabPanel, Tabs, TextArea, Toolbar, ToolbarButton, ToolbarSep,
 } from '@os/ui'
-import './controls.css'
+import css from './controls.css?inline'
+
+appStyle('controls', css)
 
 /** Every primitive of the DOM contract, in every state, for theme work. */
 export default function Controls({ winId }: AppProps) {

@@ -1,12 +1,14 @@
-import type { IconComponent, IconName } from '@os/core/types'
+import type { BaseIconName, IconComponent } from '@os/core/types'
+import { tronIcon } from './icon-kit'
 
 /**
  * Tron icons: lit line glyphs on a 64 grid, drawn in currentColor (the grid
  * colour, with a glow from theme.css). At app-icon sizes they sit in a
  * chamfered frame, like the artifact's Dock and desktop; small ones (menus,
- * sidebars) are the bare glyph.
+ * sidebars) are the bare glyph. Drawn with the kit (icon-kit.tsx) a site uses
+ * for its own icons.
  */
-const D: Record<IconName, string> = {
+const D: Record<BaseIconName, string> = {
   computer: 'M8 12h48v32H8z M24 54h16 M32 44v10 M14 18h36',
   folder: 'M7 16h19l5 6h26v28H7z M7 26h50',
   'folder-open': 'M5.5 16h19l5 6h22v6 M5.5 50V16 M5.5 50l8-22h45l-8 22z',
@@ -34,43 +36,10 @@ const D: Record<IconName, string> = {
   app: 'M15 7h42v43l-7 7H7V15z M18 18h10v10H18z M36 18h10v10H36z M18 36h10v10H18z M36 36h10v10H36z',
   blog: 'M46 8l10 10-28 28-14 4 4-14z M40 14l10 10 M10 56h44',
   resources: 'M18 8h28v48L32 46 18 56z M24 18h16 M24 26h16',
-  parts: 'M8 8h48v48H8z M8 24h48 M8 40h48 M32 8v48 M16 16h8 M40 16h8 M16 32h8 M40 32h8 M16 48h8 M40 48h8',
   courses: 'M4 24l28-12 28 12-28 12z M16 30v12c8 6 24 6 32 0V30 M58 25v14',
   checklist: 'M14 12l4 4 4-4 4 4 4-4 4 4 4-4 4 4 4-4 4 4v42H14z M20 27l3 3 5-6 M34 28h10 M20 41l3 3 5-6 M34 42h10',
   link: 'M26 38l12-12 M23 31l-7 7a7 7 0 0 0 10 10l7-7 M41 33l7-7a7 7 0 0 0-10-10l-7 7',
+  projects: 'M32 6l24 12v28L32 58 8 46V18z M8 18l24 12 24-12 M32 30v28 M20 12l24 12v8',
 }
 
-/** The chamfered frame app icons sit in (corners cut top-left and bottom-right). */
-const FRAME = 'M14 2h48v48l-12 12H2V14z'
-
-function make(name: IconName): IconComponent {
-  const d = D[name] ?? D.app
-  return function TronIcon({ size = 32, className }) {
-    const framed = size >= 28
-    return (
-      <svg
-        className={`t-icon${className ? ` ${className}` : ''}`}
-        data-framed={framed || undefined}
-        width={size}
-        height={size}
-        viewBox="0 0 64 64"
-        fill="none"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        aria-hidden
-      >
-        {framed ? (
-          <>
-            <path d={FRAME} className="t-icon-frame" strokeWidth={2} fill="currentColor" fillOpacity={0.07} />
-            <path d={d} strokeWidth={3.4} transform="translate(15 15) scale(.53)" />
-          </>
-        ) : (
-          <path d={d} strokeWidth={4} />
-        )}
-      </svg>
-    )
-  }
-}
-
-export const icons = Object.fromEntries((Object.keys(D) as IconName[]).map(n => [n, make(n)])) as Record<IconName, IconComponent>
+export const icons = Object.fromEntries((Object.keys(D) as BaseIconName[]).map(n => [n, tronIcon(D[n])])) as Record<BaseIconName, IconComponent>

@@ -51,7 +51,7 @@ const AppPortal = memo(function AppPortal({ id }: { id: string }) {
   // Minimized apps stay fully mounted (the frame hides them with display:none).
   // We deliberately do NOT use <Activity mode="hidden">: it runs every effect
   // cleanup on hide, which wiped Paint's canvas and reset Notes. Apps that run
-  // loops pause themselves with useWindowVisible() from @/core/appkit.
+  // loops pause themselves with useWindowVisible() from @os/core/appkit.
   // Same element identity unless the app or its args change: moving, focusing
   // or retitling the window never re-renders the app.
   const element = useMemo(() => {

@@ -1,0 +1,32 @@
+---
+/** /blog: the Blog app, with the post list as static HTML underneath. */
+import { getBlogPosts } from '@inkform/astro/blog';
+import { site } from '../../core/site';
+import Desktop from '../Desktop.astro';
+
+const posts = await getBlogPosts();
+const title = site.blog?.title ?? 'Blog';
+const description = site.blog?.description ?? `Posts from ${site.name}.`;
+const url = new URL('/blog', site.url).toString();
+const author = site.author ? { '@type': site.author.type ?? 'Person', name: site.author.name, url: site.author.url } : undefined;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Blog',
+    name: `${site.name} — ${title}`,
+    url,
+    description,
+    author,
+    blogPost: posts.map((p) => ({ '@type': 'BlogPosting', headline: p.title, url: new URL(`/blog/${p.slug}`, site.url).toString(), datePublished: p.date || undefined })),
+  },
+];
+---
+
+<Desktop title={title} description={description} jsonLd={jsonLd} open="blog">
+  <h1>{title}</h1>
+  <p>{description}</p>
+  {posts.length === 0 && <p>No posts yet.</p>}
+  <ul>
+    {posts.map((p) => <li><a href={`/blog/${p.slug}`}>{p.title}</a>{p.description ? ` — ${p.description}` : ''}</li>)}
+  </ul>
+</Desktop>

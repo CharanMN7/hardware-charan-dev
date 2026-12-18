@@ -7,9 +7,12 @@ import { shortcutLabel } from '@os/core/popups'
 import { useTheme } from '@os/core/themes'
 import type { AppProps, MenuSpec } from '@os/core/types'
 import { openApp, useIsFocused } from '@os/core/wm'
+import { appStyle } from '@os/core/styles'
 import { Button } from '@os/ui'
 import { alive, banner, CAP, complete, history, promptFor, pushHistory, resolve, run, terminalName, USER, type Line, type LineData, type Prompt, type Session, type Style } from './shell'
-import './terminal.css'
+import css from './terminal.css?inline'
+
+appStyle('terminal', css)
 
 /** Terminal surface per theme: a black console (exp, OS 7), a dark ink panel (new os, glass), paper (retro and any future theme). */
 type Look = 'console' | 'dark' | 'paper'

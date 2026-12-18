@@ -49,3 +49,7 @@
 [data-form="phone"] .blog-root { grid-template-columns: 1fr; }
 [data-form="phone"] .blog-root[data-reading] > .blog-list { display: none; }
 [data-form="phone"] .blog-root:not([data-reading]) > .blog-reader { display: none; }
+
+/* exp: windows of that era read on white; the warm grey is for dialogs and bars. */
+[data-theme="exp"] .blog-reader { background: var(--os-field-bg); }
+[data-theme="exp"] .blog-chip { border-radius: var(--os-radius); }

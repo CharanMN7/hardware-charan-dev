@@ -40,3 +40,6 @@
 [data-form="phone"] .gal-tile { border-radius: 0; }
 [data-perf="lite"] .gal-root img { transition: none; }
 @media (prefers-reduced-motion: reduce) { .gal-root img { transition: none; } }
+
+/* exp: windows of that era read on white; the warm grey is for dialogs and bars. */
+[data-theme="exp"] :is(.gal-root, .gal-stage) { background: var(--os-field-bg); }

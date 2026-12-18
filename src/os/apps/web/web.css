@@ -1,0 +1,149 @@
+/* Web: layout only. Surfaces, borders and text colours are theme tokens or primitive skins. */
+.web-root {
+  position: relative; flex: 1; min-height: 0; height: 100%;
+  display: flex; flex-direction: column; background: var(--os-bg); color: var(--os-fg);
+}
+.web-glyph { display: block; flex: none; }
+
+/* ------------------------------------------------------------- home */
+.web-home { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.web-home-inner {
+  width: 100%; max-width: 760px; margin: 0 auto; padding: clamp(16px, 7vh, 64px) 20px 28px;
+  display: flex; flex-direction: column; gap: 22px;
+}
+.web-hero { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.web-hero-icon { display: grid; place-items: center; line-height: 0; }
+
+.web-addr { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; width: 100%; margin: 0; }
+.web-addr > .os-input { flex: 1; min-width: 0; }
+.web-hero .web-addr { max-width: 600px; }
+.web-hero .web-addr > .os-input { min-height: max(32px, var(--os-hit)); }
+/* iOS zooms into fields under 16px. */
+[data-input="touch"] .web-addr > .os-input { font-size: max(16px, 1em); }
+
+.web-mode { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.web-mode > .os-hint { margin: 0; max-width: 56ch; }
+
+.web-section { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 600px; margin: 0 auto; }
+.web-section-head { display: flex; align-items: center; gap: 8px; min-height: var(--os-hit); }
+.web-section-head > h3 { flex: 1; margin: 0; font-size: 1.08em; font-weight: 700; }
+
+.web-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px 6px;
+}
+.web-cell { position: relative; min-width: 0; }
+.web-tile {
+  width: 100%; min-height: max(var(--os-hit), 88px); display: flex; flex-direction: column; align-items: center; gap: 7px;
+  margin: 0; padding: 8px 4px; border: 0; border-radius: var(--os-radius); background: none; color: inherit; text-align: center;
+}
+.web-tile:focus-visible { outline: 2px solid var(--os-accent); outline-offset: 1px; }
+@media (hover: hover) {
+  .web-tile:hover { background: var(--os-selection-bg); color: var(--os-selection-fg); }
+}
+.web-tile-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The plate: favicon or letter on a token surface; corners follow the theme's radius (square in retro). */
+.web-plate {
+  position: relative; width: 56px; height: 56px; flex: none; display: grid; place-items: center; overflow: hidden;
+  border-radius: calc(var(--os-radius, 6px) * 1.75); background: var(--os-bg-2); border: 1px solid var(--os-border);
+}
+.web-plate > img { width: 32px; height: 32px; display: block; }
+/* Favicons are drawn for light pages (GitHub's is black): in dark schemes a loaded icon sits on a light plate.
+   Mixed from white, not the text colour: themes with no dark look (retro, exp, OS 7) keep black text in a dark scheme. */
+[data-scheme="dark"] .web-plate[data-state="ok"] { background: color-mix(in srgb, #fff 88%, var(--os-bg)); border-color: transparent; }
+.web-plate[data-state="loading"] > img { position: absolute; opacity: 0; }
+.web-letter { font-family: var(--os-font); font-size: 24px; font-weight: 700; line-height: 1; color: var(--os-accent); }
+.web-plate-add { border-style: dashed; color: var(--os-fg-muted); background: transparent; }
+
+/* Edit mode: a visible remove badge (no hover-only affordance), 44px target on touch. */
+.web-remove {
+  position: absolute; top: 2px; left: calc(50% - 38px); z-index: 1; width: 22px; height: 22px; padding: 0;
+  display: grid; place-items: center; border: 1px solid var(--os-border); border-radius: 50%;
+  background: var(--os-fg); color: var(--os-bg);
+}
+[data-input="touch"] .web-remove::before { content: ""; position: absolute; inset: -11px; }
+.web-grid[data-editing] .web-plate { opacity: .85; }
+
+/* ------------------------------------------------------------- page */
+.web-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.web-page > .os-toolbar { flex: none; display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; }
+.web-page > .os-toolbar > .os-toolbar-btn { flex: none; justify-content: center; min-width: 28px; }
+.web-page > .os-toolbar .web-addr { margin: 0 4px; }
+[data-input="touch"] .web-page > .os-toolbar > .os-toolbar-btn { min-width: 44px; min-height: 44px; }
+
+.web-note {
+  flex: none; display: flex; align-items: center; gap: 8px; margin: 0; padding: 3px 4px 3px 10px;
+  background: var(--os-bg-2); border-bottom: 1px solid var(--os-border); color: var(--os-fg-muted); font-size: .92em;
+}
+.web-note > span { flex: 1; min-width: 0; }
+.web-linkbtn { display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; text-decoration: underline; cursor: pointer; }
+
+.web-frame-wrap { position: relative; flex: 1; min-height: 0; background: var(--os-field-bg); }
+.web-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.web-progress { position: absolute; z-index: 1; top: 0; left: 0; right: 0; pointer-events: none; }
+.web-progress > .os-progress { margin: 0; border-radius: 0; }
+
+/* Phone: address on top, controls in a bottom bar (thumb reach), like a phone browser. */
+.web-root[data-form="phone"] .web-page > .os-toolbar:last-child { justify-content: space-around; border-top: 1px solid var(--os-border); }
+.web-root[data-form="phone"] .web-page > .os-toolbar:first-child { padding: 6px 8px; }
+.web-root[data-form="phone"] .web-home-inner { padding: 16px 14px 24px; gap: 18px; }
+.web-root[data-form="phone"] .web-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; }
+.web-root[data-form="phone"] .web-plate { width: 60px; height: 60px; border-radius: calc(var(--os-radius, 6px) * 2); }
+.web-root[data-form="phone"] .web-remove { left: calc(50% - 40px); }
+
+/* ----------------------------------------------------------- dialog */
+.web-modal {
+  position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px;
+  background: color-mix(in srgb, var(--os-bg) 55%, transparent);
+}
+.web-modal > .os-dialog.web-dialog {
+  display: flex; flex-direction: column; gap: 12px; width: min(380px, 100%); margin: 0; padding: 18px;
+  background: var(--os-bg); color: var(--os-fg); border: 1px solid var(--os-border);
+  border-radius: var(--os-radius-window); box-shadow: var(--os-shadow-menu);
+}
+.web-dialog-title { margin: 0; font-size: 1.08em; font-weight: 700; }
+.web-dialog .os-field { display: flex; flex-direction: column; gap: 4px; }
+.web-dialog .os-field > .os-input { width: 100%; }
+.web-dialog .os-hint { color: var(--os-danger); }
+.web-dialog .os-dialog-actions { display: flex; align-items: center; gap: 8px; }
+.web-dialog-spacer { flex: 1; }
+
+/* os web helper: banner buttons, home card, setup guide */
+.web-note > .os-btn { flex: none; }
+.web-root { position: relative; }
+.web-helper-card {
+  display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 14px;
+  border: 1px solid var(--os-border); border-radius: var(--os-radius, 6px); background: var(--os-bg-2);
+}
+.web-helper-card > div { flex: 1; min-width: 0; }
+.web-helper-card p { margin: 2px 0 0; }
+.web-setup {
+  position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; overflow: auto;
+  background: color-mix(in srgb, var(--os-bg) 60%, transparent);
+}
+.web-setup > .os-dialog.web-setup-card {
+  display: flex; flex-direction: column; gap: 12px; width: min(560px, 100%); margin: 0; padding: 20px;
+  background: var(--os-bg); color: var(--os-fg); border: 1px solid var(--os-border);
+  border-radius: var(--os-radius-window); box-shadow: var(--os-shadow-menu);
+}
+.web-setup-card:focus { outline: none; }
+.web-setup-title { margin: 0; font-size: 1.2em; font-weight: 700; }
+.web-setup-card p { margin: 0; }
+.web-setup-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 10px; }
+.web-setup-steps > li { counter-increment: step; display: flex; align-items: center; gap: 12px; }
+.web-setup-steps > li::before {
+  content: counter(step); flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--os-accent); color: var(--os-accent-fg); font-weight: 700; font-size: .9em;
+}
+.web-setup-steps > li[data-done]::before { content: "✓"; }
+.web-setup-step { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.web-setup-step code { font-family: var(--os-font-mono); font-size: .95em; user-select: all; }
+.web-setup-steps > li > .os-btn { flex: none; text-decoration: none; }
+.web-setup-wait { display: flex; align-items: center; gap: 8px; color: var(--os-fg-muted); }
+.web-setup-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--os-border); border-top-color: var(--os-accent); animation: web-spin .9s linear infinite; }
+@keyframes web-spin { to { transform: rotate(360deg); } }
+.web-setup-done { color: var(--os-fg); font-weight: 600; }
+.web-setup-fine { font-size: .9em; }
+.web-setup-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+[data-form="phone"] .web-setup-steps > li { flex-wrap: wrap; }

@@ -1,12 +1,23 @@
+import { site } from '@os/core/site'
+
 /**
  * The photo library: one public index plus resized WebP copies in a Cloudflare
- * R2 bucket, shared by os.devsforfun.com and hardware.charan.dev. Adding a
- * photo (`npm run photos` in the hardware repo) needs no deploy of either site.
+ * R2 bucket, shared by every desktop site (os.devsforfun.com,
+ * hardware.charan.dev, swe.charan.dev). Adding a photo (`npm run photos -- add`
+ * in any of the repos) needs no deploy.
  */
 export const PHOTOS_URL = 'https://photos.charan.dev'
 
-/** This site's name in the index. */
-const SITE = 'hardware'
+/** This site's key in the index (SiteConfig gallery.site, default its id). */
+const SITE = site.gallery?.site ?? site.id
+/** Photos with no site are the shared ones (os and hardware show them; SiteConfig gallery.shared). */
+const SHARED = site.gallery?.shared ?? true
+
+/** Is a photo for this site? `site` is one key or several. */
+export function isForSite(p: { site?: string | string[] }, key = SITE, shared = SHARED): boolean {
+  if (!p.site || (Array.isArray(p.site) && !p.site.length)) return shared
+  return Array.isArray(p.site) ? p.site.includes(key) : p.site === key
+}
 
 export interface Photo {
   /** Content hash, so a photo's addresses never change meaning and can be cached for good. */
@@ -24,8 +35,8 @@ export interface Photo {
   album?: string
   /** YYYY-MM-DD */
   taken?: string
-  /** The only site that shows it; without one, both do. */
-  site?: string
+  /** The sites that show it (one key or a list); without one, the sites that show shared photos do. */
+  site?: string | string[]
 }
 
 const url = (p: Photo, w: number) => `${PHOTOS_URL}/${p.id}/${w}.webp`
@@ -46,7 +57,7 @@ export function loadLibrary(): Promise<Photo[]> {
       if (!r.ok) throw new Error(`photo index: ${r.status}`)
       return r.json() as Promise<{ photos: Photo[] }>
     })
-    .then(d => d.photos.filter(p => !p.site || p.site === SITE))
+    .then(d => d.photos.filter(p => isForSite(p)))
     .catch(e => {
       library = null
       throw e

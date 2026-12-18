@@ -1,5 +1,8 @@
-import { useId, type CSSProperties, type ReactNode } from 'react'
-import type { IconComponent, IconName } from '@os/core/types'
+import { useId, type CSSProperties } from 'react'
+import type { BaseIconName, IconComponent } from '@os/core/types'
+import { glassIcon, glassObject, M, Mk, P, Pk, S, Sk, stop, tile, uid, v, W, W55, type GlassTile, type GlyphSpec } from './icon-kit'
+
+export { appIcon, Glyph, type GlyphSpec } from './icon-kit'
 
 /**
  * Glass icons, all original drawings (spec 8):
@@ -19,8 +22,8 @@ import type { IconComponent, IconName } from '@os/core/types'
  * - Object icons (folders, documents, trash, disk) keep their real shapes, in
  *   the same layered style.
  *
- * `appIcon()` builds a new tile in the same style for apps this set doesn't
- * cover (another site can add its own icons with it).
+ * Every icon goes through the kit (icon-kit.tsx: glassIcon, glassObject,
+ * Glyph and the colour hooks), which is also how a site draws its own apps.
  */
 
 /* ------------------------------------------------------------ line glyphs (16 grid) */
@@ -76,24 +79,13 @@ export const G = {
   spark: { d: 'M8 1.6l1.3 4.1 4.1 1.3-4.1 1.3L8 12.4 6.7 8.3 2.6 7l4.1-1.3z' },
   note: { d: 'M10.4 2.2 13.8 5.6 6.6 12.8l-4 1 1-4zM9 3.6l3.4 3.4' },
   arrow: { d: 'M2.8 8h10.4M9 3.8 13.2 8 9 12.2' },
-  /* hardware.charan.dev's own apps */
+  /* the shared vocabulary's apps */
   bookmark: { d: 'M4.6 1.8h6.8a1.2 1.2 0 0 1 1.2 1.2v11.2L8 11.4l-4.6 2.8V3a1.2 1.2 0 0 1 1.2-1.2z' },
-  drawers: { d: 'M3 1.8h10a1.2 1.2 0 0 1 1.2 1.2v10a1.2 1.2 0 0 1-1.2 1.2H3A1.2 1.2 0 0 1 1.8 13V3A1.2 1.2 0 0 1 3 1.8zM1.8 6.1h12.4M1.8 10.1h12.4M6.6 4h2.8M6.6 8.1h2.8M6.6 12.1h2.8' },
   cap: { d: 'M8 2.6 1.4 6 8 9.4 14.6 6zM4.2 7.5v3.3c0 .9 1.7 2.2 3.8 2.2s3.8-1.3 3.8-2.2V7.5M14.6 6v4' },
   checklist: { d: 'M3 3.2l1.25 1 1.25-1 1.25 1L8 3.2l1.25 1 1.25-1 1.25 1 1.25-1v9.9a1.1 1.1 0 0 1-1.1 1.1H4.1A1.1 1.1 0 0 1 3 13.1zM5 7.3l.8.8 1.4-1.7M9.2 7.4h1.8M5 11l.8.8 1.4-1.7M9.2 11.1h1.8' },
   link: { d: 'M6.8 9.2a2.8 2.8 0 0 0 4 0l2.2-2.2a2.8 2.8 0 0 0-4-4l-.9.9M9.2 6.8a2.8 2.8 0 0 0-4 0L3 9a2.8 2.8 0 0 0 4 4l.9-.9' },
+  code: { d: 'M5.2 4.4 1.8 8l3.4 3.6M10.800 4.4 14.2 8l-3.400 3.6M9.2 3 6.800 13' },
 }
-export type GlyphSpec = { d: string; f?: string }
-
-export function Glyph({ g, size = 16, w = 1.4, className }: { g: GlyphSpec; size?: number; w?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" className={className} aria-hidden fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round">
-      {g.d && <path d={g.d} />}
-      {g.f && <path d={g.f} fill="currentColor" stroke="none" />}
-    </svg>
-  )
-}
-
 /** Our own mark (the os ring and dot), for the leading menu-bar item. */
 export const Mark = ({ size = 16 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden>
@@ -102,35 +94,18 @@ export const Mark = ({ size = 16 }: { size?: number }) => (
   </svg>
 )
 
-const SMALL: Record<IconName, GlyphSpec> = {
+const SMALL: Record<BaseIconName, GlyphSpec> = {
   computer: G.display, folder: G.folder, 'folder-open': G.folderOpen, document: G.page, text: G.text, image: G.image,
   'trash-empty': G.trash, 'trash-full': G.trash, settings: G.cog, notes: G.notes, calculator: G.calc, terminal: G.term,
   paint: G.palette, web: G.globe, clock: G.clock, about: G.info, files: G.files, viewer: G.eye, search: G.search,
   power: G.power, help: G.help, user: G.user, drive: G.drive, app: G.window, gallery: G.photos,
-  blog: G.note, resources: G.bookmark, parts: G.drawers, courses: G.cap, checklist: G.checklist, link: G.link,
+  blog: G.note, resources: G.bookmark, courses: G.cap, checklist: G.checklist, link: G.link, projects: G.code,
 }
-
-/* ------------------------------------------------------------ colour hooks */
-
-const v = (name: string, c: string) => `var(--gi-${name}, ${c})`
-/** Primary / secondary / multicolour fills and strokes, as inline styles. */
-const P = (c: string): CSSProperties => ({ fill: v('p', c) })
-const S = (c: string): CSSProperties => ({ fill: v('s', c) })
-const M = (c: string): CSSProperties => ({ fill: v('m', c) })
-const Pk = (c: string, w: number): CSSProperties => ({ fill: 'none', stroke: v('p', c), strokeWidth: w, strokeLinecap: 'round', strokeLinejoin: 'round' })
-const Sk = (c: string, w: number): CSSProperties => ({ fill: 'none', stroke: v('s', c), strokeWidth: w, strokeLinecap: 'round', strokeLinejoin: 'round' })
-const Mk = (c: string, w: number): CSSProperties => ({ fill: 'none', stroke: v('m', c), strokeWidth: w, strokeLinecap: 'round', strokeLinejoin: 'round' })
-const stop = (o: number, c: string) => <stop offset={o} style={{ stopColor: c }} />
-
-const W = '#fff'
-const W55 = 'rgb(255 255 255 / .55)'
 
 /* ------------------------------------------------------------ app tiles */
 
-interface Tile { b1: string; b2: string; hue: string; art: (id: string) => ReactNode }
-
-const TILES: Partial<Record<IconName, Tile>> = {
-  /* hardware.charan.dev's own apps */
+const TILES: Partial<Record<BaseIconName, GlassTile>> = {
+  /* the shared vocabulary's apps (blog … link first drawn for hardware.charan.dev) */
   blog: {
     b1: '#ffb84d', b2: '#ff6b2c', hue: '#ff9a3c',
     art: () => (
@@ -149,23 +124,6 @@ const TILES: Partial<Record<IconName, Tile>> = {
         <path d="M18 18.5v29l3.4-2" style={Sk(W55, 2.2)} />
         <path d="M24.5 14.5h20a2.5 2.5 0 0 1 2.5 2.5v31l-12.5-7.6L22 48V17a2.5 2.5 0 0 1 2.5-2.5z" style={P(W)} />
         <path d="M30 26.5h9M30 31.5h6" style={Sk('rgb(10 147 168 / .55)', 2.2)} />
-      </>
-    ),
-  },
-  parts: {
-    b1: '#8d97a8', b2: '#4a5262', hue: '#a8b3c6',
-    art: () => (
-      <>
-        <rect x="14" y="12.5" width="36" height="39" rx="4" style={S('rgb(255 255 255 / .22)')} />
-        {[16, 28.5, 41].map(y => (
-          <g key={y}>
-            <rect x="17" y={y} width="30" height="9" rx="2.2" style={P(W)} />
-            <rect x="28" y={y + 3.4} width="8" height="2.2" rx="1.1" style={M('#4a5262')} />
-          </g>
-        ))}
-        <circle cx="21" cy="20.5" r="1.6" style={M('#ff5a52')} />
-        <circle cx="21" cy="33" r="1.6" style={M('#2bc85a')} />
-        <circle cx="21" cy="45.5" r="1.6" style={M('#1d8cff')} />
       </>
     ),
   },
@@ -200,6 +158,21 @@ const TILES: Partial<Record<IconName, Tile>> = {
       </g>
     ),
   },
+  /** A parcel: the things being built, boxed up and taped. */
+  projects: {
+    // swe.charan.dev's Projects (live since its desktop launched): a code window.
+    b1: '#5fd08a', b2: '#15935a', hue: '#4fcb84',
+    art: () => (
+      <>
+        <rect x="12.5" y="15" width="39" height="34" rx="4.5" style={P(W)} />
+        <path d="M12.5 19.500a4.500 4.500 0 0 1 4.500-4.500h30a4.500 4.500 0 0 1 4.500 4.500V23h-39z" style={M('#0d4f33')} />
+        <path d="M17.500 19h.01M22 19h.01M26.500 19h.01" style={Mk('#9df0c0', 2.4)} />
+        <path d="M25.500 30.500 20 36l5.500 5.500M38.500 30.500 44 36l-5.500 5.500" style={Sk('rgb(21 147 90 / .75)', 2.8)} />
+        <path d="M34 29.500 30 42.500" style={Sk('rgb(21 147 90 / .45)', 2.4)} />
+      </>
+    ),
+  },
+
   files: {
     b1: '#63b8ff', b2: '#1d74f5', hue: '#62b4ff',
     art: () => (
@@ -387,37 +360,13 @@ const TILES: Partial<Record<IconName, Tile>> = {
   },
 }
 
-/** Squircle body, background gradient, foreground, specular rim, darker edge (spec 8.1). */
-function tile(t: Pick<Tile, 'b1' | 'b2'>, id: string, art: ReactNode) {
-  return (
-    <>
-      <defs>
-        <linearGradient id={`${id}b`} x1="0" y1="0" x2="0" y2="1">
-          {stop(0, v('b1', t.b1))}
-          {stop(1, v('b2', t.b2))}
-        </linearGradient>
-        <linearGradient id={`${id}r`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".85" />
-          <stop offset=".3" stopColor="#fff" stopOpacity=".15" />
-          <stop offset=".7" stopColor="#fff" stopOpacity=".08" />
-          <stop offset="1" stopColor="#fff" stopOpacity=".5" />
-        </linearGradient>
-      </defs>
-      <rect x="6" y="6" width="52" height="52" rx="12" fill={`url(#${id}b)`} />
-      {art}
-      <rect className="gi-rim" x="6.5" y="6.5" width="51" height="51" rx="11.5" fill="none" stroke={`url(#${id}r)`} />
-      <rect className="gi-edge" x="6.25" y="6.25" width="51.5" height="51.5" rx="11.75" fill="none" stroke="#000" strokeOpacity=".1" strokeWidth=".5" />
-    </>
-  )
-}
-
 /* ------------------------------------------------------------ objects */
 
 const HAIR = 'rgb(0 0 0 / .14)'
 const PAGE64 = 'M17 6h20l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z'
 const BIN = 'M18.5 20h27l-2.5 29.3a4 4 0 0 1-4 3.7H25a4 4 0 0 1-4-3.7z'
 
-function object(name: IconName, id: string) {
+function object(name: BaseIconName, id: string) {
   switch (name) {
     case 'folder':
     case 'folder-open':
@@ -510,52 +459,12 @@ function object(name: IconName, id: string) {
 
 /* ------------------------------------------------------------ components */
 
-/** Glyph below 20 px (menus, lists, sidebars), full icon from 20 px (toasts, Spotlight, Dock, desktop). */
-const BIG = 20
-const uid = (raw: string) => `g${raw.replace(/[^\w-]/g, '')}`
-
-function make(name: IconName): IconComponent {
+function make(name: BaseIconName): IconComponent {
   const t = TILES[name]
-  return function GlassIcon({ size = 32, className }) {
-    const id = uid(useId())
-    if (size < BIG) return <Glyph g={SMALL[name]} size={size} className={className} />
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 64 64"
-        className={`gi${t ? '' : ' gi-obj'}${className ? ` ${className}` : ''}`}
-        style={t ? ({ '--gi-hue': t.hue } as CSSProperties) : undefined}
-        aria-hidden
-      >
-        {t ? tile(t, id, t.art(id)) : object(name, id)}
-      </svg>
-    )
-  }
+  return t ? glassIcon({ ...t, small: SMALL[name] }) : glassObject({ art: id => object(name, id), small: SMALL[name] })
 }
 
-export const icons = Object.fromEntries((Object.keys(SMALL) as IconName[]).map(n => [n, make(n)])) as Record<IconName, IconComponent>
-
-/**
- * Build an app icon in the Glass style: gradient squircle (`from` top, `to`
- * bottom), a foreground glyph and the rim/edge layers, recoloured by the Icon &
- * widget styles like the built-in ones. `glyph` is either 16-grid line-path
- * data (drawn white and bold, also used as the small glyph) or SVG elements in
- * a 64 × 64 box (use fill="var(--gi-p, #fff)" style values to join the styles).
- */
-export function appIcon({ from, to, glyph, hue = from, small }: { from: string; to: string; glyph: string | ReactNode; hue?: string; small?: GlyphSpec }): IconComponent {
-  const art = typeof glyph === 'string' ? <path d={glyph} transform="translate(16 16) scale(2)" style={Pk(W, 1.5)} /> : glyph
-  const sm = small ?? (typeof glyph === 'string' ? { d: glyph } : G.window)
-  return function GlassAppIcon({ size = 32, className }) {
-    const id = uid(useId())
-    if (size < BIG) return <Glyph g={sm} size={size} className={className} />
-    return (
-      <svg width={size} height={size} viewBox="0 0 64 64" className={`gi${className ? ` ${className}` : ''}`} style={{ '--gi-hue': hue } as CSSProperties} aria-hidden>
-        {tile({ b1: from, b2: to }, id, art)}
-      </svg>
-    )
-  }
-}
+export const icons = Object.fromEntries((Object.keys(SMALL) as BaseIconName[]).map(n => [n, make(n)])) as Record<BaseIconName, IconComponent>
 
 /** The Dock's Apps tile (spec 5.10): a light tile with a grid of coloured dots. */
 const DOTS = ['#ff5a52', '#ffb020', '#2bc85a', '#1d8cff', '#a54cf0', '#13c2d9', '#ff4f9a', '#8bcf2e', '#5b5ff0']

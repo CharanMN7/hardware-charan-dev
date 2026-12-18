@@ -1,6 +1,6 @@
 /**
- * The terminal's shell ("osh"): a small tokenizer, a command set over the
- * virtual file system (@/core/fs) and tab completion. No React in here:
+ * The terminal's shell ("osh", or the site's name for it): a small tokenizer, a command set over the
+ * virtual file system (@os/core/fs) and tab completion. No React in here:
  * commands write into an `Out` buffer that the App appends to its capped line
  * list, or into a file when the command line ends in `> file` / `>> file`.
  *
@@ -8,8 +8,11 @@
  *  - unix (retro, new os): `guest@os ~ %`, backslash escapes, 'single' quotes, $VARS
  *  - win  (exp, OS 7):     `C:\Users\guest>`, backslash is a path separator, %VARS%
  * The disk root is the user's home in both: `~` = `/` = `C:\Users\guest`.
+ *
+ * The site (SiteConfig.terminal) names the host and the shell, draws the logo,
+ * and can add its own commands (src/site/terminal.ts, loaded with this file).
  */
-import { appName, apps } from '@os/core/apps'
+import { appName, apps, getApp } from '@os/core/apps'
 import { env } from '@os/core/env'
 import {
   children, createFile, DESKTOP, DOCS, ensureFs, formatSize, getNode, isText, mkdir, move, pathOf, PICS,
@@ -17,30 +20,21 @@ import {
 } from '@os/core/fs'
 import { openNode } from '@os/core/open'
 import { settings, updateSettings, type PerfSetting } from '@os/core/settings'
-import { themeManifests } from '@os/core/themes'
+import { site, type SiteTerminal, type TerminalIO } from '@os/core/site'
+import { THEME_ORDER, themeManifests } from '@os/core/themes'
 import type { AppManifest } from '@os/core/types'
 import { openApp, wm } from '@os/core/wm'
-import { led, ohm, resistor } from './hardware'
-
-/** The blog's index (a static JSON file written at build time). */
-async function fetchPosts(): Promise<{ slug: string; title: string; date: string }[]> {
-  try {
-    const r = await fetch('/data/posts.json')
-    return r.ok ? ((await r.json()) as { slug: string; title: string; date: string }[]) : []
-  } catch {
-    return []
-  }
-}
 
 export const USER = 'guest'
-export const HOST = 'hardware'
+export const HOST = site.terminal?.host ?? site.id
+/** The shell's name, in errors and `about`. */
+const SH = site.terminal?.shell ?? 'osh'
 /** Most lines the terminal keeps; older ones are dropped (bounded memory). */
 export const CAP = 500
 /** `cat` refuses files bigger than this: open them in Notes instead. */
 const CAT_MAX = 1024 * 1024
 const WIN_HOME = 'C:\\Users\\guest'
 const SYSTEM = new Set([ROOT, DOCS, PICS, DESKTOP])
-const KNOWN_THEMES = ['glass', 'tron']
 
 export type Style = 'unix' | 'win'
 export type Tone = 'err' | 'dim' | 'ok'
@@ -206,7 +200,7 @@ function variable(name: string, s: Session): string | undefined {
   if (k === 'USER' || k === 'LOGNAME') return USER
   if (k === 'HOME') return '/'
   if (k === 'PWD') return shown(s.cwd, 'unix')
-  if (k === 'SHELL') return '/bin/osh'
+  if (k === 'SHELL') return `/bin/${SH}`
   if (k === 'HOST' || k === 'HOSTNAME') return HOST
   if (k === 'THEME') return s.themeName
   return ''
@@ -420,19 +414,32 @@ const HELP: [string, string][] = [
   ['theme [name]', 'show or switch the theme'],
   ['perf [auto|full|lite]', 'show or set the performance mode'],
   ['about', 'a summary of this system'],
-  ['blog [search]', 'open the blog, or a post whose title matches'],
-  ['posts', 'list the blog posts'],
-  ['resources', 'open the resources'],
-  ['ohm V=5 R=220', "Ohm's law: give two of V, I, R"],
-  ['resistor <bands…>', 'read a resistor colour code (brown black red gold)'],
-  ['led <V> <Vf> <I>', 'series resistor for an LED (led 5 2 20m)'],
+  ...(getApp('blog') ? ([['blog [search]', 'open the blog, or a post whose title matches'], ['posts', 'list the blog posts']] as [string, string][]) : []),
   ['exit', 'close this window'],
 ]
 
-const LOGO = String.raw`  ┌┬┬┬┬┐
- ─┤ hw ├─
- ─┤    ├─
-  └┴┴┴┴┘`
+const LOGO = site.terminal?.logo ?? String.raw`  ___  ___
+ / _ \/ __|
+| (_) \__ \
+ \___/|___/`
+
+/** The blog's index (a static JSON file written at build time). */
+async function fetchPosts(): Promise<{ slug: string; title: string; date: string }[]> {
+  try {
+    const r = await fetch('/data/posts.json')
+    return r.ok ? ((await r.json()) as { slug: string; title: string; date: string }[]) : []
+  } catch {
+    return []
+  }
+}
+
+/** The site's own commands (src/site/terminal.ts), loaded with the Terminal. */
+const siteTerminal: Promise<SiteTerminal | null> = site.terminal?.commands
+  ? site.terminal.commands().then(
+      m => m.default,
+      () => null,
+    )
+  : Promise.resolve(null)
 
 function findApp(q: string): AppManifest | undefined {
   const k = q.trim().toLowerCase()
@@ -888,7 +895,7 @@ const theme: Cmd = (args, c) => {
   const q = args.join('').toLowerCase()
   const m = themeManifests.find(t => t.id === q || t.name.toLowerCase().replace(/\s+/g, '') === q)
   if (!m) {
-    const soon = KNOWN_THEMES.includes(q) ? ' is not installed yet' : ': no such theme'
+    const soon = (THEME_ORDER as string[]).includes(q) ? ' is not installed yet' : ': no such theme'
     c.out.err(`theme: ${args.join(' ')}${soon} (installed: ${themeManifests.map(t => t.id).join(', ')})`)
     return 1
   }
@@ -938,9 +945,8 @@ const about: Cmd = async (_args, c) => {
   const rows: [string, string][] = [
     ['', `${USER}@${HOST}`],
     ['', '-'.repeat(USER.length + HOST.length + 1)],
-    ['OS', 'Hardware with Charan, a learning journal'],
-    ['Author', 'Charan Manikanta Nalla'],
-    ['Shell', 'hwsh'],
+    ...(site.terminal?.about ?? ([['OS', `${site.name}, a desktop in your browser`]] as [string, string][])),
+    ['Shell', SH],
     ['Theme', t?.name ?? c.s.themeName],
     ['Layout', `${e.form}, ${e.input} input, ${e.scheme}`],
     ['Performance', `${set}${set === 'auto' ? ` (now ${e.perf}${e.perfReason ? `: ${e.perfReason}` : ''})` : ''}`],
@@ -959,10 +965,12 @@ const about: Cmd = async (_args, c) => {
   return 0
 }
 
-const help: Cmd = (_args, c) => {
-  const w = Math.max(...HELP.map(([k]) => k.length)) + 2
+const help: Cmd = async (_args, c) => {
+  const extra = (await siteTerminal)?.help ?? []
+  const rows = [...HELP.slice(0, -1), ...extra, HELP[HELP.length - 1]]
+  const w = Math.max(...rows.map(([k]) => k.length)) + 2
   c.out.print('Commands:')
-  for (const [k, v] of HELP) c.out.print(`  ${k.padEnd(w)}${v}`)
+  for (const [k, v] of rows) c.out.print(`  ${k.padEnd(w)}${v}`)
   c.out.note('Keys: ↑ ↓ history · Tab completes · Ctrl+L clears · Ctrl+C cancels the line')
   return 0
 }
@@ -972,7 +980,11 @@ const COMMANDS: Record<string, Cmd> = {
   clear: (_a, c) => ((c.out.lines = []), (c.out.cleared = true), 0),
   history: historyCmd, date, whoami: (_a, c) => (c.out.print(c.s.style === 'win' ? `${HOST}\\${USER}` : USER), 0),
   theme, perf, about,
-  blog: async (args, c) => {
+  exit: (_a, c) => ((c.out.exit = true), 0),
+}
+
+if (getApp('blog')) {
+  COMMANDS.blog = async (args, c) => {
     const q = args.join(' ').trim().toLowerCase()
     if (!q) return (openApp('blog'), 0)
     const posts = await fetchPosts()
@@ -980,19 +992,14 @@ const COMMANDS: Record<string, Cmd> = {
     if (!hit) return (c.out.err(`no post matches “${q}”; try posts`), 1)
     openApp('blog', { slug: hit.slug })
     return 0
-  },
-  posts: async (_a, c) => {
+  }
+  COMMANDS.posts = async (_a, c) => {
     const posts = await fetchPosts()
     if (!posts.length) return (c.out.print('no posts yet'), 0)
     for (const p of posts) c.out.print(`${p.date}  ${p.title}`)
     c.out.note('blog <words> opens one')
     return 0
-  },
-  resources: () => (openApp('resources'), 0),
-  ohm: (args, c) => (ohm(args).forEach(l => c.out.print(l)), 0),
-  resistor: (args, c) => (resistor(args).forEach(l => c.out.print(l)), 0),
-  led: (args, c) => (led(args).forEach(l => c.out.print(l)), 0),
-  exit: (_a, c) => ((c.out.exit = true), 0),
+  }
 }
 
 /** Other names for commands: the win dialect's, and a few unix habits. Values are [command, ...preset args]. */
@@ -1003,6 +1010,19 @@ const ALIASES: Record<string, string[]> = {
 }
 
 export const COMMAND_NAMES = [...Object.keys(COMMANDS), ...Object.keys(ALIASES).filter(a => a !== '?')].sort()
+
+/** A site command runs with a small I/O object instead of the shell's internals. */
+function siteCommand(run: SiteTerminal['commands'][string]): Cmd {
+  return async (args, c) => {
+    const io: TerminalIO = { print: t => c.out.print(t), note: t => c.out.note(t), err: t => c.out.err(t), open: (id, a) => void openApp(id, a) }
+    return (await run(args, io)) ?? 0
+  }
+}
+void siteTerminal.then(t => {
+  if (!t) return
+  for (const [name, run] of Object.entries(t.commands)) if (!COMMANDS[name]) COMMANDS[name] = siteCommand(run)
+  COMMAND_NAMES.splice(0, COMMAND_NAMES.length, ...new Set([...COMMAND_NAMES, ...Object.keys(t.commands)].sort()))
+})
 
 async function exec(argv: string[], s: Session, out: Out): Promise<number> {
   let [name, ...args] = argv
@@ -1018,10 +1038,11 @@ async function exec(argv: string[], s: Session, out: Out): Promise<number> {
     return 0
   }
   const alias = ALIASES[name]
+  if (!COMMANDS[alias ? alias[0] : name]) await siteTerminal
   const run = COMMANDS[alias ? alias[0] : name]
   if (!run) {
     if (s.style === 'win') out.err(`'${argv[0]}' is not recognized as an internal or external command,\noperable program or batch file.`)
-    else out.err(`osh: command not found: ${argv[0]}`)
+    else out.err(`${SH}: command not found: ${argv[0]}`)
     return 127
   }
   const c: Ctx = { s, out, name }
@@ -1038,11 +1059,11 @@ async function redirect(path: string, text: string, append: boolean, s: Session,
   const n = resolve(path, s)
   if (n) {
     if (n.kind === 'folder') {
-      out.err(`osh: ${path}: is a directory`)
+      out.err(`${SH}: ${path}: is a directory`)
       return false
     }
     if (append && !textual(n)) {
-      out.err(`osh: ${path}: not a text file`)
+      out.err(`${SH}: ${path}: not a text file`)
       return false
     }
     await writeFile(n.id, append ? (await readText(n.id)) + text : text)
@@ -1050,7 +1071,7 @@ async function redirect(path: string, text: string, append: boolean, s: Session,
   }
   const tg = target(path, s)
   if (typeof tg === 'string') {
-    out.err(`osh: ${path}: ${tg}`)
+    out.err(`${SH}: ${path}: ${tg}`)
     return false
   }
   await createFile(tg.parent.id, tg.name, text)
@@ -1066,7 +1087,7 @@ export async function run(line: string, s: Session): Promise<RunResult> {
   try {
     steps = parse(lex(line, s))
   } catch (e) {
-    out.err(`osh: ${e instanceof Error ? e.message : String(e)}`)
+    out.err(`${SH}: ${e instanceof Error ? e.message : String(e)}`)
     return { out: out.lines, cleared: false, exit: false }
   }
   let status = 0
@@ -1192,7 +1213,7 @@ export function banner(style: Style, themeId: string, themeName: string): LineDa
     const ver = themeId === 'exp' ? '1.0' : themeId === 'os7' ? '7.0' : '1.0' // our own versions, not the originals' build numbers
     return [
       { kind: 'text', text: `${themeName} [Version ${ver}]` },
-      { kind: 'text', text: '(C) Hardware with Charan.' },
+      { kind: 'text', text: site.terminal?.copyright ?? `(C) ${site.name}. All rights reserved.` },
       { kind: 'text', text: '' },
       { kind: 'text', text: 'Type help for a list of commands.', tone: 'dim' },
       { kind: 'text', text: '' },

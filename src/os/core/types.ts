@@ -5,20 +5,37 @@ export type Form = 'desktop' | 'tablet' | 'phone'
 export type Input = 'mouse' | 'touch'
 export type Scheme = 'light' | 'dark'
 
-export type IconName =
+/**
+ * The shared icon vocabulary: every theme draws all of these (through its
+ * icon kit, themes/<id>/icon-kit.tsx), so engine apps and every site's apps
+ * can name them in any theme.
+ */
+export type BaseIconName =
   | 'computer' | 'folder' | 'folder-open' | 'document' | 'text' | 'image'
   | 'trash-empty' | 'trash-full' | 'settings' | 'notes' | 'calculator'
   | 'terminal' | 'paint' | 'web' | 'clock' | 'about' | 'files' | 'viewer'
   | 'search' | 'power' | 'help' | 'user' | 'drive' | 'app' | 'gallery'
-  /* hardware.charan.dev's own apps (themes without them fall back to 'app') */
-  | 'blog' | 'resources' | 'parts' | 'courses' | 'checklist' | 'link'
+  | 'blog' | 'resources' | 'courses' | 'link' | 'checklist' | 'projects'
 
-export const ICON_NAMES: readonly IconName[] = [
+/**
+ * A site's own icon names (an app only one site has, like hardware's Parts
+ * Cabinet). The site declares them with declaration merging in
+ * src/site/icons.ts:
+ *   declare module '@os/core/types' { interface SiteIcons { parts: true } }
+ * and draws them per theme in src/site/themes/<theme>/ (a theme without the
+ * drawing shows its generic 'app' icon).
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface SiteIcons {}
+
+export type IconName = BaseIconName | Extract<keyof SiteIcons, string>
+
+export const ICON_NAMES: readonly BaseIconName[] = [
   'computer', 'folder', 'folder-open', 'document', 'text', 'image',
   'trash-empty', 'trash-full', 'settings', 'notes', 'calculator',
   'terminal', 'paint', 'web', 'clock', 'about', 'files', 'viewer',
   'search', 'power', 'help', 'user', 'drive', 'app', 'gallery',
-  'blog', 'resources', 'parts', 'courses', 'checklist', 'link',
+  'blog', 'resources', 'courses', 'link', 'checklist', 'projects',
 ]
 
 export type IconComponent = ComponentType<{ size?: number; className?: string }>
@@ -186,6 +203,8 @@ export interface ThemeFeatures {
   dark: boolean
   /** Window-shade (collapse to title bar) on double-click / collapse box. */
   windowShade: boolean
+  /** Classic Mac desktop: the disk (Files) heads the icons' column and the Trash sits in its bottom corner, unless the visitor moved them. */
+  diskAndTrash?: boolean
   /**
    * Optional timing overrides for the window animations (shell/anim.ts). Read at
    * animation time, so a theme can back them with getters that follow its own
@@ -204,7 +223,8 @@ export interface ThemeModule {
   insets(form: Form): WorkInsets
   /** Theme-specific labels for system items. */
   labels: { trash: string; computer: string; documents: string; settings: string; launcher: string }
-  icons: Record<IconName, IconComponent>
+  /** Every name in the shared vocabulary (a site's own names are added by the theme loader). */
+  icons: Record<BaseIconName, IconComponent> & Partial<Record<IconName, IconComponent>>
   /** Pixel size of desktop icons (retro 32, exp/os7 48, newos 56). */
   desktopIconSize: number
   wallpapers: Wallpaper[]
@@ -223,12 +243,20 @@ export interface ThemeModule {
   /**
    * Optional theme-specific settings (e.g. accent, glass level), shown by the
    * Settings app as an extra section while this theme is active. May be lazy
-   * (React.lazy): Settings renders it inside Suspense. Build it from @/ui
+   * (React.lazy): Settings renders it inside Suspense. Build it from @os/ui
    * primitives so it reads like the rest of Settings.
    */
   SettingsPanel?: ComponentType
   /** Sidebar label for SettingsPanel (default: the theme's name). */
   settingsLabel?: string
+}
+
+/** A theme's colours before its code loads (themes/<id>/boot.ts). */
+export interface ThemeBoot {
+  /** The page behind the boot screen, per scheme. */
+  background: { light: string; dark?: string }
+  /** Browser/OS chrome colour (<meta name="theme-color">). */
+  themeColor: { light: string; dark?: string }
 }
 
 export interface ThemeManifest {

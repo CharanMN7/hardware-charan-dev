@@ -17,7 +17,10 @@ const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)'
 /** Optional per-theme timing (ThemeFeatures.motion) overrides the defaults below; ms 0 skips. */
 export function animateOpen(el: HTMLElement, kind: ThemeFeatures['openAnimation'], from?: DOMRect | null, m?: WindowMotion) {
   if (!motionOK() || kind === 'none' || m?.ms === 0) return
-  if (kind === 'zoomrect') return zoomRects(from ?? null, el.getBoundingClientRect())
+  if (kind === 'zoomrect') {
+    const to = el.getBoundingClientRect()
+    return zoomRects(from ?? new DOMRect(to.left + to.width / 2 - 16, to.top + to.height / 2 - 16, 32, 32), to)
+  }
   if (m?.keyframes) {
     el.animate(m.keyframes, { duration: m.ms, easing: m.easing })
     return
@@ -36,7 +39,14 @@ export function animateOpen(el: HTMLElement, kind: ThemeFeatures['openAnimation'
 }
 
 export function animateClose(el: HTMLElement, kind: ThemeFeatures['openAnimation'], m?: WindowMotion): Promise<void> {
-  if (!motionOK() || kind === 'none' || kind === 'zoomrect' || m?.ms === 0) return Promise.resolve()
+  if (!motionOK() || kind === 'none' || m?.ms === 0) return Promise.resolve()
+  if (kind === 'zoomrect') {
+    // The window goes at once; outlines shrink back into its desktop icon (or its own centre).
+    const icon = el.dataset.app ? document.querySelector(`.os-icon[data-app-id="${el.dataset.app}"] .os-icon-img`) : null
+    const r = el.getBoundingClientRect()
+    zoomRects(r, icon?.getBoundingClientRect() ?? new DOMRect(r.left + r.width / 2 - 16, r.top + r.height / 2 - 16, 32, 32))
+    return Promise.resolve()
+  }
   if (m?.keyframes) {
     const k = el.animate(m.keyframes, { duration: m.ms, easing: m.easing, fill: 'forwards' })
     return k.finished.then(() => undefined, () => undefined)
@@ -100,11 +110,10 @@ export function animateRestore(el: HTMLElement, from: DOMRect | null, m?: Window
 
 /**
  * Classic "zoom rects": outline rectangles stepping from the icon to the
- * window. The steps follow a geometric curve (each gap 0.7x the previous one),
- * so they bunch up near the window like the original, not evenly spaced.
+ * window (and back on close). The steps follow a geometric curve (each gap
+ * 0.7x the previous one), so they bunch up near the end like the original.
  */
-function zoomRects(from: DOMRect | null, to: DOMRect) {
-  const start = from ?? new DOMRect(to.left + to.width / 2 - 16, to.top + to.height / 2 - 16, 32, 32)
+function zoomRects(start: DOMRect, to: DOMRect) {
   const steps = 12
   const ratio = 0.7
   const total = (1 - ratio ** steps) / (1 - ratio)

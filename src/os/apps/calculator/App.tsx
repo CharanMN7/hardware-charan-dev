@@ -4,8 +4,11 @@ import { useEnv } from '@os/core/env'
 import { popups, shortcutLabel } from '@os/core/popups'
 import type { AppProps, MenuSpec } from '@os/core/types'
 import { useIsFocused } from '@os/core/wm'
+import { appStyle } from '@os/core/styles'
 import { displayString, initialState, press, setValue, shown, type CalcState, type Key } from './engine'
-import './calculator.css'
+import css from './calculator.css?inline'
+
+appStyle('calculator', css)
 
 type Action = { type: 'key'; key: Key } | { type: 'paste'; text: string }
 

@@ -8,7 +8,7 @@ export default {
   size: { w: 900, h: 620 },
   minSize: { w: 340, h: 320 },
   singleton: true,
-  pinned: 14,
+  pinned: 55,
   desktop: true,
   description: 'Photos by Charan',
   keywords: ['photos', 'pictures', 'images', 'camera', 'album'],

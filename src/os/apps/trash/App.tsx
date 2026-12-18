@@ -8,10 +8,13 @@ import { useSetting } from '@os/core/settings'
 import { Icon, useTheme } from '@os/core/themes'
 import type { AppProps, MenuItem, MenuSpec } from '@os/core/types'
 import { openApp, wm } from '@os/core/wm'
+import { appStyle } from '@os/core/styles'
 import { Button, StatusBar, StatusCell, Toolbar, ToolbarButton } from '@os/ui'
 import { NODE_MIME, PROTECTED, formatDate, iconFor, isInTrash, plural, useSelection } from '../files/shared'
 import manifest from './manifest'
-import './trash.css'
+import css from './trash.css?inline'
+
+appStyle('trash', css)
 
 /**
  * Trash / Recycle Bin: everything moved to the trash (top-level items only;

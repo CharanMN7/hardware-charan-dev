@@ -10,9 +10,12 @@ import { useStore } from '@os/core/store'
 import { useTheme } from '@os/core/themes'
 import type { AppProps, MenuItem, MenuSpec } from '@os/core/types'
 import { openApp } from '@os/core/wm'
+import { appStyle } from '@os/core/styles'
 import { Button, Input, StatusBar, StatusCell, Toolbar, ToolbarButton } from '@os/ui'
 import { countText, getPreview, isNote, NOTE_EXT, prefs, previewVersion, rememberPreview, setPrefs, SIZES, wantPreviews } from './store'
-import './notes.css'
+import css from './notes.css?inline'
+
+appStyle('notes', css)
 
 type Status = 'idle' | 'loading' | 'saved' | 'editing' | 'error'
 /** Find results: match `i` of `n`; `a`–`b` is the current match in the text (-1 once the text changed). */

@@ -75,7 +75,7 @@ export const Wallpaper = memo(function Wallpaper({ covered: coveredProp }: { cov
 
   const style: CSSProperties =
     chosen === 'custom' && customUrl
-      ? { background: `center / cover no-repeat url(${customUrl})`, imageRendering: theme.id === 'retro' ? 'pixelated' : undefined }
+      ? { background: `center / cover no-repeat url(${customUrl})` }
       : perf === 'lite' && wp?.lite
         ? { background: wp.lite }
         : { background: wp?.css }

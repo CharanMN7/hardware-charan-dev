@@ -7,9 +7,12 @@ import { useSetting } from '@os/core/settings'
 import { Icon, useTheme } from '@os/core/themes'
 import type { AppProps, MenuSpec } from '@os/core/types'
 import { openApp, wm } from '@os/core/wm'
+import { appStyle } from '@os/core/styles'
 import { Button, Toolbar, ToolbarButton, ToolbarSep } from '@os/ui'
 import { downloadNode, formatDate, iconFor, kindOf } from '../files/shared'
-import './viewer.css'
+import css from './viewer.css?inline'
+
+appStyle('viewer', css)
 
 /**
  * Viewer: pictures (fit, zoom, pan, previous/next in the folder) and a simple
