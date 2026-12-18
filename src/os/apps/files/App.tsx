@@ -10,13 +10,16 @@ import { useStore } from '@os/core/store'
 import { Icon, useTheme } from '@os/core/themes'
 import type { AppProps, MenuItem, MenuSpec } from '@os/core/types'
 import { openApp, wm } from '@os/core/wm'
+import { appStyle } from '@os/core/styles'
 import { Button, Sidebar, SidebarItem, StatusBar, StatusCell, Toolbar, ToolbarButton, ToolbarSep } from '@os/ui'
 import { NODE_MIME, PROTECTED, ancestry, canMoveInto, downloadNode, importFiles, isInTrash, kindOf, plural, useSelection } from './shared'
 import { GridView, PhoneList, TableView, type Sort, type SortKey } from './views'
-import './files.css'
+import css from './files.css?inline'
+
+appStyle('files', css)
 
 /**
- * Files: a file manager over the virtual file system (@/core/fs).
+ * Files: a file manager over the virtual file system (@os/core/fs).
  * Sidebar of places, toolbar, breadcrumb path, icon grid or sortable details
  * list, inline rename, drag to move (mouse), drop files from the computer to
  * import, context menus (right click / long press), full keyboard support.

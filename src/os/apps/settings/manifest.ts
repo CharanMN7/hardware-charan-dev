@@ -11,6 +11,6 @@ export default {
   singleton: true,
   pinned: 90,
   desktop: true,
-  description: 'Appearance, accent colour, glass, wallpaper, Dock and performance',
+  description: 'Themes, wallpaper and performance mode',
   keywords: ['theme', 'wallpaper', 'performance', 'appearance', 'dark mode', 'preferences'],
 } satisfies AppManifest

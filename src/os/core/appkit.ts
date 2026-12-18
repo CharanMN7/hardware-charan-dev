@@ -99,3 +99,25 @@ export function useThemeTick(): number {
 
 /** Read a CSS custom property from the root (resolved, trimmed). */
 export const rootToken = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+
+/**
+ * The address bar follows an app that has its own page on the site (`/gallery`,
+ * `/blog/<slug>`), so a copied link opens the same thing; closing the window
+ * takes the address back to the desktop (`/`). `path` null or undefined leaves
+ * the address alone (nothing chosen yet). `base` is the app's page root
+ * (default: the first segment of `path`, e.g. `/blog`). Query parameters (QA
+ * overrides like ?theme=…) are kept.
+ */
+export function useAddress(path: string | null | undefined, base?: string) {
+  const root = base ?? (path ? `/${path.split('/')[1]}` : undefined)
+  useEffect(() => {
+    if (path && location.pathname !== path) history.replaceState(history.state, '', path + location.search)
+  }, [path])
+  useEffect(() => {
+    if (!root) return
+    return () => {
+      const p = location.pathname
+      if (p === root || p.startsWith(`${root}/`)) history.replaceState(history.state, '', `/${location.search}`)
+    }
+  }, [root])
+}

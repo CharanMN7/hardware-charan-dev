@@ -8,7 +8,7 @@ import { ACCENTS, DEFAULT_PREFS, DOCK_MAX, DOCK_MIN, prefs, setPrefs, type Accen
 
 /**
  * Glass's section in Settings (ThemeModule.SettingsPanel, loaded lazily):
- * macOS Settings › Appearance and Desktop & Dock (spec 7.5), built from @/ui
+ * macOS Settings › Appearance and Desktop & Dock (spec 7.5), built from @os/ui
  * primitives plus our own appearance thumbnails and colour swatches. Every
  * change applies at once; URL-override sessions don't persist them.
  */

@@ -1,4 +1,5 @@
 import { createStore, debounce, keep, useStore } from './store'
+import { site } from './site'
 import type { Form, Input, Scheme, ThemeId } from './types'
 
 export type PerfSetting = 'auto' | 'full' | 'lite'
@@ -30,7 +31,7 @@ export interface Settings {
 const KEY = 'os.settings'
 
 const DEFAULTS: Settings = {
-  theme: 'glass',
+  theme: site.theme,
   perf: 'auto',
   form: 'auto',
   input: 'auto',

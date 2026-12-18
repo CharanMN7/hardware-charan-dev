@@ -1,20 +1,27 @@
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useWindowMenus } from '@os/core/appkit'
+import { BRAND } from '@os/core/brand'
 import { useEnv } from '@os/core/env'
 import { dither } from '@os/core/dither'
 import { decodeFitted } from '@os/core/image'
 import { kv, requestPersistence } from '@os/core/kv'
 import { canInstallNow, fullscreenSupported, install, toggleFullscreen, usePwa } from '@os/core/pwa'
 import { updateSettings, useSetting, type Settings } from '@os/core/settings'
+import { hasFeature } from '@os/core/site'
 import { themeManifests, useTheme } from '@os/core/themes'
 import type { AppProps, IconName } from '@os/core/types'
+import { appStyle } from '@os/core/styles'
 import { Button, Checkbox, Field, Group, Input, Segmented, Select, Sidebar, SidebarItem, Switch } from '@os/ui'
-import './settings.css'
+import css from './settings.css?inline'
+
+appStyle('settings', css)
 
 type Tab = 'appearance' | 'theme' | 'performance' | 'desktop' | 'device' | 'clock'
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'appearance', label: 'Appearance', icon: 'paint' },
   { id: 'performance', label: 'Performance', icon: 'about' },
+  // Installing, starting at sign-in, home page: os.devsforfun.com's own (the pwa feature).
+  ...(hasFeature('pwa') ? [{ id: 'desktop' as const, label: 'Make it your desktop', icon: 'computer' as const }] : []),
   { id: 'device', label: 'Device', icon: 'drive' },
   { id: 'clock', label: 'Date & time', icon: 'clock' },
 ]
@@ -39,7 +46,7 @@ function useTabs() {
 
 export default function SettingsApp({ winId, args }: AppProps) {
   const tabs = useTabs()
-  // hardware.charan.dev: open on the theme's own Appearance section when it has one.
+  // Opens on the theme's own section when it has one (Glass, Tron), else Appearance.
   const [want, setTab] = useState<Tab>((args?.tab as Tab) ?? (tabs.some(t => t.id === 'theme') ? 'theme' : 'appearance'))
   // A theme section only exists while its theme is active.
   const tab = tabs.some(t => t.id === want) ? want : 'appearance'
@@ -238,7 +245,7 @@ function Performance() {
     <>
       <Section
         title="Performance mode"
-        hint="Lite mode makes os faster and lighter on slower machines: no blur or big shadows, windows drag as an outline, animations and live wallpapers are off, and clocks tick less often."
+        hint={`Lite mode makes ${BRAND.name} faster and lighter on slower machines: no blur or big shadows, windows drag as an outline, animations and live wallpapers are off, and clocks tick less often.`}
       >
         <Segmented
           label="Performance mode"
@@ -359,7 +366,15 @@ function MakeDesktop() {
           {browser === 'edge' && <li>Edge: Settings › Start, home, and new tabs › When Edge starts › Open these pages.</li>}
           {browser === 'firefox' && <li>Firefox: Settings › Home › Homepage and new windows › Custom URLs; set New tabs to the same.</li>}
           {browser === 'safari' && <li>Safari: Settings › General › Homepage, then “New windows open with” and “New tabs open with”: Homepage.</li>}
-          {(chromium || browser === 'firefox') && <li>New tabs too: load the small extension in the os repository’s extension/ folder (Developer mode › Load unpacked).</li>}
+          {(chromium || browser === 'firefox') && (
+            <li>
+              New tabs too:{' '}
+              <a className="os-link" href="/downloads/os-new-tab.zip" download>
+                download the os new tab extension
+              </a>
+              , unzip it, then load it from {browser === 'firefox' ? 'about:debugging' : browser === 'edge' ? 'edge://extensions' : 'chrome://extensions'} (Developer mode › Load unpacked).
+            </li>
+          )}
         </ul>
       </Section>
       {fullscreenSupported() && (

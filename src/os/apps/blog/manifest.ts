@@ -1,3 +1,4 @@
+import { site } from '@os/core/site'
 import type { AppManifest } from '@os/core/types'
 
 export default {
@@ -8,8 +9,8 @@ export default {
   size: { w: 980, h: 640 },
   minSize: { w: 420, h: 320 },
   singleton: true,
-  pinned: 10,
+  pinned: 25,
   desktop: true,
-  description: 'Notes on learning electronics and hardware, from the ground up',
-  keywords: ['posts', 'articles', 'journal', 'notes', 'read', 'electronics', 'hardware'],
+  description: site.blog?.description ?? `Posts from ${site.name}`,
+  keywords: ['posts', 'articles', 'journal', 'notes', 'read', 'news'],
 } satisfies AppManifest

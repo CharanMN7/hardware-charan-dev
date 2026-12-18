@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { flushSync } from 'react-dom'
 import { env } from './env'
 import { settings } from './settings'
+import { site, type SiteThemeExtension } from './site'
 import { createStore, keep, log, useStore } from './store'
 import type { IconName, ThemeId, ThemeManifest, ThemeModule } from './types'
 import { insets, retitleForTheme } from './wm'
@@ -11,14 +12,28 @@ import { insets, retitleForTheme } from './wm'
  * (components, icons, CSS text) is a lazy chunk. Only the active theme's CSS
  * is in the document: switching removes the old <style> so the browser can
  * drop its parsed rules, and the old module becomes garbage once unreferenced.
- * Adding a theme = adding src/themes/<id>/manifest.ts + index.ts.
+ * Adding a theme = adding src/os/themes/<id>/manifest.ts + index.ts (+ boot.ts).
+ *
+ * The site picks which themes it offers (SiteConfig.themes, default all) and
+ * can extend each one (src/site/themes/<id>/index.ts or .tsx: icons for its own apps,
+ * CSS for them in that theme); the extension loads with the theme.
  */
 const modules = import.meta.glob<{ default: ThemeManifest }>('../themes/*/manifest.ts', { eager: true })
+const extensions = import.meta.glob<{ default: SiteThemeExtension }>('../../site/themes/*/index.{ts,tsx}')
 
-const ORDER: ThemeId[] = ['retro', 'exp', 'os7', 'newos', 'glass', 'tron']
+/** Every theme the engine knows, in picker order. */
+export const THEME_ORDER: ThemeId[] = ['retro', 'exp', 'os7', 'newos', 'glass', 'tron']
+const offered = site.themes ? new Set(site.themes) : null
 export const themeManifests: ThemeManifest[] = Object.values(modules)
   .map(m => m.default)
-  .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
+  .filter(m => !offered || offered.has(m.id) || m.id === site.theme)
+  .sort((a, b) => THEME_ORDER.indexOf(a.id) - THEME_ORDER.indexOf(b.id))
+
+/** The theme module with the site's additions: its own icons drawn for this theme, and CSS for its apps. */
+function extend(mod: ThemeModule, ext: SiteThemeExtension | undefined): ThemeModule {
+  if (!ext) return mod
+  return { ...mod, css: ext.css ? `${mod.css}\n${ext.css}` : mod.css, icons: ext.icons ? { ...mod.icons, ...ext.icons } : mod.icons }
+}
 
 interface ThemeState {
   id: ThemeId
@@ -107,12 +122,14 @@ export function refreshInsets() {
 }
 
 export async function activateTheme(id: ThemeId) {
-  const manifest = themeManifests.find(t => t.id === id) ?? themeManifests.find(t => t.id === 'newos') ?? themeManifests[0]
+  const manifest = themeManifests.find(t => t.id === id) ?? themeManifests.find(t => t.id === site.theme) ?? themeManifests[0]
   if (!manifest) throw new Error('no themes registered')
   const mySeq = ++seq
   theme.set(s => ({ ...s, loading: manifest.id }))
   const t0 = performance.now()
-  const mod = (await manifest.load()).default
+  const ext = extensions[`../../site/themes/${manifest.id}/index.ts`] ?? extensions[`../../site/themes/${manifest.id}/index.tsx`]
+  const [loaded, extra] = await Promise.all([manifest.load(), ext?.()])
+  const mod = extend(loaded.default, extra?.default)
   if (mySeq !== seq) return // a newer switch won
   // Fonts first (with a short cap) so the first frame isn't a fallback flash.
   if (mod.fonts && !fontsByTheme.has(mod.id)) await Promise.race([mod.fonts().catch(() => undefined), new Promise(r => setTimeout(r, 250))])

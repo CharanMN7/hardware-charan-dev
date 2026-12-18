@@ -1,0 +1,124 @@
+---
+/**
+ * Every page is the desktop. The route decides which app opens first
+ * (`open` + `args` on #root, read by core/launch.ts) and passes its own SEO
+ * tags. `<slot />` is the page's static content: it sits under the desktop for
+ * search engines and is the whole page without JavaScript.
+ *
+ * The site's own head tags (favicons, web app manifest) go in an optional
+ * src/site/Head.astro.
+ */
+import type { ThemeBoot, ThemeId } from '../core/types';
+import { site } from '../core/site';
+import Seo, { type Props as SeoProps } from './Seo.astro';
+
+export type Props = SeoProps & {
+  /** App id to open on load, e.g. "blog"; "notfound" on the 404 page. */
+  open?: string;
+  /** Arguments for that app, e.g. { slug }. */
+  args?: Record<string, unknown>;
+};
+
+const { open, args, ...seo } = Astro.props;
+
+// Each theme's colours before its code loads (themes/<id>/boot.ts: no imports, safe at build time).
+const boots = import.meta.glob<ThemeBoot>('../themes/*/boot.ts', { eager: true, import: 'default' });
+const offered = site.themes ? new Set<string>([...site.themes, site.theme]) : null;
+const B: Record<string, { bg: ThemeBoot['background']; tc: ThemeBoot['themeColor'] }> = {};
+for (const [path, b] of Object.entries(boots)) {
+  const id = path.split('/')[2] as ThemeId;
+  if (!offered || offered.has(id)) B[id] = { bg: b.background, tc: b.themeColor };
+}
+const D = site.theme;
+const first = B[D] ?? Object.values(B)[0];
+
+// Runs before first paint: apply the saved theme and device attributes so the
+// boot screen and first frame already match. Kept tiny on purpose.
+const bootScript = `(function () {
+  var B = ${JSON.stringify(B)}, D = ${JSON.stringify(D)};
+  var d = document.documentElement, s = {};
+  try { s = JSON.parse(localStorage.getItem('os.settings') || '{}') || {}; } catch (e) {}
+  var q = new URLSearchParams(location.search);
+  ['theme', 'form', 'input', 'perf', 'scheme'].forEach(function (k) { if (q.get(k)) s[k] = q.get(k); });
+  if (s.theme && B[s.theme]) d.dataset.theme = s.theme;
+  var mm = function (q) { return window.matchMedia(q).matches; };
+  var touch = mm('(pointer: coarse)') || (navigator.maxTouchPoints > 1 && !mm('(pointer: fine)'));
+  var form = s.form && s.form !== 'auto' ? s.form : (window.innerWidth < 640 ? 'phone' : touch ? 'tablet' : 'desktop');
+  d.dataset.form = form;
+  d.dataset.input = s.input && s.input !== 'auto' ? s.input : (touch ? 'touch' : 'mouse');
+  var dark = s.scheme === 'dark' || (s.scheme !== 'light' && mm('(prefers-color-scheme: dark)'));
+  d.dataset.scheme = dark ? 'dark' : 'light';
+  d.dataset.motion = mm('(prefers-reduced-motion: reduce)') ? 'reduced' : 'full';
+  d.dataset.transparency = mm('(prefers-reduced-transparency: reduce)') ? 'reduced' : 'full';
+  var tc = (B[d.dataset.theme] || B[D]).tc;
+  var tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.content = (dark && tc.dark) || tc.light;
+  // Same rules as src/os/core/env.ts staticPerfHint (cores: WebKit reports 4 on every iPhone).
+  if (s.perf === 'lite') d.dataset.perf = 'lite';
+  else if (s.perf !== 'full') {
+    var n = navigator, mem = n.deviceMemory, tier = n.cpuPerformance, cores = n.hardwareConcurrency, c = n.connection, pr = null;
+    try { pr = JSON.parse(localStorage.getItem('os.perfProbe') || 'null'); } catch (e) {}
+    var lite = (c && c.saveData) || (mem && mem <= (/Android/i.test(n.userAgent) ? 2 : 4)) || tier === 1 ||
+      (tier === 2 && mem && mem <= 4) || (!tier && mem !== undefined && cores && cores <= 2) ||
+      (pr && pr.slow && pr.ua === n.userAgent && Date.now() - pr.at < 6048e5);
+    if (lite) d.dataset.perf = 'lite';
+  }
+})();`;
+
+const bg = Object.entries(B)
+  .map(([id, b]) => `html[data-theme="${id}"] body { background: ${b.bg.light}; }` + (b.bg.dark ? ` html[data-theme="${id}"][data-scheme="dark"] body { background: ${b.bg.dark}; }` : ''))
+  .join('\n');
+const bootCss = `html, body { margin: 0; height: 100%; overflow: hidden; background: ${first?.bg.light ?? '#111'}; }
+${bg}
+#root { position: fixed; inset: 0; z-index: 1; }
+#boot { position: fixed; inset: 0; display: grid; place-items: center; background: inherit; }
+#boot i { width: 120px; height: 3px; border-radius: 3px; background: rgba(127,127,127,.25); overflow: hidden; position: relative; }
+#boot i::after { content: ""; position: absolute; inset: 0; width: 40%; background: rgba(127,127,127,.7); animation: boot 1s ease-in-out infinite; }
+@keyframes boot { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { #boot i::after { animation: none; } }
+.static-page { max-width: 42rem; margin: 0 auto; padding: 2rem 1rem; font: 16px/1.6 system-ui, sans-serif; color: #18181b; }
+html[data-booted] .static-page { display: none; }`;
+
+// The site's own head tags, when it has them.
+const heads = import.meta.glob<{ default: (props: Record<string, never>) => unknown }>('../../site/Head.astro', { eager: true });
+const SiteHead = Object.values(heads)[0]?.default;
+const blog = !site.apps?.exclude?.includes('blog');
+---
+
+<!doctype html>
+<html lang={site.lang ?? 'en'} data-theme={D} data-form="desktop" data-input="mouse" data-perf="full" data-scheme="light" data-motion="full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content={first?.tc.light ?? '#18181b'} />
+    <Seo {...seo} />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content={site.name} />
+    {SiteHead && <SiteHead />}
+    {blog && <link rel="alternate" type="application/rss+xml" title={`${site.name} — ${site.blog?.title ?? 'Blog'}`} href="/rss.xml" />}
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <script is:inline set:html={bootScript} />
+    <style is:inline set:html={bootCss} />
+    <noscript><style>#root { display: none; } html, body { overflow: auto; height: auto; }</style></noscript>
+    {
+      // Dev only: the React Fast Refresh preamble. Astro injects it for
+      // islands; the desktop boots from a plain module script instead.
+      import.meta.env.DEV && (
+        <script is:inline type="module" set:html={`import RefreshRuntime from '/@react-refresh'; RefreshRuntime.injectIntoGlobalHook(window); window.$RefreshReg$ = () => {}; window.$RefreshSig$ = () => (type) => type; window.__vite_plugin_react_preamble_installed__ = true;`} />
+      )
+    }
+  </head>
+  <body>
+    <main class="static-page">
+      <slot />
+    </main>
+    <div id="root" data-open={open} data-args={args ? JSON.stringify(args) : undefined}>
+      <div id="boot" aria-label="Starting"><i></i></div>
+    </div>
+    <script>
+      import '../main';
+    </script>
+  </body>
+</html>

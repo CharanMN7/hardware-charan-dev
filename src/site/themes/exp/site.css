@@ -1,0 +1,12 @@
+/* exp for hardware.charan.dev's own apps (src/site/apps), as on swe.charan.dev:
+   windows of that era read on white; the warm grey is for dialogs and bars. */
+[data-theme="exp"] :is(.res-main, .courses-main, .courses-library) { background: var(--os-field-bg); }
+[data-theme="exp"] :is(.courses-card, .courses-card-mini, .courses-tile, .courses-step) { border-radius: var(--os-radius); }
+[data-theme="exp"] .res-card { background: var(--os-field-bg); }
+[data-theme="exp"] .res-card-icon { background: none; }
+/* A course's lessons sit in the same pale task box as every other sidebar list. */
+[data-theme="exp"] .courses-track-list { padding: 6px 2px; background: var(--exp-pane-body); border: 1px solid #FFFFFF; border-top: 0; --os-fg-muted: #4A5B86; }
+[data-theme="exp"] .courses-card-mini { background: var(--os-field-bg); --os-fg-muted: #5B5B55; }
+[data-theme="exp"] .courses-step { color: var(--exp-link); }
+[data-theme="exp"] .courses-step[aria-current] { font-weight: 700; }
+[data-theme="exp"] :is(.parts-chip, .parts-specs) { border-radius: var(--os-radius); }

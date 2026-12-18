@@ -1,8 +1,8 @@
 import type { APIRoute } from 'astro';
 import { getCourses, type Course } from '@/lib/courses';
 import { absoluteUrl } from '@/lib/site';
-import { BRIDGE } from '@os/apps/courses/bridge';
-import skin from '@os/apps/courses/skin.css?raw';
+import { BRIDGE } from '@site/apps/courses/bridge';
+import skin from '@site/apps/courses/skin.css?raw';
 
 export function getStaticPaths() {
   return getCourses().map((course) => ({ params: { slug: course.slug }, props: { course } }));

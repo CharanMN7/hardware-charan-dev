@@ -1,0 +1,12 @@
+---
+/** /gallery: the Gallery app. The photos load from the shared library when it opens. */
+import { site } from '../../core/site';
+import Desktop from '../Desktop.astro';
+
+const description = site.gallery?.description ?? `Photos from ${site.name}.`;
+---
+
+<Desktop title="Gallery" description={description} open="gallery">
+  <h1>Gallery</h1>
+  <p>{description} The Gallery opens in the desktop and needs JavaScript.</p>
+</Desktop>

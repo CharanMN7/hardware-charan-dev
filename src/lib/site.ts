@@ -1,29 +1,16 @@
-/** Facts about the site, used by the layout, SEO tags, structured data and feeds. */
+/**
+ * Facts about the site for its own pages and structured data, read from
+ * src/site/config.ts (the one place they are written).
+ */
+import { site } from '@os/core/site';
 
-export const SITE = {
-  name: 'Hardware with Charan',
-  url: 'https://hardware.charan.dev',
-  description:
-    'Hardware with Charan is a website for electronics notes, projects, videos, courses, guides, and tutorials. Created by Charan Manikanta Nalla, and powered by devsForFun studio.',
-  locale: 'en_US',
-  /** The site's own accounts, linked in the footer. */
-  social: [
-    { label: 'Instagram', icon: 'instagram', href: 'https://instagram.com/hardware.charan.dev' },
-    { label: 'YouTube', icon: 'youtube', href: 'https://www.youtube.com/@hardware-charan-dev' },
-    { label: 'Linkedin', icon: 'linkedin', href: 'https://linkedin.com/in/charan-manikanta' },
-    { label: 'Github', icon: 'github', href: 'https://github.com/hardware-charan-dev' },
-    { label: 'X/Twitter', icon: 'x', href: 'https://x.com/CharanMNX/' },
-  ],
-} as const;
+export const SITE = { name: site.name, url: site.url, description: site.description, locale: site.locale ?? 'en_US' } as const;
 
 export const AUTHOR = {
-  name: 'Charan Manikanta Nalla',
-  url: 'https://charan.dev',
-  /** Charan's own profiles, for structured data. */
-  sameAs: ['https://charan.dev', 'https://www.linkedin.com/in/charan-manikanta', 'https://x.com/CharanMNX', 'https://github.com/CharanMN7'],
+  name: site.author?.name ?? site.name,
+  url: site.author?.url ?? site.url,
+  sameAs: site.author?.sameAs ?? [],
 } as const;
-
-export const STUDIO = { name: 'devsForFun studio', url: 'https://devsforfun.com' } as const;
 
 /** An absolute URL on this site for a site-root path. */
 export function absoluteUrl(path: string): string {

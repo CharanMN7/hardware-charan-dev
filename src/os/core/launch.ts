@@ -1,32 +1,37 @@
 /**
- * Launch parameters: `?app=notes&new=1` (manifest shortcuts, links) and files
- * opened with os from the operating system (PWA file_handlers → launchQueue):
- * they are imported into Documents/Pictures and opened with the right app.
+ * Launch parameters: the page's own app (an Astro route sets data-open on
+ * #root), `?app=notes&new=1` (manifest shortcuts, links), and files opened
+ * with os from the operating system (PWA file_handlers → launchQueue): they
+ * are imported into Documents/Pictures and opened with the right app.
  */
+import { BRAND } from './brand'
+import { env } from './env'
 import { createFile, DOCS, ensureFs, PICS } from './fs'
 import { kv } from './kv'
 import { openNode } from './open'
 import { ephemeral, settings, updateSettings } from './settings'
-import { env } from './env'
+import { site } from './site'
 import { commitRect, openApp, wm, workArea } from './wm'
 
 type LaunchParams = { files: FileSystemFileHandle[] }
 
 /**
  * The page's own launch request: `<div id="root" data-open="blog" data-args='{"slug":"…"}'>`,
- * set by the Astro route (/blog, /blog/<slug>, /resources) so a URL opens its app.
+ * set by the Astro route (/blog, /blog/<slug>, /gallery, a site app's page) so
+ * a URL opens its app. `notfound` (the 404 page) says so and goes home. The
+ * home page has no data-open: a first visit gets the site's welcome.
  */
 export function handlePageLaunch(root: HTMLElement) {
-  const app = root.dataset.open
+  // A host that answers unknown paths with the home page (os's CloudFront) is a 404 too.
+  const app = root.dataset.open ?? (location.pathname !== '/' && location.pathname !== '/index.html' ? 'notfound' : undefined)
   if (!app) {
     welcome()
     return
   }
   if (app === 'notfound') {
-    void import('./notify').then(({ notify }) =>
-      notify({ title: 'Page not found', body: `Nothing lives at ${location.pathname}.`, icon: 'search' }),
-    )
-    history.replaceState(null, '', '/')
+    const path = location.pathname // read now: the address is cleaned up before the message shows
+    void import('./notify').then(({ notify }) => notify({ title: 'Page not found', body: `Nothing lives at ${path}.`, icon: 'search' }))
+    history.replaceState(null, '', `/${location.search}`)
     return
   }
   let args: Record<string, unknown> | undefined
@@ -39,51 +44,31 @@ export function handlePageLaunch(root: HTMLElement) {
 }
 
 /**
- * First visit to the desktop (/) with nothing restored: lay out what a new
- * visitor sees (firstVisit) and say hello once. Later visits start where the
- * visitor left off.
+ * First visit to the desktop (/) with nothing restored: the site's first-visit
+ * layout (SiteConfig.welcome.firstVisit) and its hello, once. Later visits
+ * start where the visitor left off. Sites without a welcome get neither.
  */
 function welcome() {
+  const w = site.welcome
+  if (!w?.toast && !w?.firstVisit) return
   if (settings.get().onboarded || ephemeral) return
   updateSettings({ onboarded: true })
   if (Object.keys(wm.get().wins).length) return
-  firstVisit()
-  void import('./notify').then(({ notify }) =>
-    notify({
-      title: 'Welcome to Hardware with Charan',
-      body: 'A learning journal you can poke around in. Make it yours in Settings.',
-      icon: 'about',
-      duration: 8000,
-      action: { label: 'Settings', run: () => openApp('settings') },
-    }),
-  )
-}
-
-/**
- * What a first-time visitor sees: the Parts Cabinet, the Gallery just in front
- * of its edge, and the Checklist lying on top of both. On phones and tablets
- * apps open full screen, the Checklist in front and the others behind it.
- */
-function firstVisit() {
-  const parts = openApp('parts')
-  const gallery = openApp('gallery')
-  const checklist = openApp('checklist')
-  if (env.get().form !== 'desktop' || !gallery || !parts || !checklist) return
-  const a = workArea()
-  const pad = 16
-  // Leave the desktop icons (two columns on the right) uncovered when there is room.
-  const room = a.w - pad * 2 - (a.w >= 1180 ? 190 : 0)
-  const clamp = (n: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, n)))
-  // From 720 px wide the Cabinet keeps its sidebar.
-  const pw = room >= 1150 ? clamp(room * 0.6, 720, 1000) : clamp(room * 0.56, 560, 720)
-  const ph = clamp(a.h - pad * 2 - 36, 420, 680)
-  const gw = clamp(room * 0.48, 420, 760)
-  const gh = clamp(a.h * 0.6, 340, 540)
-  const gx = a.x + pad + room - gw
-  commitRect(parts, { x: a.x + pad, y: a.y + pad, w: pw, h: ph })
-  commitRect(gallery, { x: gx, y: a.y + pad + 28, w: gw, h: gh })
-  const sheet = wm.get().wins[checklist]
-  if (sheet) commitRect(checklist, { x: gx + Math.round(gw * 0.36), y: a.y + a.h - sheet.h + 18, w: sheet.w, h: sheet.h })
+  w.firstVisit?.({
+    openApp: (id, args) => openApp(id, args) ?? undefined,
+    place: (id, rect) => commitRect(id, rect),
+    size: id => {
+      const win = wm.get().wins[id]
+      return win ? { w: win.w, h: win.h } : undefined
+    },
+    area: () => workArea(),
+    form: env.get().form,
+  })
+  const toast = w.toast
+  if (toast)
+    void import('./notify').then(({ notify }) =>
+      notify({ title: toast.title, body: toast.body, icon: 'about', duration: 8000, action: { label: 'Settings', run: () => openApp('settings') } }),
+    )
 }
 
 export function handleLaunch() {
@@ -131,6 +116,6 @@ export function listenForUpdates() {
   navigator.serviceWorker?.addEventListener('message', async e => {
     if ((e.data as { type?: string })?.type !== 'os-updated') return
     const { notify } = await import('./notify')
-    notify({ title: 'os was updated', body: 'Reload to use the new version.', icon: 'about', duration: 0, action: { label: 'Reload', run: () => location.reload() } })
+    notify({ title: `${BRAND.name} was updated`, body: 'Reload to use the new version.', icon: 'about', duration: 0, action: { label: 'Reload', run: () => location.reload() } })
   })
 }

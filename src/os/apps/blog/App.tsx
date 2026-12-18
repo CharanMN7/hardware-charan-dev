@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { saveWindowArgs, useWindowMenus, useWindowTitle } from '@os/core/appkit'
+import { saveWindowArgs, useAddress, useWindowMenus, useWindowTitle } from '@os/core/appkit'
 import { useEnv } from '@os/core/env'
 import { notify } from '@os/core/notify'
 import { Icon } from '@os/core/themes'
 import type { AppProps, MenuSpec } from '@os/core/types'
+import { appStyle } from '@os/core/styles'
 import { Button, Input, Sidebar, SidebarItem } from '@os/ui'
 import { formatDate, loadPost, loadPosts, type PostBody, type PostMeta } from './data'
-import '@inkform/framework/prose.css'
-import './blog.css'
+import prose from '@inkform/framework/prose.css?inline'
+import css from './blog.css?inline'
+
+appStyle('blog', prose + css)
 
 const ALL = '__all'
 const SIZES = [0.9, 1, 1.12, 1.25] as const
@@ -15,8 +18,9 @@ const SIZES = [0.9, 1, 1.12, 1.25] as const
 /**
  * Blog: the site's posts in a three-pane reader (sources · posts · article),
  * like a mail or notes app. The article is the HTML Inkform rendered at build
- * time, styled by Inkform's prose CSS mapped onto the theme's tokens. The page
- * URL follows the open post (/blog/<slug>), so links can be shared.
+ * time (the site's /data/posts*.json, from content/blog/*.mdx), styled by
+ * Inkform's prose CSS mapped onto the theme's tokens. The page URL follows the
+ * open post (/blog/<slug>), so links can be shared.
  */
 export default function Blog({ winId, args }: AppProps) {
   const phone = useEnv('form') === 'phone'
@@ -56,7 +60,6 @@ export default function Blog({ winId, args }: AppProps) {
     if (!gone) return
     setSlug(null)
     saveWindowArgs(winId, { slug: undefined })
-    if (location.pathname.startsWith('/blog/')) history.replaceState(null, '', `/blog${location.search}`)
   }, [gone, winId])
 
   useEffect(() => {
@@ -75,19 +78,13 @@ export default function Blog({ winId, args }: AppProps) {
       () => live && notify({ title: 'Couldn’t open that post', icon: 'blog' }),
     )
     saveWindowArgs(winId, { slug })
-    if (location.pathname !== `/blog/${slug}`) history.replaceState(null, '', `/blog/${slug}${location.search}`)
     return () => {
       live = false
     }
   }, [slug, gone, winId])
 
-  // Closing the window takes the address bar back to the desktop.
-  useEffect(
-    () => () => {
-      if (location.pathname.startsWith('/blog')) history.replaceState(null, '', `/${location.search}`)
-    },
-    [],
-  )
+  // The address follows the open post (/blog/<slug>), or the list (/blog) once it has loaded.
+  useAddress(slug && !gone ? `/blog/${slug}` : posts ? '/blog' : null, '/blog')
 
   const tags = useMemo(() => {
     const counts = new Map<string, number>()

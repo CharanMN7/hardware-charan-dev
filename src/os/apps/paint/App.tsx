@@ -9,11 +9,14 @@ import { shortcutLabel } from '@os/core/popups'
 import { useTheme } from '@os/core/themes'
 import type { AppProps, MenuSpec } from '@os/core/types'
 import { focus, wm } from '@os/core/wm'
+import { appStyle } from '@os/core/styles'
 import { Button, Input, List, ListItem, StatusBar, StatusCell } from '@os/ui'
 import { PaintEngine, type FillMode, type History, type Pt, type Tool } from './engine'
 import { FILL_GLYPHS, RedoGlyph, SizeGlyph, TOOL_GLYPHS, UndoGlyph } from './glyphs'
 import { CLASSIC, colorName, kindFor, MODERN, PATTERNS, patternUrl, RETRO_INK, type PaletteKind } from './palettes'
-import './paint.css'
+import css from './paint.css?inline'
+
+appStyle('paint', css)
 
 /**
  * Paint: a bitmap painter. React renders the chrome (tools, palette, dialogs)

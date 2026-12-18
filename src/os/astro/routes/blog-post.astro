@@ -1,0 +1,54 @@
+---
+/** /blog/<slug>: the post opened in the Blog app, and the whole post as static HTML underneath. */
+import { getBlogPosts, type BlogPost } from '@inkform/astro/blog';
+import Content from '@inkform/astro/components/Content.astro';
+import { site } from '../../core/site';
+import Desktop from '../Desktop.astro';
+
+export async function getStaticPaths() {
+  return (await getBlogPosts()).map((post) => ({ params: { slug: post.slug }, props: { post } }));
+}
+
+const { post } = Astro.props as { post: BlogPost };
+const description = post.description ?? post.excerpt;
+const image = post.ogImage ?? post.coverImage;
+const url = new URL(`/blog/${post.slug}`, site.url).toString();
+const authorName = post.author ?? site.author?.name;
+// A post by the site's own author links to them (hardware's and swe's posts name Charan in front matter).
+const ownAuthor = !post.author || post.author === site.author?.name;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description,
+    url,
+    mainEntityOfPage: url,
+    datePublished: post.date || undefined,
+    image: image ? [new URL(image, site.url).toString()] : undefined,
+    keywords: post.tags.length ? post.tags.join(', ') : undefined,
+    inLanguage: site.lang ?? 'en',
+    author: authorName ? { '@type': ownAuthor ? (site.author?.type ?? 'Person') : 'Person', name: authorName, url: ownAuthor ? site.author?.url : undefined } : undefined,
+    isPartOf: { '@type': 'Blog', name: `${site.name} — ${site.blog?.title ?? 'Blog'}`, url: new URL('/blog', site.url).toString() },
+  },
+];
+---
+
+<Desktop
+  title={post.ogTitle ?? post.title}
+  description={description}
+  type="article"
+  image={image}
+  imageAlt={post.title}
+  publishedTime={post.date || undefined}
+  tags={post.tags}
+  jsonLd={jsonLd}
+  open="blog"
+  args={{ slug: post.slug }}
+>
+  <article>
+    <h1>{post.title}</h1>
+    {post.date ? <p><time datetime={post.date}>{post.date}</time></p> : null}
+    <Content post={post} />
+  </article>
+</Desktop>

@@ -8,11 +8,14 @@ import { settings, useSetting } from '@os/core/settings'
 import { Icon, useTheme } from '@os/core/themes'
 import type { AppProps, MenuSpec } from '@os/core/types'
 import { focus, useIsFocused, wm } from '@os/core/wm'
+import { appStyle } from '@os/core/styles'
 import { Button, TabPanel, Tabs } from '@os/ui'
 import { Calendar } from './Calendar'
 import { ClockFace } from './ClockFace'
 import { fmtCountdown, fmtLength, fmtStopwatch, longDate, timeZone } from './time'
-import './clock.css'
+import css from './clock.css?inline'
+
+appStyle('clock', css)
 
 type Tab = 'clock' | 'calendar' | 'timer' | 'stopwatch'
 const TABS: { id: Tab; label: string }[] = [

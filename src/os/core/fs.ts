@@ -7,6 +7,7 @@
  */
 import { useCallback } from 'react'
 import { kv, requestPersistence } from './kv'
+import { site } from './site'
 import { createStore, keep, log, shallowArray, useStore } from './store'
 
 export interface FsNode {
@@ -38,18 +39,18 @@ export const byKindName = (a: FsNode, b: FsNode) => (a.kind === b.kind ? collato
 const now = () => Date.now()
 const uid = () => (crypto.randomUUID?.() ?? `${now().toString(36)}${Math.random().toString(36).slice(2)}`)
 
-const WELCOME = `Welcome to Hardware with Charan.
+/** Documents/Welcome.txt, written on first run: the site's own note, or this one. */
+const WELCOME =
+  site.welcome?.note ??
+  `Welcome to ${site.name}.
 
-This desktop is a learning journal about electronics and hardware.
-- Parts Cabinet has every part on my bench.
-- Courses has the courses I wrote for myself.
-- Checklist has the projects I want to build.
-- Resources has the places I learn from.
-- Blog has the posts.
-- Terminal knows a few tricks: try ohm, resistor and led.
-- Make it yours in Settings: light or dark, accent colour, glass, wallpaper.
+This is a real file, saved on this device (in your browser's storage).
+- Files lives in the dock, taskbar or home screen.
+- Notes edits text files like this one.
+${site.apps?.exclude?.includes('paint') ? '' : '- Paint saves pictures to Pictures.\n'}- Switch the whole look in Settings › Appearance.
+- Slow machine? Settings › Performance › Lite.
 
-This is a real file, saved in your browser on this device. Nothing here is uploaded anywhere.`
+Nothing here is uploaded anywhere.`
 
 export function ensureFs(): Promise<void> {
   if (fsStore.get().ready) return Promise.resolve()

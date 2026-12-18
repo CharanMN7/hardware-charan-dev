@@ -1,25 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import { getApp } from '@os/core/apps'
-import { Icon } from '@os/core/themes'
-import type { AppProps } from '@os/core/types'
+import { useEnv } from '@os/core/env'
+import { site, type AboutPanel } from '@os/core/site'
+import { Icon, useTheme } from '@os/core/themes'
+import type { AppManifest, AppProps } from '@os/core/types'
 import { wm } from '@os/core/wm'
-import { Button } from '@os/ui'
-import './about.css'
+import { appStyle } from '@os/core/styles'
+import { Button, Group } from '@os/ui'
+import css from './about.css?inline'
 
-const LINKS = [
-  { label: 'Instagram', href: 'https://instagram.com/hardware.charan.dev' },
-  { label: 'YouTube', href: 'https://www.youtube.com/@hardware-charan-dev' },
-  { label: 'GitHub', href: 'https://github.com/hardware-charan-dev' },
-  { label: 'X', href: 'https://x.com/CharanMNX/' },
-  { label: 'LinkedIn', href: 'https://linkedin.com/in/charan-manikanta' },
-]
+appStyle('about', css)
 
-/** "About This Site", laid out like a computer's about panel, with a tiny activity monitor. */
-export default function About({ args }: AppProps) {
-  const app = args?.app ? getApp(String(args.app)) : null
-  const [stats, setStats] = useState({ fps: 0, heap: null as number | null, wins: 0 })
+interface Stats {
+  fps: number
+  heap: number | null
+  dom: number
+  wins: number
+}
+
+/** A tiny activity monitor: FPS, JS heap, DOM size, open windows (sampled once a second). */
+function useStats(): Stats {
+  const [stats, setStats] = useState<Stats>({ fps: 0, heap: null, dom: 0, wins: 0 })
   const frames = useRef(0)
-
   useEffect(() => {
     let raf = 0
     const count = () => {
@@ -29,7 +31,7 @@ export default function About({ args }: AppProps) {
     raf = requestAnimationFrame(count)
     const t = setInterval(() => {
       const m = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory
-      setStats({ fps: frames.current, heap: m ? m.usedJSHeapSize / 1048576 : null, wins: Object.keys(wm.get().wins).length })
+      setStats({ fps: frames.current, heap: m ? m.usedJSHeapSize / 1048576 : null, dom: document.getElementsByTagName('*').length, wins: Object.keys(wm.get().wins).length })
       frames.current = 0
     }, 1000)
     return () => {
@@ -37,46 +39,94 @@ export default function About({ args }: AppProps) {
       clearInterval(t)
     }
   }, [])
+  return stats
+}
 
-  if (app) {
+/**
+ * About: os's system panel (version, theme, activity), or the site's own
+ * panel when SiteConfig.aboutPanel says who made the site. Opened with
+ * { app } it describes that app instead.
+ */
+export default function About({ args }: AppProps) {
+  const app = args?.app ? getApp(String(args.app)) : null
+  const stats = useStats()
+  return site.aboutPanel ? <SitePanel panel={site.aboutPanel} app={app ?? null} stats={stats} /> : <SystemPanel app={app ?? null} stats={stats} />
+}
+
+function SystemPanel({ app, stats }: { app: AppManifest | null; stats: Stats }) {
+  const theme = useTheme()
+  const perf = useEnv('perf')
+  const form = useEnv('form')
+  return (
+    <div className="about-root" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center', textAlign: 'center', overflow: 'auto' }}>
+      <Icon name={app?.icon ?? 'computer'} size={64} />
+      <div>
+        <div style={{ fontSize: '1.4em', fontWeight: 700 }}>{app ? app.name : site.name}</div>
+        <div className="os-hint">{app ? app.description : `Version 0.1 · ${theme.name} theme · ${form} layout`}</div>
+      </div>
+      <Group title="Activity" style={{ width: '100%', textAlign: 'left' }}>
+        <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 16px', margin: 0 }}>
+          <dt>Frame rate</dt>
+          <dd style={{ margin: 0 }}>{stats.fps} fps</dd>
+          <dt>JS memory</dt>
+          <dd style={{ margin: 0 }}>{stats.heap === null ? 'not reported by this browser' : `${stats.heap.toFixed(1)} MB`}</dd>
+          <dt>Page elements</dt>
+          <dd style={{ margin: 0 }}>{stats.dom}</dd>
+          <dt>Open windows</dt>
+          <dd style={{ margin: 0 }}>{stats.wins}</dd>
+          <dt>Mode</dt>
+          <dd style={{ margin: 0 }}>{perf === 'lite' ? 'Performance (lite)' : 'Full'}</dd>
+        </dl>
+      </Group>
+    </div>
+  )
+}
+
+function SitePanel({ panel, app, stats }: { panel: AboutPanel; app: AppManifest | null; stats: Stats }) {
+  if (app)
     return (
-      <div className="about-root">
+      <div className="about-site">
         <Icon name={app.icon} size={96} />
         <h1 className="about-name">{app.name}</h1>
         <p className="about-sub">{app.description}</p>
       </div>
     )
-  }
-
+  const more = panel.moreInfo
   return (
-    <div className="about-root">
+    <div className="about-site">
       <Icon name="computer" size={112} />
-      <h1 className="about-name">Hardware with Charan</h1>
-      <p className="about-sub">A public learning journal</p>
+      <h1 className="about-name">{panel.title}</h1>
+      {panel.subtitle && <p className="about-sub">{panel.subtitle}</p>}
       <dl className="about-specs">
-        <dt>Author</dt>
-        <dd>Charan Manikanta Nalla</dd>
-        <dt>Studying</dt>
-        <dd>Circuits, PCBs, firmware</dd>
-        <dt>Built with</dt>
-        <dd>Astro, React, Inkform</dd>
-        <dt>Runs on</dt>
-        <dd>Cloudflare</dd>
+        {(panel.specs ?? []).map(([k, v]) => (
+          <SpecRow key={k} label={k} value={v} />
+        ))}
         <dt>Activity</dt>
         <dd>
           {stats.fps} fps · {stats.wins} {stats.wins === 1 ? 'window' : 'windows'}
           {stats.heap !== null && ` · ${stats.heap.toFixed(0)} MB`}
         </dd>
       </dl>
-      <Button onClick={() => window.open('https://charan.dev', '_blank', 'noopener')}>More Info…</Button>
-      <p className="about-links">
-        {LINKS.map(l => (
-          <a key={l.href} className="os-link" href={l.href} target="_blank" rel="noopener">
-            {l.label}
-          </a>
-        ))}
-      </p>
-      <p className="about-legal">Made by devsForFun studio. Not affiliated with any computer maker.</p>
+      {more && <Button onClick={() => window.open(more.href, '_blank', 'noopener')}>{more.label ?? 'More Info…'}</Button>}
+      {panel.links && panel.links.length > 0 && (
+        <p className="about-links">
+          {panel.links.map(l => (
+            <a key={l.href} className="os-link" href={l.href} target="_blank" rel="noopener">
+              {l.label}
+            </a>
+          ))}
+        </p>
+      )}
+      {panel.legal && <p className="about-legal">{panel.legal}</p>}
     </div>
+  )
+}
+
+function SpecRow({ label, value }: { label: string; value: string }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </>
   )
 }
