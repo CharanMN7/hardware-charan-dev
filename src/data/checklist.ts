@@ -8,4 +8,8 @@ export interface Idea {
   done?: boolean;
 }
 
-export const ideas: Idea[] = [];
+export const ideas: Idea[] = [
+  { text: 'Breadboard Flip Camera' },
+  { text: 'Transforming Sharingan Eye' },
+  { text: 'Breadboard Shortcut Deck' },
+];
