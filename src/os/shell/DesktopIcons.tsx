@@ -66,6 +66,13 @@ export const DesktopIcons = memo(function DesktopIcons() {
   const cells = useMemo(() => {
     const out = new Map<string, Cell>()
     const taken = new Set<string>()
+    // Classic Mac: the disk at the top and the Trash in the bottom corner on the icons' side, unless moved.
+    if (theme.features.diskAndTrash)
+      for (const [key, r] of [['files', 0], ['trash', rows - 1]] as const)
+        if (items.some(a => a.key === key) && !saved?.[key] && !taken.has(`0,${r}`)) {
+          out.set(key, { c: 0, r })
+          taken.add(`0,${r}`)
+        }
     for (const a of items) {
       const s = saved?.[a.key]
       if (s && s.c < cols && s.r < rows && !taken.has(`${s.c},${s.r}`)) {
@@ -88,7 +95,7 @@ export const DesktopIcons = memo(function DesktopIcons() {
       taken.add(`${c},${r}`)
     }
     return out
-  }, [items, saved, cols, rows])
+  }, [items, saved, cols, rows, theme.features.diskAndTrash])
 
   const toPx = useCallback(
     ({ c, r }: Cell) => ({

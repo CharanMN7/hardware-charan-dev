@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { formatTime, useClock } from '@os/core/clock'
 import { useSetting } from '@os/core/settings'
 import { useStore } from '@os/core/store'
@@ -10,26 +10,30 @@ import monoUrl from './fonts/retro-mono.woff?url'
 import smallUrl from './fonts/retro-small.woff?url'
 import uiUrl from './fonts/retro-ui.woff?url'
 import { icons, PatternDefs } from './icons'
-import { Shell, usePixelSnap } from './shell'
+import { Shell } from './shell'
+import './state'
 import css from './theme.css?inline'
 import { wallpapers } from './wallpapers'
 
 /* ---------------------------------------------------------------- window */
 
 /**
- * The document window: striped title bar, close box at the left, zoom box and window-shade box at
- * the right, the title centred on a white plate. Inactive windows go blank (CSS). Double-click on
- * the title bar rolls the window up (features.windowShade). Option/Alt-click on the close box closes
- * every window of the app, as it did. Menus live in the global menu bar, so `menus` is not used.
+ * The Platinum document window (docs/research/retro.md 5.3, 5.4): a pinstriped title bar with the
+ * title centred, the close box at the left, the zoom box and the collapse (WindowShade) box at the
+ * right; the frame around the content moves the window from any side (.rx-frame, under the body).
+ * Inactive windows go flat and lose their boxes (CSS). Double-click on the title bar collapses the
+ * window (features.windowShade). Option/Alt-click on the close box closes every window of the app.
+ * Menus live in the global menu bar, so `menus` is not used.
  */
 function WindowFrame({ win, dragHandle, actions, children }: WindowFrameProps) {
   return (
     <>
+      <div className="rx-frame" aria-hidden="true" {...dragHandle} />
       <header className="os-titlebar" {...dragHandle}>
         <div className="os-wc-group" data-no-drag>
-          <button type="button" className="os-wc" data-action="close" aria-label="Close" title="Close (Alt: all of this app’s windows)" onClick={e => (e.altKey ? quitApp(win.appId) : actions.close())} />
+          <button type="button" className="os-wc" data-action="close" aria-label="Close" onClick={e => (e.altKey ? quitApp(win.appId) : actions.close())} />
           {win.resizable && <button type="button" className="os-wc" data-action="zoom" aria-label={win.mode === 'maximized' ? 'Restore' : 'Zoom'} onClick={actions.toggleMaximize} />}
-          <button type="button" className="os-wc" data-action="collapse" aria-label={win.collapsed ? 'Expand' : 'Window shade'} aria-pressed={win.collapsed} onClick={actions.toggleCollapse} />
+          <button type="button" className="os-wc" data-action="collapse" aria-label={win.collapsed ? 'Expand' : 'Collapse'} aria-pressed={win.collapsed} onClick={actions.toggleCollapse} />
         </div>
         <h2 className="os-titlebar-title" id={`${win.id}-title`}>
           {win.title}
@@ -59,9 +63,8 @@ function useBattery(): number | null {
   return level
 }
 
-/** A white strip with a 1 px rule that reads as the menu bar: time, 1-bit signal bars, a 14x7 battery. */
+/** A platinum strip that reads as the menu bar: time, signal bars, a 14x7 battery. */
 function StatusBar() {
-  usePixelSnap()
   const now = useClock('minute')
   const h24 = useSetting('clock24')
   const level = useBattery()
@@ -121,12 +124,14 @@ const theme: ThemeModule = {
   features: {
     globalMenuBar: true,
     snap: false,
+    // Mac OS 9 moved and resized windows as a grey outline, then redrew them once.
     outlineDrag: true,
     controlsSide: 'left',
     iconsSide: 'right',
     openAnimation: 'zoomrect',
     dark: false,
     windowShade: true,
+    diskAndTrash: true,
   },
   insets,
   labels: { trash: 'Trash', computer: 'Disk', documents: 'Documents', settings: 'Control Panels', launcher: 'Find' },
@@ -136,6 +141,9 @@ const theme: ThemeModule = {
   Shell,
   WindowFrame,
   phone: { StatusBar, AppBar, columns: 4 },
+  // Control Panels › Appearance: the variation, the highlight colour, the desktop picture or pattern.
+  SettingsPanel: lazy(() => import('./settings')),
+  settingsLabel: 'Appearance',
   // Pixel fonts (renamed subsets, see fonts/LICENSE-*): the UI and small faces block briefly rather
   // than flash a smoothed fallback; mono can swap.
   fonts: () =>

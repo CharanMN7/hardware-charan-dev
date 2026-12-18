@@ -13,7 +13,7 @@
 // (src/os/engine.json) to package.json; run `npm install` after.
 //
 // Never edit src/os in a site: change the engine in the os repo, then sync. What
-// a site may change is in src/site (see docs/architecture/sites.md in the os repo).
+// a site may change is in src/site (see .claude/skills/os-desktop/reference/sites.md).
 // In the os repo itself (package.json "osEngine": "source") os:check passes.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -109,7 +109,12 @@ function sync() {
     console.error(`os:sync: ${from} is not the os repo (no src/os/core/site.ts). Pass --from <path to the os repo>.`)
     process.exit(1)
   }
-  const commit = git(from, 'rev-parse', `${opt.dirty ? 'HEAD' : opt.ref}^{commit}`)
+  // A ref is a branch, tag or commit name: never an option for git.
+  if (!opt.dirty && (!opt.ref || opt.ref.startsWith('-'))) {
+    console.error(`os:sync: --ref takes a branch, tag or commit of the os repo, not "${opt.ref}".`)
+    process.exit(1)
+  }
+  const commit = git(from, 'rev-parse', '--verify', '--end-of-options', `${opt.dirty ? 'HEAD' : opt.ref}^{commit}`)
   const tmp = mkdtempSync(join(tmpdir(), 'os-sync-'))
   try {
     if (opt.dirty) {

@@ -3,7 +3,7 @@
  * hardware.charan.dev, swe.charan.dev) has the same src/os folder and its own
  * src/site/config.ts; everything that differs between the sites is said there
  * (or is a site app in src/site/apps, or a theme extension in
- * src/site/themes/<theme>/). See docs/architecture/sites.md in the os repo.
+ * src/site/themes/<theme>/). See .claude/skills/os-desktop/reference/sites.md.
  *
  * config.ts imports only types from the engine, so it can be read anywhere:
  * by the browser bundle, by the Astro layer at build time, by the scripts.

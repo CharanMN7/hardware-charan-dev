@@ -203,6 +203,8 @@ export interface ThemeFeatures {
   dark: boolean
   /** Window-shade (collapse to title bar) on double-click / collapse box. */
   windowShade: boolean
+  /** Classic Mac desktop: the disk (Files) heads the icons' column and the Trash sits in its bottom corner, unless the visitor moved them. */
+  diskAndTrash?: boolean
   /**
    * Optional timing overrides for the window animations (shell/anim.ts). Read at
    * animation time, so a theme can back them with getters that follow its own

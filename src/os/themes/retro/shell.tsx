@@ -1,48 +1,26 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { appName, getApp, launcherApps } from '@os/core/apps'
 import { emit } from '@os/core/bus'
-import { env } from '@os/core/env'
+import { env, useEnv } from '@os/core/env'
 import { DESKTOP, DOCS, mkdir, PICS } from '@os/core/fs'
 import { toasts } from '@os/core/notify'
 import { closeMenu, openMenu, shortcutLabel, useOpenMenu } from '@os/core/popups'
 import { settings, updateSettings } from '@os/core/settings'
+import { useStore } from '@os/core/store'
 import { themeManifests, useTheme } from '@os/core/themes'
 import type { AppManifest, MenuItem, MenuSpec, WinState } from '@os/core/types'
 import { focus, minimize, openApp, requestClose, useFocusedWin, useMenus, wm } from '@os/core/wm'
 import { Clock, launchOrFocus, MenuBarItems, quitApp, searchApps, useLauncher } from '@os/shell/parts'
 import { Bitmap, icons, PatternDefs, SysGlyph } from './icons'
-
-/* ------------------------------------------------------------ pixel snapping */
-
-/**
- * One pattern pixel = one whole device pixel (docs/research/retro.md 5.2). At DPR 1.25/1.5/1.75 a
- * 1px checkerboard shimmers; --retro-px = round(dpr)/dpr makes every dot 1 or 2 device pixels.
- */
-export function usePixelSnap() {
-  useEffect(() => {
-    const root = document.documentElement
-    let mq: MediaQueryList | null = null
-    const apply = () => {
-      const dpr = window.devicePixelRatio || 1
-      root.style.setProperty('--retro-px', `${Math.max(1, Math.round(dpr)) / dpr}px`)
-      mq?.removeEventListener('change', apply)
-      mq = matchMedia(`(resolution: ${dpr}dppx)`)
-      mq.addEventListener('change', apply)
-    }
-    apply()
-    return () => {
-      mq?.removeEventListener('change', apply)
-      root.style.removeProperty('--retro-px')
-    }
-  }, [])
-}
+import { prefs, setPrefs, VARIATIONS, type Variation } from './state'
+import { wallpapers } from './wallpapers'
 
 /* ---------------------------------------------------------------- menu blink */
 
 /**
- * A chosen menu item blinks before its command runs (3 times; 1 with reduced motion; none in lite),
- * like the classic "Menu Blinking" control. The click is held in the capture phase, the row toggles
- * [data-blink] every 50 ms, then the same click is replayed for the menu's own handler.
+ * A chosen menu item blinks once before its command runs (General Controls' "Menu Blinking: 1 time";
+ * none in lite). The click is held in the capture phase, the row toggles [data-blink] every 50 ms, then
+ * the same click is replayed for the menu's own handler.
  */
 function useMenuBlink() {
   useEffect(() => {
@@ -53,8 +31,7 @@ function useMenuBlink() {
       const el = (e.target as Element | null)?.closest?.<HTMLElement>('.os-menu-item')
       if (!el || el.getAttribute('aria-disabled') === 'true' || el.hasAttribute('aria-haspopup') || el.querySelector('.os-menu-arrow')) return
       if (el.hasAttribute('data-blink-run')) return void (e.stopPropagation(), e.preventDefault())
-      const { perf, motion } = env.get()
-      const n = perf === 'lite' ? 0 : motion === 'reduced' ? 1 : 3
+      const n = env.get().perf === 'lite' ? 0 : 1
       if (!n) return
       e.stopPropagation()
       e.preventDefault()
@@ -272,6 +249,7 @@ function IconTitle({ source, kind, label, items, children }: { source: string; k
   )
 }
 
+/** Help: a text menu after the app's own (Mac OS 8/9 moved it out of the balloon icon). */
 const helpMenu = (): MenuItem[] => [
   { label: 'Find…', shortcut: '⌘K', onSelect: () => emit('launcher:toggle') },
   { label: 'About This Computer…', onSelect: () => openApp('about') },
@@ -279,28 +257,35 @@ const helpMenu = (): MenuItem[] => [
   { label: 'Lite Mode', checked: env.get().perf === 'lite', onSelect: () => updateSettings({ perf: env.get().perf === 'lite' ? 'full' : 'lite' }) },
 ]
 
+const frontWin = () => {
+  const s = wm.get()
+  return s.focused ? s.wins[s.focused] : undefined
+}
+
 const MenuBar = memo(function MenuBar() {
   const menus = useRetroMenus()
   const front = useFocusedWin()
   const [date, setDate] = useState(false)
   // The active module's icons: retro's own plus the site's (src/site/themes/retro).
   const all = useTheme().icons
-  const FrontIcon = all[front?.icon ?? 'computer'] ?? icons.app
+  const app = front ? getApp(front.appId) : undefined
+  const FrontIcon = all[app?.icon ?? front?.icon ?? 'computer'] ?? icons.app
   return (
     <nav className="os-menubar" role="menubar" aria-label="Menu bar">
       <IconTitle source="gmb:sys" kind="system" label="System" items={systemMenu}>
         <SysGlyph />
       </IconTitle>
       <MenuBarItems menus={menus} source="gmb" />
+      <IconTitle source="gmb:help" kind="help" label="Help" items={helpMenu}>
+        Help
+      </IconTitle>
       <span className="rx-spacer" aria-hidden />
       <button type="button" className="os-menubar-item" data-kind="clock" aria-label="Clock (click for the date)" onClick={() => setDate(d => !d)}>
         <Clock render={date ? d => d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : undefined} />
       </button>
-      <IconTitle source="gmb:help" kind="help" label="Help" items={helpMenu}>
-        <Bitmap name="help" grid={16} px={16} />
-      </IconTitle>
-      <IconTitle source="gmb:app" kind="app" label="Application menu" items={() => applicationMenu(wm.get().focused ? wm.get().wins[wm.get().focused!] : undefined)}>
+      <IconTitle source="gmb:app" kind="app" label="Application menu" items={() => applicationMenu(frontWin())}>
         <FrontIcon size={16} />
+        <span className="rx-appname">{app ? NAME(app) : 'Desktop'}</span>
       </IconTitle>
     </nav>
   )
@@ -353,6 +338,10 @@ function Find({ onClose }: { onClose(): void }) {
           }
         }}
       >
+        <div className="rx-dialog-title" aria-hidden>
+          <span>Find</span>
+        </div>
+        <div className="rx-dialog-body">
         <div className="rx-find-head">
           <Bitmap name="search" grid={32} px={32} />
           <label className="os-label" htmlFor="rx-find-q">
@@ -401,7 +390,123 @@ function Find({ onClose }: { onClose(): void }) {
             Open
           </button>
         </div>
+        </div>
       </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------ Control Strip */
+
+interface Module {
+  id: string
+  label: string
+  icon: string
+  items: () => MenuItem[]
+}
+
+const MODULES: Module[] = [
+  {
+    id: 'appearance',
+    label: 'Appearance',
+    icon: 'appearance',
+    items: () => [
+      ...(Object.keys(VARIATIONS) as Variation[]).map(v => ({ label: VARIATIONS[v].name, checked: prefs.get().variation === v, onSelect: () => setPrefs({ variation: v }) })),
+      { type: 'separator' as const },
+      { label: 'Appearance…', onSelect: () => openApp('settings') },
+    ],
+  },
+  {
+    id: 'desktop',
+    label: 'Desktop Pictures',
+    icon: 'image',
+    items: () => {
+      const cur = settings.get().wallpaper.retro ?? wallpapers[0].id
+      return wallpapers.map(w => ({ label: w.name, checked: cur === w.id, onSelect: () => updateSettings(s => ({ wallpaper: { ...s.wallpaper, retro: w.id } })) }))
+    },
+  },
+  {
+    id: 'perf',
+    label: 'Performance',
+    icon: 'gauge',
+    items: () => {
+      const p = settings.get().perf
+      return [
+        { label: 'Automatic', checked: p === 'auto', onSelect: () => updateSettings({ perf: 'auto' }) },
+        { label: 'Full Effects', checked: p === 'full', onSelect: () => updateSettings({ perf: 'full' }) },
+        { label: 'Lite', checked: p === 'lite', onSelect: () => updateSettings({ perf: 'lite' }) },
+      ]
+    },
+  },
+  {
+    id: 'clock',
+    label: 'Clock',
+    icon: 'clock',
+    items: () => [
+      { label: '12-Hour Clock', checked: !settings.get().clock24, onSelect: () => updateSettings({ clock24: false }) },
+      { label: '24-Hour Clock', checked: settings.get().clock24, onSelect: () => updateSettings({ clock24: true }) },
+      { type: 'separator' as const },
+      { label: 'Alarm Clock…', onSelect: () => launchOrFocus('clock') },
+    ],
+  },
+]
+
+/**
+ * The Control Strip (5.11): flush in the screen's bottom-left corner, in front of windows. A collapse
+ * box, the modules (each pops its menu upward in the small font), and the tab that folds the strip
+ * away and back. Desktop form only.
+ */
+function ControlStrip() {
+  const open = useStore(prefs, p => p.strip)
+  const menu = useOpenMenu()
+  const all = useTheme().icons
+  useEffect(() => {
+    const on = !!menu?.source?.startsWith('rxcs:')
+    document.documentElement.toggleAttribute('data-rx-cs-menu', on)
+    return () => document.documentElement.removeAttribute('data-rx-cs-menu')
+  }, [menu])
+  const show = (m: Module, el: HTMLElement) => {
+    if (menu?.source === `rxcs:${m.id}`) return closeMenu()
+    const r = el.getBoundingClientRect()
+    openMenu({ items: m.items(), x: r.left, y: r.top, anchor: { left: r.left, right: r.right, top: r.top, bottom: r.bottom }, source: `rxcs:${m.id}` })
+  }
+  return (
+    <div className="rx-cs" role="toolbar" aria-label="Control Strip" data-collapsed={!open || undefined}>
+      {open && (
+        <>
+          <button type="button" className="rx-cs-box" aria-label="Collapse Control Strip" onClick={() => setPrefs({ strip: false })} />
+          <span className="rx-cs-arrow" data-dir="left" aria-hidden />
+          {MODULES.map(m => {
+            const I = m.icon in all ? all[m.icon as keyof typeof all] : null
+            return (
+              <button
+                key={m.id}
+                type="button"
+                className="rx-cs-mod"
+                aria-label={m.label}
+                aria-haspopup="menu"
+                aria-expanded={menu?.source === `rxcs:${m.id}`}
+                data-menu-source={`rxcs:${m.id}`}
+                onPointerDown={e => {
+                  if (e.button) return
+                  e.preventDefault()
+                  show(m, e.currentTarget)
+                }}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowUp') {
+                    e.preventDefault()
+                    show(m, e.currentTarget)
+                  }
+                }}
+              >
+                {I ? <I size={16} /> : <Bitmap name={m.icon} grid={16} px={16} />}
+              </button>
+            )
+          })}
+          <span className="rx-cs-arrow" data-dir="right" aria-hidden />
+        </>
+      )}
+      <button type="button" className="rx-cs-tab" aria-label={open ? 'Hide Control Strip' : 'Show Control Strip'} aria-expanded={open} onClick={() => setPrefs({ strip: !open })} />
     </div>
   )
 }
@@ -410,13 +515,14 @@ function Find({ onClose }: { onClose(): void }) {
 
 export function Shell() {
   const [find, setFind] = useLauncher()
-  usePixelSnap()
+  const form = useEnv('form')
   useMenuBlink()
   useAlertFlash()
   return (
     <>
       <PatternDefs />
       <MenuBar />
+      {form === 'desktop' && <ControlStrip />}
       {find && <Find onClose={() => setFind(false)} />}
     </>
   )

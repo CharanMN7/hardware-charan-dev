@@ -12,7 +12,7 @@ const LINKS = [
  * hardware.charan.dev: the os engine (src/os, synced from github.com/devsForFun/os)
  * with Charan's hardware apps (src/site/apps: Parts Cabinet, Courses, Checklist,
  * Resources). Everything here is what makes this site differ from os.devsforfun.com
- * and swe.charan.dev. See the os repo's docs/architecture/sites.md.
+ * and swe.charan.dev. See .claude/skills/os-desktop/reference/sites.md.
  */
 export default {
   id: 'hardware',

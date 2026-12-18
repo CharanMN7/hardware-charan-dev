@@ -2,7 +2,6 @@ import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useWindowMenus } from '@os/core/appkit'
 import { BRAND } from '@os/core/brand'
 import { useEnv } from '@os/core/env'
-import { dither } from '@os/core/dither'
 import { decodeFitted } from '@os/core/image'
 import { kv, requestPersistence } from '@os/core/kv'
 import { canInstallNow, fullscreenSupported, install, toggleFullscreen, usePwa } from '@os/core/pwa'
@@ -124,7 +123,6 @@ function Appearance() {
   const perf = useEnv('perf')
   const envScheme = useEnv('scheme')
   const [busy, setBusy] = useState(false)
-  const [oneBit, setOneBit] = useState(true)
   const [note, setNote] = useState<string | null>(null)
   const walls = theme.wallpapers.filter(w => !w.scheme || w.scheme === envScheme)
 
@@ -133,14 +131,6 @@ function Appearance() {
     setBusy(true)
     setNote(null)
     try {
-      if (theme.id === 'retro' && oneBit) {
-        // Classic Mac look: Atkinson-dither to 1 bit at CSS-pixel size (WASM, in a worker).
-        const r = await dither(file, { w: window.innerWidth, h: window.innerHeight })
-        await kv.set(`wallpaper:${theme.id}`, r.blob, 'blobs')
-        updateSettings(s => ({ wallpaper: { ...s.wallpaper, [theme.id]: 'custom' } }))
-        setNote(`Dithered ${window.innerWidth}×${window.innerHeight} in ${Math.round(r.ms)} ms (${r.engine === 'wasm' ? 'WebAssembly' : 'JavaScript'}).`)
-        return
-      }
       // Decode straight to screen size: a 12 MP photo never lives in memory at full size.
       const max = Math.round(Math.max(screen.width, screen.height) * Math.min(2, devicePixelRatio))
       const bmp = await decodeFitted(file, max)
@@ -214,7 +204,6 @@ function Appearance() {
             <span>{busy ? 'Preparing…' : 'Your photo…'}</span>
           </label>
         </div>
-        {theme.id === 'retro' && <Checkbox label="Dither photos to 1-bit, like an early black-and-white screen" checked={oneBit} onChange={e => setOneBit(e.target.checked)} />}
         {note && <p className="os-hint">{note}</p>}
         {theme.wallpapers.some(w => w.live) && (
           <Switch
