@@ -10,6 +10,6 @@ export default {
   singleton: true,
   pinned: 11,
   desktop: true,
-  description: 'Links I use to learn electronics, PCBs and firmware',
-  keywords: ['links', 'learn', 'pcb', 'kicad', 'arduino', 'esp32', 'books', 'communities'],
+  description: 'Places I learn from, and why I like each one',
+  keywords: ['links', 'learn', 'hackster', 'competitions', 'contests', 'communities', 'electronics'],
 } satisfies AppManifest

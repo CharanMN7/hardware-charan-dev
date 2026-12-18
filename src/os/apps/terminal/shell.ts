@@ -983,6 +983,7 @@ const COMMANDS: Record<string, Cmd> = {
   },
   posts: async (_a, c) => {
     const posts = await fetchPosts()
+    if (!posts.length) return (c.out.print('no posts yet'), 0)
     for (const p of posts) c.out.print(`${p.date}  ${p.title}`)
     c.out.note('blog <words> opens one')
     return 0

@@ -13,7 +13,15 @@ const jsonLd = [
 <Desktop jsonLd={jsonLd}>
   <h1>{SITE.name}</h1>
   <p>{SITE.description}</p>
-  <h2>Latest posts</h2>
-  <ul>{posts.map((p) => <li><a href={`/blog/${p.slug}`}>{p.title}</a></li>)}</ul>
-  <p><a href="/blog">Blog</a> · <a href="/resources">Resources</a></p>
+  {
+    posts.length > 0 && (
+      <>
+        <h2>Latest posts</h2>
+        <ul>{posts.map((p) => <li><a href={`/blog/${p.slug}`}>{p.title}</a></li>)}</ul>
+      </>
+    )
+  }
+  <p>
+    <a href="/parts">Parts Cabinet</a> · <a href="/courses">Courses</a> · <a href="/checklist">Checklist</a> · <a href="/gallery">Gallery</a> · <a href="/resources">Resources</a> · <a href="/blog">Blog</a>
+  </p>
 </Desktop>

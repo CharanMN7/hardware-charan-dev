@@ -41,8 +41,11 @@ const uid = () => (crypto.randomUUID?.() ?? `${now().toString(36)}${Math.random(
 const WELCOME = `Welcome to Hardware with Charan.
 
 This desktop is a learning journal about electronics and hardware.
-- Blog has the posts: notes from learning circuits, PCBs and firmware.
-- Resources has the links I learn from.
+- Parts Cabinet has every part on my bench.
+- Courses has the courses I wrote for myself.
+- Checklist has the projects I want to build.
+- Resources has the places I learn from.
+- Blog has the posts.
 - Terminal knows a few tricks: try ohm, resistor and led.
 - Make it yours in Settings: light or dark, accent colour, glass, wallpaper.
 

@@ -7,7 +7,8 @@ import { createFile, DOCS, ensureFs, PICS } from './fs'
 import { kv } from './kv'
 import { openNode } from './open'
 import { ephemeral, settings, updateSettings } from './settings'
-import { openApp, wm } from './wm'
+import { env } from './env'
+import { commitRect, openApp, wm, workArea } from './wm'
 
 type LaunchParams = { files: FileSystemFileHandle[] }
 
@@ -38,14 +39,15 @@ export function handlePageLaunch(root: HTMLElement) {
 }
 
 /**
- * First visit to the desktop (/) with nothing restored: open the Blog and
- * say hello once. Later visits start where the visitor left off.
+ * First visit to the desktop (/) with nothing restored: lay out what a new
+ * visitor sees (firstVisit) and say hello once. Later visits start where the
+ * visitor left off.
  */
 function welcome() {
   if (settings.get().onboarded || ephemeral) return
   updateSettings({ onboarded: true })
   if (Object.keys(wm.get().wins).length) return
-  openApp('blog')
+  firstVisit()
   void import('./notify').then(({ notify }) =>
     notify({
       title: 'Welcome to Hardware with Charan',
@@ -55,6 +57,33 @@ function welcome() {
       action: { label: 'Settings', run: () => openApp('settings') },
     }),
   )
+}
+
+/**
+ * What a first-time visitor sees: the Parts Cabinet, the Gallery just in front
+ * of its edge, and the Checklist lying on top of both. On phones and tablets
+ * apps open full screen, the Checklist in front and the others behind it.
+ */
+function firstVisit() {
+  const parts = openApp('parts')
+  const gallery = openApp('gallery')
+  const checklist = openApp('checklist')
+  if (env.get().form !== 'desktop' || !gallery || !parts || !checklist) return
+  const a = workArea()
+  const pad = 16
+  // Leave the desktop icons (two columns on the right) uncovered when there is room.
+  const room = a.w - pad * 2 - (a.w >= 1180 ? 190 : 0)
+  const clamp = (n: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, n)))
+  // From 720 px wide the Cabinet keeps its sidebar.
+  const pw = room >= 1150 ? clamp(room * 0.6, 720, 1000) : clamp(room * 0.56, 560, 720)
+  const ph = clamp(a.h - pad * 2 - 36, 420, 680)
+  const gw = clamp(room * 0.48, 420, 760)
+  const gh = clamp(a.h * 0.6, 340, 540)
+  const gx = a.x + pad + room - gw
+  commitRect(parts, { x: a.x + pad, y: a.y + pad, w: pw, h: ph })
+  commitRect(gallery, { x: gx, y: a.y + pad + 28, w: gw, h: gh })
+  const sheet = wm.get().wins[checklist]
+  if (sheet) commitRect(checklist, { x: gx + Math.round(gw * 0.36), y: a.y + a.h - sheet.h + 18, w: sheet.w, h: sheet.h })
 }
 
 export function handleLaunch() {

@@ -4,10 +4,11 @@ import { useEnv } from '@os/core/env'
 import { Icon } from '@os/core/themes'
 import type { AppProps, MenuSpec } from '@os/core/types'
 import { Input, Select, Sidebar, SidebarItem } from '@os/ui'
-import { resources } from '@/data/resources'
+import { resourceGroups, resources } from '@/data/resources'
 import './resources.css'
 
 const ALL = '__all'
+const GROUPS = resourceGroups().map(g => g.title)
 
 const host = (href: string) => {
   try {
@@ -17,37 +18,31 @@ const host = (href: string) => {
   }
 }
 
-/** Resources: curated links, grouped like a browser's bookmarks manager. */
+/** Resources: the places Charan learns from, with what each one is and why he likes it. */
 export default function Resources({ winId }: AppProps) {
   const phone = useEnv('form') === 'phone'
-  const [section, setSection] = useState(ALL)
+  const [group, setGroup] = useState(ALL)
   const [query, setQuery] = useState('')
-  useWindowTitle(winId, section === ALL ? 'Resources' : section)
+  useWindowTitle(winId, group === ALL ? 'Resources' : group)
 
-  const groups = useMemo(() => {
+  const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return resources
-      .filter(r => section === ALL || r.sectionTitle === section)
-      .map(r => ({
-        title: r.sectionTitle,
-        lists: r.sectionContent
-          .map(c => ({ title: c.title, items: c.listItems.filter(i => !q || i.title.toLowerCase().includes(q) || i.href.toLowerCase().includes(q)) }))
-          .filter(c => c.items.length),
-      }))
-      .filter(g => g.lists.length)
-  }, [section, query])
+    return resourceGroups(
+      resources.filter(r => (group === ALL || r.group === group) && (!q || [r.title, r.href, r.summary, r.note ?? ''].some(s => s.toLowerCase().includes(q)))),
+    )
+  }, [group, query])
 
   const menus = useMemo<MenuSpec[]>(
     () => [
       {
         label: 'View',
         items: [
-          { label: 'All Resources', checked: section === ALL, onSelect: () => setSection(ALL) },
-          ...resources.map(r => ({ label: r.sectionTitle, checked: section === r.sectionTitle, onSelect: () => setSection(r.sectionTitle) })),
+          { label: 'All Resources', checked: group === ALL, onSelect: () => setGroup(ALL) },
+          ...GROUPS.map(g => ({ label: g, checked: group === g, onSelect: () => setGroup(g) })),
         ],
       },
     ],
-    [section],
+    [group],
   )
   useWindowMenus(winId, menus)
 
@@ -56,54 +51,53 @@ export default function Resources({ winId }: AppProps) {
       {!phone && (
         <Sidebar label="Collections">
           <div className="os-sidebar-section">Collections</div>
-          <SidebarItem icon="resources" label="All Resources" current={section === ALL} onClick={() => setSection(ALL)} />
-          {resources.map(r => (
-            <SidebarItem key={r.sectionTitle} icon="folder" label={r.sectionTitle} current={section === r.sectionTitle} onClick={() => setSection(r.sectionTitle)} />
+          <SidebarItem icon="resources" label="All Resources" current={group === ALL} onClick={() => setGroup(ALL)} />
+          {GROUPS.map(g => (
+            <SidebarItem key={g} icon="folder" label={g} current={group === g} onClick={() => setGroup(g)} />
           ))}
         </Sidebar>
       )}
       <section className="res-main">
         <div className="res-bar">
-          {phone && (
-            <Select value={section} onChange={e => setSection(e.target.value)} aria-label="Collection">
+          {phone && GROUPS.length > 1 && (
+            <Select value={group} onChange={e => setGroup(e.target.value)} aria-label="Collection">
               <option value={ALL}>All Resources</option>
-              {resources.map(r => (
-                <option key={r.sectionTitle} value={r.sectionTitle}>
-                  {r.sectionTitle}
+              {GROUPS.map(g => (
+                <option key={g} value={g}>
+                  {g}
                 </option>
               ))}
             </Select>
           )}
-          <Input type="search" data-kind="search" placeholder="Search links" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search links" />
+          <Input type="search" data-kind="search" placeholder="Search resources" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search resources" />
         </div>
         <div className="res-scroll">
-          {groups.map(g => (
+          {shown.map(g => (
             <section key={g.title} className="res-group">
-              {section === ALL && <h2 className="res-group-title">{g.title}</h2>}
-              {g.lists.map(l => (
-                <div key={l.title} className="res-list">
-                  <h3 className="res-list-title">{l.title}</h3>
-                  <ul className="res-cards">
-                    {l.items.map(i => (
-                      <li key={i.href}>
-                        <a className="res-card" href={i.href} target="_blank" rel="noopener noreferrer">
-                          <span className="res-card-icon" aria-hidden>
-                            <Icon name="link" size={20} />
-                          </span>
-                          <span className="res-card-text">
-                            <span className="res-card-title">{i.title}</span>
-                            <span className="res-card-host">{host(i.href)}</span>
-                          </span>
-                          <span className="res-card-go" aria-hidden>↗</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+              <h2 className="res-group-title">{g.title}</h2>
+              <ul className="res-cards">
+                {g.items.map(r => (
+                  <li key={r.href}>
+                    <a className="res-card" href={r.href} target="_blank" rel="noopener noreferrer">
+                      <span className="res-card-head">
+                        <span className="res-card-icon" aria-hidden>
+                          <Icon name="link" size={20} />
+                        </span>
+                        <span className="res-card-text">
+                          <span className="res-card-title">{r.title}</span>
+                          <span className="res-card-host">{host(r.href)}</span>
+                        </span>
+                        <span className="res-card-go" aria-hidden>↗</span>
+                      </span>
+                      <span className="res-card-summary">{r.summary}</span>
+                      {r.note && <span className="res-card-note">{r.note}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </section>
           ))}
-          {groups.length === 0 && <p className="os-hint res-empty">No links match “{query}”.</p>}
+          {shown.length === 0 && <p className="os-hint res-empty">Nothing matches “{query}”.</p>}
         </div>
       </section>
     </div>

@@ -68,7 +68,7 @@ function lessonMeta(l: Lesson) {
   return cap((after ?? l.eyebrow).trim())
 }
 
-/** A short word mark for a course's tile: "128×64", "2730", "ES101". */
+/** A short word mark for a course's tile: "128×64", "ES101". */
 function mark(brand: string) {
   if (brand.length <= 6) return brand
   const words = brand.split(/\s+/)
@@ -141,6 +141,11 @@ export default function Courses({ winId, args }: AppProps) {
   }, [args?.slug])
 
   const course = courses?.find(c => c.slug === slug) ?? null
+
+  // A saved window or an old link can name a course that has since been taken down: show the library.
+  useEffect(() => {
+    if (slug && courses && !course) setSlug(null)
+  }, [slug, courses, course])
 
   // Address bar and window state follow the open course.
   useEffect(() => {

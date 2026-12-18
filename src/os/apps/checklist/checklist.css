@@ -1,0 +1,68 @@
+/*
+ * Checklist: a real sheet of paper, so its colours are the paper's and the
+ * pen's, not the theme's. The desk it lies on (full screen, tablet, phone) is
+ * the theme's. Tron gets the same sheet as a projection.
+ */
+.chk-root {
+  --chk-paper: #fbf7ea; --chk-fibre: #fffefa; --chk-shade: rgb(150 128 84 / .3); --chk-shadow: rgb(40 28 12 / .3); --chk-glow: ;
+  --chk-rule: rgb(104 146 190 / .42); --chk-margin-line: rgb(214 92 92 / .45);
+  --chk-ink: #22305f; --chk-line: 30px; --chk-gutter: 40px;
+  display: grid; place-items: center; height: 100%; min-height: 0; padding: 26px; box-sizing: border-box;
+  background: var(--os-bg-2);
+}
+.os-window[data-bare] .chk-root { background: none; }
+[data-scheme="dark"] .chk-root { --chk-paper: #efe9d8; --chk-fibre: #fbf7ea; --chk-shadow: rgb(0 0 0 / .5); }
+
+.chk-sheet { position: relative; width: 100%; height: 100%; max-width: 440px; max-height: 640px; min-height: 0; color: var(--chk-ink); }
+.chk-paper { position: absolute; inset: calc(-1 * var(--chk-margin)); width: calc(100% + 2 * var(--chk-margin)); height: calc(100% + 2 * var(--chk-margin)); pointer-events: none; }
+
+/* The written part scrolls under the torn strip; the folded corner stays clear. */
+.chk-scroll {
+  position: absolute; inset: 20px 0 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; outline: none;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%);
+  /* A longer list fades out at the bottom edge rather than being cut mid-word. */
+  mask-image: linear-gradient(#000 calc(100% - 34px), transparent calc(100% - 4px));
+}
+.chk-scroll::-webkit-scrollbar { display: none; }
+.chk-page {
+  min-height: 100%; box-sizing: border-box; padding: 22px 22px 34px 0;
+  background:
+    linear-gradient(var(--chk-margin-line), var(--chk-margin-line)) calc(var(--chk-gutter) - 6px) 0 / 1px 100% no-repeat,
+    linear-gradient(transparent calc(100% - 1px), var(--chk-rule) 0) 0 22px / 100% var(--chk-line) repeat-y;
+  font-family: 'Reenie Beanie', 'Bradley Hand', 'Segoe Print', cursive; font-size: 29px; line-height: var(--chk-line);
+  opacity: 0; transition: opacity .18s;
+}
+.chk-page[data-ready] { opacity: 1; }
+
+.chk-word { display: inline-block; transform-origin: 20% 80%; }
+.chk-title { position: relative; margin: 0 0 var(--chk-line); padding-left: var(--chk-gutter); font-size: 37px; font-weight: 400; line-height: var(--chk-line); }
+.chk-underline { position: absolute; left: calc(var(--chk-gutter) - 2px); top: calc(100% - 1px); overflow: visible; }
+.chk-list { list-style: none; margin: 0; padding: 0; }
+.chk-item { position: relative; padding-left: var(--chk-gutter); overflow-wrap: anywhere; }
+.chk-none { margin: 0; padding-left: var(--chk-gutter); opacity: .7; }
+.chk-text { display: block; }
+.chk-text del { text-decoration: none; }
+.chk-item[data-done] .chk-text { opacity: .62; }
+
+.chk-root svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.chk-box { position: absolute; left: 8px; top: 5px; overflow: visible; opacity: .88; }
+.chk-box .chk-tick { stroke-width: 1.9; }
+.chk-strike { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: .92; }
+
+/* The corner, folded towards you. */
+.chk-fold {
+  position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  background: linear-gradient(135deg, color-mix(in oklab, var(--chk-paper), #000 4%) 12%, color-mix(in oklab, var(--chk-paper), #000 16%) 50%);
+}
+
+[data-form="phone"] .chk-root { padding: 14px 14px 22px; }
+[data-form="phone"] .chk-sheet { max-width: none; max-height: none; }
+
+/* Tron: the same sheet, projected. */
+[data-theme="tron"] .chk-root {
+  --chk-paper: rgb(2 18 23 / .94); --chk-fibre: transparent; --chk-shade: transparent; --chk-shadow: transparent; --chk-glow: rgb(var(--t-rgb) / .8);
+  --chk-rule: rgb(var(--t-rgb) / .16); --chk-margin-line: rgb(var(--t-rgb) / .38); --chk-ink: var(--t-acc);
+}
+[data-theme="tron"][data-perf="full"] .chk-page { text-shadow: 0 0 9px rgb(var(--t-rgb) / .5); }
+[data-theme="tron"] .chk-fold { background: rgb(var(--t-rgb) / .28); }

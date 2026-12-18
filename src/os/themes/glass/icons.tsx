@@ -80,6 +80,7 @@ export const G = {
   bookmark: { d: 'M4.6 1.8h6.8a1.2 1.2 0 0 1 1.2 1.2v11.2L8 11.4l-4.6 2.8V3a1.2 1.2 0 0 1 1.2-1.2z' },
   drawers: { d: 'M3 1.8h10a1.2 1.2 0 0 1 1.2 1.2v10a1.2 1.2 0 0 1-1.2 1.2H3A1.2 1.2 0 0 1 1.8 13V3A1.2 1.2 0 0 1 3 1.8zM1.8 6.1h12.4M1.8 10.1h12.4M6.6 4h2.8M6.6 8.1h2.8M6.6 12.1h2.8' },
   cap: { d: 'M8 2.6 1.4 6 8 9.4 14.6 6zM4.2 7.5v3.3c0 .9 1.7 2.2 3.8 2.2s3.8-1.3 3.8-2.2V7.5M14.6 6v4' },
+  checklist: { d: 'M3 3.2l1.25 1 1.25-1 1.25 1L8 3.2l1.25 1 1.25-1 1.25 1 1.25-1v9.9a1.1 1.1 0 0 1-1.1 1.1H4.1A1.1 1.1 0 0 1 3 13.1zM5 7.3l.8.8 1.4-1.7M9.2 7.4h1.8M5 11l.8.8 1.4-1.7M9.2 11.1h1.8' },
   link: { d: 'M6.8 9.2a2.8 2.8 0 0 0 4 0l2.2-2.2a2.8 2.8 0 0 0-4-4l-.9.9M9.2 6.8a2.8 2.8 0 0 0-4 0L3 9a2.8 2.8 0 0 0 4 4l.9-.9' },
 }
 export type GlyphSpec = { d: string; f?: string }
@@ -106,7 +107,7 @@ const SMALL: Record<IconName, GlyphSpec> = {
   'trash-empty': G.trash, 'trash-full': G.trash, settings: G.cog, notes: G.notes, calculator: G.calc, terminal: G.term,
   paint: G.palette, web: G.globe, clock: G.clock, about: G.info, files: G.files, viewer: G.eye, search: G.search,
   power: G.power, help: G.help, user: G.user, drive: G.drive, app: G.window, gallery: G.photos,
-  blog: G.note, resources: G.bookmark, parts: G.drawers, courses: G.cap, link: G.link,
+  blog: G.note, resources: G.bookmark, parts: G.drawers, courses: G.cap, checklist: G.checklist, link: G.link,
 }
 
 /* ------------------------------------------------------------ colour hooks */
@@ -176,6 +177,17 @@ const TILES: Partial<Record<IconName, Tile>> = {
         <path d="M21.5 31.5v8.2c0 2.6 4.7 5.8 10.5 5.8s10.5-3.2 10.5-5.8v-8.2" style={Pk(W, 2.8)} />
         <path d="M51.5 27v10.5" style={Sk(W55, 2.4)} />
         <circle cx="51.5" cy="39" r="2.2" style={M('#ffd23f')} />
+      </>
+    ),
+  },
+  checklist: {
+    b1: '#ffd65c', b2: '#f5a623', hue: '#ffc940',
+    art: () => (
+      <>
+        <path d="M17 15.5l3 2.6 3-2.6 3 2.6 3-2.6 3 2.6 3-2.6 3 2.6 3-2.6 3 2.6 3-2.6V48a2.5 2.5 0 0 1-2.5 2.5h-25A2.5 2.5 0 0 1 17 48z" style={P('#fffdf4')} />
+        <path d="M30.5 26h11M30.5 34.5h11M30.5 43h7" style={Sk('rgb(34 48 95 / .55)', 2.2)} />
+        <path d="M21.5 26l1.8 2 3.4-4.4M21.5 34.5l1.8 2 3.4-4.4" style={Mk('#2f6fed', 2.4)} />
+        <path d="M22 41h4.2v4.2H22z" style={Sk('rgb(34 48 95 / .55)', 1.8)} />
       </>
     ),
   },

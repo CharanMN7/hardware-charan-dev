@@ -1,0 +1,10 @@
+---
+import Desktop from '@/layouts/Desktop.astro';
+import { ideas } from '@/data/checklist';
+---
+
+<Desktop title="Checklist" description="Hardware projects Charan wants to build, and the ones that are done." open="checklist">
+  <h1>Project ideas</h1>
+  {ideas.length === 0 && <p>Nothing yet.</p>}
+  <ul>{ideas.map((i) => <li>{i.done ? <><s>{i.text}</s> (done)</> : i.text}</li>)}</ul>
+</Desktop>

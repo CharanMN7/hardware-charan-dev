@@ -86,6 +86,19 @@ button { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .os-window :is(.os-app-host > * > :is(.os-sidebar, [data-os-side]):first-child, .os-app-host > * > :first-child > :is(.os-sidebar, [data-os-side]):first-child) { transition: none; }
 }
+/*
+ * Bare windows (manifest `bare`): the app is the object, a sheet of paper say,
+ * so nothing is drawn around it. The title bar stays as an invisible strip to
+ * drag by, and the controls come up on hover. Doubled classes so it holds in
+ * every theme.
+ */
+:root[data-theme] .os-window.os-window[data-bare] { background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+:root[data-theme] .os-window.os-window[data-bare] > .os-window-body { background: none; }
+:root[data-theme] .os-window.os-window[data-bare] > .os-titlebar { position: absolute; inset: 22px 22px auto; z-index: 2; border: 0; background: none; box-shadow: none; }
+:root[data-theme] .os-window.os-window[data-bare] .os-titlebar-title { opacity: 0; }
+:root[data-theme] .os-window.os-window[data-bare] .os-wc-group { opacity: 0; transition: opacity .18s; }
+:root[data-theme] .os-window.os-window[data-bare]:is(:hover, :has(.os-wc:focus-visible)) .os-wc-group,
+:root[data-theme][data-input="touch"] .os-window.os-window[data-bare] .os-wc-group { opacity: 1; }
 .os-window[data-collapsed] { height: auto !important; }
 .os-window[data-collapsed] :is(.os-window-body, .os-window-menubar, .os-window-toolbar, .os-statusbar) { display: none; }
 .os-titlebar { touch-action: none; flex: none; }

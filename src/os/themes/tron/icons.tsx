@@ -36,6 +36,7 @@ const D: Record<IconName, string> = {
   resources: 'M18 8h28v48L32 46 18 56z M24 18h16 M24 26h16',
   parts: 'M8 8h48v48H8z M8 24h48 M8 40h48 M32 8v48 M16 16h8 M40 16h8 M16 32h8 M40 32h8 M16 48h8 M40 48h8',
   courses: 'M4 24l28-12 28 12-28 12z M16 30v12c8 6 24 6 32 0V30 M58 25v14',
+  checklist: 'M14 12l4 4 4-4 4 4 4-4 4 4 4-4 4 4 4-4 4 4v42H14z M20 27l3 3 5-6 M34 28h10 M20 41l3 3 5-6 M34 42h10',
   link: 'M26 38l12-12 M23 31l-7 7a7 7 0 0 0 10 10l7-7 M41 33l7-7a7 7 0 0 0-10-10l-7 7',
 }
 

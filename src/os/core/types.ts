@@ -11,14 +11,14 @@ export type IconName =
   | 'terminal' | 'paint' | 'web' | 'clock' | 'about' | 'files' | 'viewer'
   | 'search' | 'power' | 'help' | 'user' | 'drive' | 'app' | 'gallery'
   /* hardware.charan.dev's own apps (themes without them fall back to 'app') */
-  | 'blog' | 'resources' | 'parts' | 'courses' | 'link'
+  | 'blog' | 'resources' | 'parts' | 'courses' | 'checklist' | 'link'
 
 export const ICON_NAMES: readonly IconName[] = [
   'computer', 'folder', 'folder-open', 'document', 'text', 'image',
   'trash-empty', 'trash-full', 'settings', 'notes', 'calculator',
   'terminal', 'paint', 'web', 'clock', 'about', 'files', 'viewer',
   'search', 'power', 'help', 'user', 'drive', 'app', 'gallery',
-  'blog', 'resources', 'parts', 'courses', 'link',
+  'blog', 'resources', 'parts', 'courses', 'checklist', 'link',
 ]
 
 export type IconComponent = ComponentType<{ size?: number; className?: string }>
@@ -65,6 +65,11 @@ export interface AppManifest {
   size?: { w: number; h: number }
   minSize?: { w: number; h: number }
   resizable?: boolean
+  /**
+   * The app draws an object of its own (a sheet of paper), so on the desktop its
+   * window has no background, border or shadow, and the controls show on hover.
+   */
+  bare?: boolean
   /** One window only: opening again focuses it. */
   singleton?: boolean
   /** Shown in launchers (start menu, launchpad, home screen). */

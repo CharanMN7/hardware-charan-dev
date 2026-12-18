@@ -10,6 +10,6 @@ export default {
   singleton: true,
   pinned: 13,
   desktop: true,
-  description: 'Courses I wrote for myself: embedded systems, displays, the 2730 rebuild',
-  keywords: ['learn', 'course', 'lessons', 'embedded', 'oled', 'ssd1306', 'esp32', 'electronics', 'fundamentals', '2730'],
+  description: 'Courses I wrote for myself: embedded systems and displays',
+  keywords: ['learn', 'course', 'lessons', 'embedded', 'oled', 'ssd1306', 'esp32', 'electronics', 'fundamentals'],
 } satisfies AppManifest

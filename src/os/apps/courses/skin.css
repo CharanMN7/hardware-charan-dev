@@ -83,7 +83,7 @@ html[data-embed][data-skin=os] .rx-name { font-weight: 700; letter-spacing: -.01
 html[data-embed][data-skin=os] .rx-where { font-family: var(--os-font-mono, monospace) !important; font-size: 12px; }
 html[data-embed][data-skin=os] .rx-scope { border-top: 1px solid var(--rule); font-size: 12px; }
 
-/* Ledger and option cards (the dossier) */
+/* Ledger and option cards */
 html[data-embed][data-skin=os] .ledger { border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
 html[data-embed][data-skin=os] .led-col + .led-col { border-left: 1px solid var(--rule); }
 @media (max-width: 720px) { html[data-embed][data-skin=os] .led-col + .led-col { border-left: 0; border-top: 1px solid var(--rule); } }
