@@ -25,50 +25,80 @@ const jsonLd = [
 ];
 ---
 
-<Desktop
-  title={p.title}
-  description={p.summary}
-  type="article"
-  image={image}
-  imageAlt={p.hero?.alt}
-  publishedTime={p.date}
-  jsonLd={jsonLd}
-  open="projects"
-  args={{ slug: p.slug }}
->
-  <article>
-    <p><a href="/projects">Projects</a></p>
-    <h1>{p.title}</h1>
-    <p>{p.summary}</p>
-    {p.hero && <img src={photoUrl(p.hero, 800)} alt={p.hero.alt} />}
-    {p.video && <p><a href={`https://www.youtube.com/watch?v=${p.video}`}>Watch the video on YouTube</a></p>}
-    {
-      parts.length > 0 && (
+{
+  p.skeleton ? (
+    <Desktop
+      title={p.title}
+      description={`${p.title}: a hardware project on Charan's Checklist. Its page fills in once it's built.`}
+      noindex
+      open="projects"
+      args={{ slug: p.slug }}
+    >
+      <article>
         <p>
-          Parts:{' '}
-          {parts.map((x, i) => (
-            <>
-              {i > 0 && ', '}
-              <a href={`/parts/${x.id}`}>{x.name}</a>
-            </>
-          ))}
+          <a href="/projects">Projects</a>
         </p>
-      )
-    }
-    <h2>How to build it</h2>
-    <Fragment set:html={p.html} />
-    {
-      p.gallery.length > 0 && (
-        <>
-          <h2>Gallery</h2>
-          {p.gallery.map((g) => (
-            <figure>
-              <img src={photoUrl(g, 800)} alt={g.alt} loading="lazy" />
-              <figcaption>{g.alt}</figcaption>
-            </figure>
-          ))}
-        </>
-      )
-    }
-  </article>
-</Desktop>
+        <h1>{p.title}</h1>
+        <p>
+          {p.status === 'done' ? 'Built; the write-up is on the way. ' : 'Not built yet: it’s on the '}
+          {p.status !== 'done' && (
+            <>
+              <a href="/checklist">Checklist</a>.{' '}
+            </>
+          )}
+          Photos, a 3D model, the steps and a gallery go here once it’s built.
+        </p>
+      </article>
+    </Desktop>
+  ) : (
+    <Desktop
+      title={p.title}
+      description={p.summary}
+      type="article"
+      image={image}
+      imageAlt={p.hero?.alt}
+      publishedTime={p.date}
+      jsonLd={jsonLd}
+      open="projects"
+      args={{ slug: p.slug }}
+    >
+      <article>
+        <p>
+          <a href="/projects">Projects</a>
+        </p>
+        <h1>{p.title}</h1>
+        <p>{p.summary}</p>
+        {p.hero && <img src={photoUrl(p.hero, 800)} alt={p.hero.alt} />}
+        {p.video && (
+          <p>
+            <a href={`https://www.youtube.com/watch?v=${p.video}`}>Watch the video on YouTube</a>
+          </p>
+        )}
+        {parts.length > 0 && (
+          <p>
+            Parts:{' '}
+            {parts.map((x, i) => (
+              <>
+                {i > 0 && ', '}
+                <a href={`/parts/${x.id}`}>{x.name}</a>
+              </>
+            ))}
+          </p>
+        )}
+        <h2>How to build it</h2>
+        <Fragment set:html={p.html} />
+        {p.gallery.length > 0 && (
+          <>
+            <h2>Gallery</h2>
+            {p.gallery.map((g) => (
+              <figure>
+                <img src={photoUrl(g, 800)} alt={g.alt} loading="lazy" />
+                <figcaption>{g.alt}</figcaption>
+              </figure>
+            ))}
+          </>
+        )}
+      </article>
+    </Desktop>
+  )
+}

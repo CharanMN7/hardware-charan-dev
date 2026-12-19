@@ -75,3 +75,17 @@ export function tick(r: () => number): string {
   const j = (n: number) => n + (r() - 0.5) * 2
   return `M${f(j(5))} ${f(j(9.5))} Q${f(j(7.5))} ${f(j(12))} ${f(j(8.6))} ${f(j(15))} Q${f(j(13))} ${f(j(5.5))} ${f(j(21))} ${f(j(-0.5))}`
 }
+
+/** "Open its page": a box with its corner left open and an arrow out of it, drawn in five strokes. On a 20 × 20 box. */
+export function linkOut(r: () => number): string {
+  const j = (n: number) => n + (r() - 0.5) * 1.2
+  return [
+    stroke(j(9), j(4.6), j(4.4), j(4.9), r, 0.6),
+    stroke(j(4.5), j(4.6), j(4.8), j(15.6), r, 0.6),
+    stroke(j(4.6), j(15.4), j(15.5), j(15.2), r, 0.6),
+    stroke(j(15.3), j(15.5), j(15.6), j(10.6), r, 0.6),
+    stroke(j(9.2), j(11), j(16.4), j(3.6), r, 0.5),
+    stroke(j(11.4), j(3.3), j(16.6), j(3.4), r, 0.4),
+    stroke(j(16.5), j(3.2), j(16.3), j(8.6), r, 0.4),
+  ].join(' ')
+}

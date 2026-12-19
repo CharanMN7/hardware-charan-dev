@@ -47,9 +47,9 @@ export default {
 
 This desktop is a learning journal about electronics and hardware.
 - Parts Cabinet has every part on my bench. Some open as 3D models you can take apart.
-- Projects is where finished builds go, with how each one was made.
+- Projects has my builds and how each one was made, and the ones on the way.
 - Courses has the courses I wrote for myself.
-- Checklist has the projects I want to build.
+- Checklist has the projects I want to build. The arrow after each opens its page.
 - Resources has the places I learn from.
 - Blog has the posts.
 - Terminal knows a few tricks: try ohm, resistor and led.

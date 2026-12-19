@@ -51,6 +51,13 @@ function loadBody(slug: string) {
   return b
 }
 
+/** "2 built · 3 on the way" */
+function countText(list: ProjectMeta[]) {
+  const planned = list.filter((p) => p.skeleton).length
+  const built = list.length - planned
+  return [built && `${built} built`, planned && `${planned} on the way`].filter(Boolean).join(' · ')
+}
+
 async function copy(text: string) {
   try {
     await navigator.clipboard.writeText(text)
@@ -139,7 +146,7 @@ export default function Projects({ winId, args }: AppProps) {
     setMode('2d')
     setLightbox(null)
     scroller.current?.scrollTo({ top: 0 })
-    if (!project) return
+    if (!project || project.skeleton) return
     let live = true
     loadBody(project.slug).then(
       (h) => live && setHtml(h),
@@ -234,7 +241,7 @@ export default function Projects({ winId, args }: AppProps) {
           <>
             <span className="prj-toolbar-title">Projects</span>
             <span className="prj-spacer" />
-            {list && list.length > 0 && <span className="prj-count">{list.length === 1 ? '1 project' : `${list.length} projects`}</span>}
+            {list && list.length > 0 && <span className="prj-count">{countText(list)}</span>}
           </>
         )}
       </Toolbar>
@@ -290,44 +297,222 @@ export default function Projects({ winId, args }: AppProps) {
 }
 
 function ProjectList({ list, lib, onOpen }: { list: ProjectMeta[]; lib: Library | null; onOpen(slug: string): void }) {
+  const built = list.filter((p) => !p.skeleton)
+  const planned = list.filter((p) => p.skeleton)
   return (
     <div className="prj-lib">
-      <div className="prj-grid" role="list" aria-label="Projects">
-        {list.map((p) => (
-          <button key={p.slug} type="button" role="listitem" className="prj-card" onClick={() => onOpen(p.slug)}>
-            <span className="prj-card-pic">
-              {p.hero ? (
-                <Pic p={p.hero} lib={lib} width={360} />
-              ) : (
-                <span className="prj-card-blank" aria-hidden>
-                  <Icon name="projects" size={40} />
-                </span>
-              )}
-              <span className="prj-badges">
-                {hasModel(p.model) && (
-                  <span className="prj-badge">
-                    <CubeGlyph /> 3D
-                  </span>
-                )}
-                {p.video && (
-                  <span className="prj-badge">
-                    <Sym name="play" /> Video
-                  </span>
-                )}
-              </span>
-            </span>
-            <span className="prj-card-body">
-              <span className="prj-card-title">{p.title}</span>
-              <span className="prj-card-sum">{p.summary}</span>
-              <span className="prj-card-meta">
-                {p.status === 'building' && <span className="prj-status">Building</span>}
-                <span>{when(p.date)}</span>
-              </span>
-            </span>
-          </button>
-        ))}
-      </div>
+      {built.length > 0 && (
+        <section className="prj-sec" aria-label="Built">
+          {planned.length > 0 && <h2 className="prj-sec-title">Built</h2>}
+          <div className="prj-grid" role="list">
+            {built.map((p) => (
+              <ProjectCard key={p.slug} p={p} lib={lib} onOpen={onOpen} />
+            ))}
+          </div>
+        </section>
+      )}
+      {planned.length > 0 && (
+        <section className="prj-sec" aria-label="On the way">
+          <h2 className="prj-sec-title">
+            On the way <span className="prj-sec-sub">From the Checklist: each page fills in once it’s built</span>
+          </h2>
+          <div className="prj-grid" role="list">
+            {planned.map((p) => (
+              <SkeletonCard key={p.slug} p={p} onOpen={onOpen} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
+  )
+}
+
+function ProjectCard({ p, lib, onOpen }: { p: ProjectMeta; lib: Library | null; onOpen(slug: string): void }) {
+  return (
+    <button type="button" role="listitem" className="prj-card" onClick={() => onOpen(p.slug)}>
+      <span className="prj-card-pic">
+        {p.hero ? (
+          <Pic p={p.hero} lib={lib} width={360} />
+        ) : (
+          <span className="prj-card-blank" aria-hidden>
+            <Icon name="projects" size={40} />
+          </span>
+        )}
+        <span className="prj-badges">
+          {hasModel(p.model) && (
+            <span className="prj-badge">
+              <CubeGlyph /> 3D
+            </span>
+          )}
+          {p.video && (
+            <span className="prj-badge">
+              <Sym name="play" /> Video
+            </span>
+          )}
+        </span>
+      </span>
+      <span className="prj-card-body">
+        <span className="prj-card-title">{p.title}</span>
+        <span className="prj-card-sum">{p.summary}</span>
+        <span className="prj-card-meta">
+          {p.status === 'building' && <span className="prj-status">Building</span>}
+          <span>{when(p.date)}</span>
+        </span>
+      </span>
+    </button>
+  )
+}
+
+/** A line glyph in the @os/ui style (currentColor, round caps), for the skeletons. */
+const Line = ({ d, size }: { d: string; size?: number }) => (
+  <svg className="os-sym" viewBox="0 0 20 20" style={size ? { width: size, height: size } : undefined} aria-hidden fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+)
+/** A photo: a frame, a sun, two hills. */
+const PHOTO = 'M3.5 4.5h13a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zM2.8 13.2l4.4-4 3.3 3 2.2-1.8 4.6 4M13.2 7.6h.01'
+const statusText = (p: ProjectMeta) => (p.status === 'done' ? 'Write-up coming' : 'Planned')
+
+/** A Checklist idea in the list: its real name on the outline of the card it will get. */
+function SkeletonCard({ p, onOpen }: { p: ProjectMeta; onOpen(slug: string): void }) {
+  return (
+    <button type="button" role="listitem" className="prj-card" data-skeleton onClick={() => onOpen(p.slug)}>
+      <span className="prj-card-pic prj-sk-surface" aria-hidden>
+        <span className="prj-sk-glyph">
+          <Line d={PHOTO} size={30} />
+        </span>
+      </span>
+      <span className="prj-card-body">
+        <span className="prj-card-title">{p.title}</span>
+        <span className="prj-card-lines" aria-hidden>
+          <i className="prj-sk" style={{ width: '94%' }} />
+          <i className="prj-sk" style={{ width: '66%' }} />
+        </span>
+        <span className="prj-card-meta">
+          <span className="prj-status" data-planned>
+            {statusText(p)}
+          </span>
+        </span>
+      </span>
+    </button>
+  )
+}
+
+const SK = ({ w, className = '' }: { w: string; className?: string }) => <i className={`prj-sk ${className}`} style={{ width: w }} />
+
+/**
+ * A Checklist idea's page before it's written: the same layout as a project
+ * (the big picture with its 2D/3D switch, the title, How to and Gallery), with
+ * placeholders where the photos, the steps and the pictures will go.
+ */
+function SkeletonPage({ p, tab, setTab }: { p: ProjectMeta; tab: Tab; setTab(t: Tab): void }) {
+  return (
+    <article className="prj-page" data-skeleton aria-label={p.title}>
+      <div className="prj-hero prj-sk-surface" data-mode="2d">
+        <div className="prj-sk-hero" aria-hidden>
+          <Line d={PHOTO} size={44} />
+          <span>Photos and a 3D model, once it’s built</span>
+        </div>
+        <div className="prj-hero-toggle" inert aria-hidden>
+          <Segmented
+            label="Picture"
+            value="2d"
+            onChange={() => {}}
+            options={[
+              { id: '2d', label: '2D' },
+              { id: '3d', label: '3D' },
+            ]}
+          />
+        </div>
+      </div>
+
+      <header className="prj-head">
+        <h1 className="prj-title">{p.title}</h1>
+        <div className="prj-sk-sum" aria-hidden>
+          <SK w="88%" />
+          <SK w="54%" />
+        </div>
+        <p className="prj-meta">
+          <span className="prj-status" data-planned>
+            {statusText(p)}
+          </span>
+          <SK w="64px" className="prj-sk-chip" />
+          <SK w="112px" className="prj-sk-chip" />
+          <SK w="86px" className="prj-sk-chip" />
+        </p>
+        <div className="prj-planned-note">
+          <span className="prj-planned-icon" aria-hidden>
+            <Icon name="checklist" size={28} />
+          </span>
+          <p>
+            {p.status === 'done' ? 'Built, and the write-up is on the way.' : 'Not built yet: it’s on the Checklist.'} This page fills in
+            as it gets built: photos, the 3D model, the steps and a gallery.
+          </p>
+          <Button onClick={() => openApp('checklist')}>Open the Checklist</Button>
+        </div>
+      </header>
+
+      <div className="prj-tabs">
+        <Tabs
+          label="Project"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { id: 'how', label: 'How to' },
+            { id: 'gallery', label: 'Gallery' },
+          ]}
+        />
+      </div>
+
+      {tab === 'how' ? (
+        <TabPanel className="os-tabpanel prj-panel" aria-label="How to">
+          <p className="os-vh">The steps are on the way.</p>
+          <div className="prj-video prj-sk-surface" aria-hidden>
+            <span className="prj-play prj-sk-play">
+              <Sym name="play" />
+            </span>
+          </div>
+          <div className="prj-sk-doc" aria-hidden>
+            <SK w="36%" className="prj-sk-h" />
+            {['46%', '38%', '52%', '30%'].map((w) => (
+              <span key={w} className="prj-sk-li">
+                <SK w={w} />
+              </span>
+            ))}
+            <SK w="44%" className="prj-sk-h" />
+            <SK w="100%" />
+            <SK w="96%" />
+            <SK w="71%" />
+            <div className="prj-sk-figure prj-sk-surface">
+              <Line d="M3 6.5h4v7H3zM13 6.5h4v7h-4zM7 8.5h6M7 11.5h2.5v2.8M13 11.5h-1.6" size={34} />
+            </div>
+            <SK w="40%" className="prj-sk-h" />
+            {['1', '2', '3'].map((n) => (
+              <span key={n} className="prj-sk-step">
+                <b>{n}</b>
+                <SK w={n === '2' ? '62%' : n === '3' ? '48%' : '78%'} />
+              </span>
+            ))}
+            <SK w="100%" />
+            <SK w="83%" />
+          </div>
+        </TabPanel>
+      ) : (
+        <TabPanel className="os-tabpanel prj-panel" aria-label="Gallery">
+          <p className="os-vh">No photos yet.</p>
+          <div className="prj-gallery" aria-hidden>
+            {['4 / 3', '3 / 4', '1 / 1', '4 / 5', '3 / 2', '16 / 10'].map((ratio, i) => (
+              <figure key={ratio} className="prj-fig">
+                <span className="prj-sk-tile prj-sk-surface" style={{ aspectRatio: ratio }}>
+                  <Line d={PHOTO} size={24} />
+                </span>
+                <SK w={['82%', '64%', '90%', '58%', '76%', '70%'][i]} className="prj-sk-cap" />
+              </figure>
+            ))}
+          </div>
+        </TabPanel>
+      )}
+    </article>
   )
 }
 
@@ -354,6 +539,7 @@ function ProjectPage({
   active: boolean
   onPhoto(i: number): void
 }) {
+  if (p.skeleton) return <SkeletonPage p={p} tab={tab} setTab={setTab} />
   // Without a photo, the model is the picture; with neither, the page starts at the title.
   const show3d = !!model && (mode === '3d' || !p.hero)
   return (

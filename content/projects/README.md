@@ -4,6 +4,11 @@ One Markdown file per project: `content/projects/<slug>.md`. The file name is th
 address (`/projects/<slug>`), so keep it short and lowercase, with hyphens:
 `breadboard-flip-camera.md`.
 
+Every idea on the Checklist (`src/data/checklist.ts`) already has a page: until
+its file exists, Projects shows it under "On the way" as a skeleton of the page
+to come. Name the file after the idea's `slug` and the skeleton becomes the
+real page; the Checklist's arrow keeps pointing at it.
+
 The Projects app shows each one with a big photo on top (switchable to its 3D
 model when it has one), then two tabs: **How to** (the video first, then the
 body of the file) and **Gallery** (the photos, with their descriptions).

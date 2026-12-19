@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useAddress, useThemeTick, useWindowTitle } from '@os/core/appkit'
 import { appStyle } from '@os/core/styles'
 import type { AppProps } from '@os/core/types'
-import { ideas, type Idea } from '@/data/checklist'
-import { box, hash, loadHand, rng, stroke, tick } from './hand'
+import { openApp } from '@os/core/wm'
+import { ideaSlug, ideas, type Idea } from '@/data/checklist'
+import { box, hash, linkOut, loadHand, rng, stroke, tick } from './hand'
 import { paintPaper } from './paper'
 import css from './checklist.css?inline'
 
@@ -14,7 +15,8 @@ const MARGIN = 26
 
 /**
  * Checklist: the projects Charan wants to build, on a sheet torn off a small
- * notepad. Finished ones are ticked and struck through. Read-only: the list is
+ * notepad. Finished ones are ticked and struck through; the pen-drawn arrow
+ * after each opens its page in Projects. Read-only: the list is
  * src/data/checklist.ts. On the desktop the sheet is the window (manifest
  * `bare`); on phones, tablets and in full screen it lies on a plain desk.
  */
@@ -91,8 +93,11 @@ function Paper() {
   return <canvas ref={ref} className="chk-paper" aria-hidden />
 }
 
-/** Text, word by word: each sits a little off the line, at its own slant and pressure. */
-function Ink({ text, seed }: { text: string; seed: number }) {
+/**
+ * Text, word by word: each sits a little off the line, at its own slant and pressure.
+ * `tail` follows the last word and wraps with it, never alone.
+ */
+function Ink({ text, seed, tail }: { text: string; seed: number; tail?: ReactNode }) {
   const words = useMemo(() => {
     const r = rng(seed)
     return text.split(/\s+/).map(w => ({
@@ -103,14 +108,26 @@ function Ink({ text, seed }: { text: string; seed: number }) {
       } as CSSProperties,
     }))
   }, [text, seed])
-  return words.map((x, i) => (
-    <Fragment key={i}>
-      {i > 0 && ' '}
+  return words.map((x, i) => {
+    const word = (
       <span className="chk-word" style={x.style}>
         {x.w}
       </span>
-    </Fragment>
-  ))
+    )
+    return (
+      <Fragment key={i}>
+        {i > 0 && ' '}
+        {tail && i === words.length - 1 ? (
+          <span className="chk-tail">
+            {word}
+            {tail}
+          </span>
+        ) : (
+          word
+        )}
+      </Fragment>
+    )
+  })
 }
 
 function Underline() {
@@ -130,8 +147,18 @@ function Item({ idea, seed, ready }: { idea: Idea; seed: number; ready: boolean 
   const [strike, setStrike] = useState('')
   const art = useMemo(() => {
     const r = rng(seed)
-    return { box: box(r), tick: tick(r), shift: (r() * 5 - 1.5).toFixed(1), tilt: ((r() - 0.5) * 8).toFixed(1) }
+    return { box: box(r), tick: tick(r), shift: (r() * 5 - 1.5).toFixed(1), tilt: ((r() - 0.5) * 8).toFixed(1), link: linkOut(rng(seed ^ 0x2c7)), linkTilt: ((r() - 0.5) * 10).toFixed(1) }
   }, [seed])
+  // The sheet is a bare window that a mouse drags by any part (a native listener on the
+  // window): not by this button, or the drag would take its click.
+  const linkRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const el = linkRef.current
+    if (!el) return
+    const stop = (e: PointerEvent) => e.stopPropagation()
+    el.addEventListener('pointerdown', stop)
+    return () => el.removeEventListener('pointerdown', stop)
+  }, [])
 
   // One pen stroke per written line. Offsets ignore the words' own slant, so the stroke crosses the middle of the line.
   useLayoutEffect(() => {
@@ -162,7 +189,20 @@ function Item({ idea, seed, ready }: { idea: Idea; seed: number; ready: boolean 
     return () => ro.disconnect()
   }, [idea.done, ready, seed])
 
-  const text = <Ink text={idea.text} seed={seed} />
+  const link = (
+    <button
+      ref={linkRef}
+      type="button"
+      className="chk-open"
+      aria-label={`Open the ${idea.text} project page`}
+      onClick={() => openApp('projects', { slug: ideaSlug(idea) })}
+    >
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden style={{ rotate: `${art.linkTilt}deg` }}>
+        <path d={art.link} />
+      </svg>
+    </button>
+  )
+  const text = <Ink text={idea.text} seed={seed} tail={link} />
   return (
     <li ref={li} className="chk-item" data-done={idea.done || undefined}>
       <svg className="chk-box" width="20" height="20" viewBox="0 0 20 20" aria-hidden style={{ rotate: `${art.tilt}deg` }}>
