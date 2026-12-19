@@ -37,6 +37,8 @@ import {
   ToolbarButton,
   ToolbarGroup,
 } from '@os/ui';
+import { hasModel } from '@site/models';
+import ModelView from '@site/models/ModelView';
 import type { CabinetHandle } from './cabinet';
 import { drawPart } from './drawings';
 import { loadLabelFont } from './fonts';
@@ -152,6 +154,8 @@ export default function Parts({ winId, args }: AppProps) {
   const [text, setText] = useState(false);
   // The Info pane on wide windows (narrow ones slide it in over the view when a part is picked).
   const [info, setInfo] = useState(args?.info !== false);
+  // Info made big: it covers the window, the model (or drawing) on top and the details in columns below.
+  const [big, setBig] = useState(args?.big === true && typeof args?.id === 'string');
   const searchRef = useRef<HTMLInputElement>(null);
   const part = sel ? (byId.get(sel) ?? null) : null;
 
@@ -169,8 +173,12 @@ export default function Parts({ winId, args }: AppProps) {
   }, [args?.id]);
 
   useEffect(() => {
-    saveWindowArgs(winId, { id: sel ?? undefined, view, kind: kind ?? undefined, info });
-  }, [sel, view, kind, info, winId]);
+    if (!sel) setBig(false);
+  }, [sel]);
+
+  useEffect(() => {
+    saveWindowArgs(winId, { id: sel ?? undefined, view, kind: kind ?? undefined, info, big: big || undefined });
+  }, [sel, view, kind, info, big, winId]);
 
   useAddress(sel ? `/parts/${sel}` : '/parts');
 
@@ -243,6 +251,8 @@ export default function Parts({ winId, args }: AppProps) {
           { label: 'as Icons', shortcut: '⌘2', checked: view === 'icons', onSelect: () => setView('icons') },
           { label: 'as List', shortcut: '⌘3', checked: view === 'list', onSelect: () => setView('list') },
           { type: 'separator' },
+          { label: big ? 'Make Info Smaller' : 'Make Info Bigger', disabled: !sel, onSelect: () => setBig((b) => !b) },
+          { type: 'separator' },
           {
             label: 'Sort By',
             submenu: (
@@ -274,7 +284,7 @@ export default function Parts({ winId, args }: AppProps) {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sel, view, gl, sort, kind, shown, step],
+    [sel, view, gl, sort, kind, shown, step, big],
   );
   useWindowMenus(winId, menus);
 
@@ -294,7 +304,8 @@ export default function Parts({ winId, args }: AppProps) {
       e.preventDefault();
       step(e.key === ']' ? 1 : -1);
     } else if (e.key === 'Escape' && !text && sel && document.activeElement !== searchRef.current) {
-      setSel(null);
+      if (big) setBig(false);
+      else setSel(null);
     }
   };
 
@@ -307,8 +318,15 @@ export default function Parts({ winId, args }: AppProps) {
   return (
     <Holo.Provider value={tron}>
       <div className="parts-wrap">
-        <div className="parts-root" data-info={info || undefined} data-sel={part ? '' : undefined} onKeyDown={onKey}>
-          {!phone && (
+        <div
+          className="parts-root"
+          data-info={info || undefined}
+          data-sel={part ? '' : undefined}
+          data-big={(big && !!part) || undefined}
+          onKeyDown={onKey}
+        >
+          {/* Big Info covers the window: no sidebar then, so the title bar runs edge to edge. */}
+          {!phone && !(big && part) && (
             <Sidebar label="Kinds">
               <div className="os-sidebar-section">Cabinet</div>
               <SidebarItem
@@ -393,7 +411,7 @@ export default function Parts({ winId, args }: AppProps) {
                   tick={tick}
                   lite={lite}
                   reduced={reduced}
-                  active={visible}
+                  active={visible && !big}
                   onPick={pick}
                   onFail={() => {
                     setGl(false);
@@ -417,6 +435,9 @@ export default function Parts({ winId, args }: AppProps) {
           {ready && (!phone || part) && (
             <Info
               part={part}
+              big={big && !!part}
+              active={visible}
+              onBig={() => setBig((b) => !b)}
               onClose={() => setSel(null)}
               onStep={step}
               onKind={(k) => setKind(k)}
@@ -469,7 +490,7 @@ function CabinetView(p: {
 
   useEffect(() => {
     let live = true;
-    import('./cabinet').then(
+    import('@site/gl').then(
       ({ createCabinet }) => {
         if (!live || !host.current) return;
         const cur = latest.current;
@@ -649,78 +670,125 @@ function PartList({
 
 function Info({
   part,
+  big,
+  active,
+  onBig,
   onClose,
   onStep,
   onKind,
   onCopyLink,
 }: {
   part: Part | null;
+  big: boolean;
+  active: boolean;
+  onBig(): void;
   onClose(): void;
   onStep(d: number): void;
   onKind(k: KindId): void;
   onCopyLink(): void;
 }) {
   const body = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     body.current?.scrollTo({ top: 0 });
+    textRef.current?.scrollTo({ top: 0 });
   }, [part?.id]);
+  const model = part && hasModel(part.model) ? part.model : null;
+  const art = part && <Art part={part} k={big ? 2 : part.wide ? 1 : 1.5} fit={false} />;
   return (
     <aside className="parts-info" aria-label={part ? `${part.name} info` : 'Info'}>
       <div className="parts-info-bar">
-        <span className="parts-info-title">Info</span>
+        <span className="parts-info-title">
+          {big && part ? (
+            <>
+              <Tape part={part} />
+              <span className="parts-info-title-name">{part.name}</span>
+            </>
+          ) : (
+            'Info'
+          )}
+        </span>
+        {big && <ToolbarButton sym="link" aria-label="Copy link to this part" onClick={onCopyLink} />}
+        {part && (
+          <ToolbarButton
+            sym={big ? 'collapse' : 'expand'}
+            className="parts-big-btn"
+            aria-label={big ? 'Make Info smaller' : 'Make Info bigger'}
+            aria-pressed={big}
+            onClick={onBig}
+          />
+        )}
         <ToolbarGroup label="Browse parts">
           <ToolbarButton sym="chevron-left" aria-label="Previous part" onClick={() => onStep(-1)} />
           <ToolbarButton sym="chevron-right" aria-label="Next part" onClick={() => onStep(1)} />
         </ToolbarGroup>
-        <ToolbarButton className="parts-info-done" onClick={onClose}>
+        <ToolbarButton className="parts-info-done" onClick={big ? onBig : onClose}>
           Done
         </ToolbarButton>
       </div>
       {part ? (
-        <div className="parts-info-body" ref={body} key={part.id} aria-live="polite">
-          <div className="parts-info-art" data-wide={part.wide || undefined}>
-            <Art part={part} k={part.wide ? 1 : 1.5} fit={false} />
+        <div className="parts-info-body" ref={body}>
+          <div className="parts-info-art" data-wide={(part.wide && !model) || undefined} data-model={model ? '' : undefined}>
+            {model ? (
+              <ModelView
+                model={model}
+                label={part.name}
+                wheel={big ? 'zoom' : 'modifier'}
+                active={active}
+                expanded={big}
+                onExpand={onBig}
+                fallback={art}
+              />
+            ) : (
+              art
+            )}
           </div>
-          <h2 className="parts-info-name">{part.name}</h2>
-          <p className="parts-info-meta">
-            <Tape part={part} />
-            <button type="button" className="parts-chip" onClick={() => onKind(part.cat)}>
-              {KINDS[part.cat].n}
-            </button>
-            <span className="parts-qty">Qty {fmt(part.qty)}</span>
-          </p>
-          <section className="parts-sec">
-            <h3>What it is</h3>
-            <p>{part.what}</p>
-          </section>
-          <section className="parts-sec">
-            <h3>Good for</h3>
-            <p>{part.uses}</p>
-          </section>
-          {part.specs.length > 0 && (
-            <section className="parts-sec">
-              <h3>Specs</h3>
-              <dl className="parts-specs">
-                {part.specs.map(([k, v]) => (
-                  <div key={k}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          )}
-          {part.note && (
-            <section className="parts-sec parts-note" role="note">
-              <h3>Good to know</h3>
-              <p>{part.note}</p>
-            </section>
-          )}
-          <p className="parts-info-foot">
-            <Button onClick={onCopyLink}>
-              <Sym name="link" /> Copy Link
-            </Button>
-          </p>
+          <div className="parts-info-text" ref={textRef} key={part.id} aria-live="polite">
+            <div className="parts-info-head">
+              <h2 className="parts-info-name">{part.name}</h2>
+              <p className="parts-info-meta">
+                <Tape part={part} />
+                <button type="button" className="parts-chip" onClick={() => onKind(part.cat)}>
+                  {KINDS[part.cat].n}
+                </button>
+                <span className="parts-qty">Qty {fmt(part.qty)}</span>
+              </p>
+            </div>
+            <div className="parts-info-about">
+              <section className="parts-sec">
+                <h3>What it is</h3>
+                <p>{part.what}</p>
+              </section>
+              <section className="parts-sec">
+                <h3>Good for</h3>
+                <p>{part.uses}</p>
+              </section>
+            </div>
+            {part.specs.length > 0 && (
+              <section className="parts-sec">
+                <h3>Specs</h3>
+                <dl className="parts-specs">
+                  {part.specs.map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+            {part.note && (
+              <section className="parts-sec parts-note" role="note">
+                <h3>Good to know</h3>
+                <p>{part.note}</p>
+              </section>
+            )}
+            <p className="parts-info-foot">
+              <Button onClick={onCopyLink}>
+                <Sym name="link" /> Copy Link
+              </Button>
+            </p>
+          </div>
         </div>
       ) : (
         <div className="parts-info-body parts-info-none">

@@ -1,8 +1,9 @@
 /**
  * Charan's parts cabinet: every part on the bench, by kind. The Parts app,
  * /parts and /parts/<id> all read this file. To add a part, add an entry
- * (its `icon` names a drawing in src/os/apps/parts/drawings.ts; unknown
- * icons fall back to a generic chip) and bump UPDATED.
+ * (its `icon` names a drawing in src/site/apps/parts/drawings.ts; unknown
+ * icons fall back to a generic chip; `model` names a 3D model in
+ * src/site/models/files) and bump UPDATED.
  *
  * Prices and shop links from the original inventory are deliberately not
  * kept here: this repository is public.
@@ -24,8 +25,10 @@ export interface Part {
   tag: string;
   name: string;
   cat: KindId;
-  /** Drawing to use (src/os/apps/parts/drawings.ts). */
+  /** Drawing to use (src/site/apps/parts/drawings.ts). */
   icon: string;
+  /** A take-apart 3D model in src/site/models/files (its id): Info shows it instead of the drawing. */
+  model?: string;
   qty: number;
   /** Takes a double-width drawer. */
   wide?: boolean;
@@ -58,6 +61,7 @@ export const PARTS: Part[] = [
     name: 'ESP32-S3 camera board (N16R8)',
     cat: 'brains',
     icon: 's3cam',
+    model: 'esp32s3-cam',
     qty: 1,
     old: true,
     what: 'ESP32-S3 dev board with a camera connector and a microSD slot.',
@@ -77,6 +81,7 @@ export const PARTS: Part[] = [
     name: 'ESP32-S3 DevKitC (WROOM-1 N16R8)',
     cat: 'brains',
     icon: 'devkit',
+    model: 'esp32s3-devkitc1',
     qty: 1,
     what: 'ESP32-S3 dev board in the standard DevKitC layout.',
     uses: 'Voice assistants with on-device wake words, LED and display controllers, Wi-Fi and Bluetooth projects.',
@@ -93,6 +98,7 @@ export const PARTS: Part[] = [
     name: 'ESP32 WROOM-32 dev board (USB-C)',
     cat: 'brains',
     icon: 'wroom',
+    model: 'esp32-wroom32-devkit',
     qty: 1,
     what: 'The classic dual-core ESP32 with Wi-Fi and Bluetooth.',
     uses: 'Home automation, sensors that report over Wi-Fi, IR and servo control, Bluetooth gadgets.',
@@ -164,6 +170,7 @@ export const PARTS: Part[] = [
     name: '2.4" SPI TFT display (ILI9341)',
     cat: 'screens',
     icon: 'tft',
+    model: 'tft-24-spi-240x320',
     qty: 1,
     what: 'Small colour TFT display driven over SPI.',
     uses: 'Handheld gadgets, menus and status screens, retro phone and game builds.',
@@ -181,6 +188,7 @@ export const PARTS: Part[] = [
     name: '1.28" round IPS display (GC9A01)',
     cat: 'screens',
     icon: 'round',
+    model: 'gc9a01-round-display',
     qty: 1,
     what: 'Round colour display, 240 pixels across.',
     uses: 'Animated eyes, watch faces, gauges and dials.',
@@ -310,6 +318,7 @@ export const PARTS: Part[] = [
     name: '48 mm speakers, 8 Ω 3 W',
     cat: 'sound',
     icon: 'speaker',
+    model: 'speaker-48mm-8ohm-3w',
     qty: 2,
     what: 'A pair of full-range speaker drivers.',
     uses: 'Voice output, alerts and music from small amps like the MAX98357A.',
@@ -374,6 +383,7 @@ export const PARTS: Part[] = [
     name: 'Sound sensor (LM393)',
     cat: 'inputs',
     icon: 'sound',
+    model: 'lm393-sound-sensor',
     qty: 1,
     what: 'Electret microphone and comparator that flips a digital pin on loud sounds.',
     uses: 'Clap switches, knock detection and noise alarms.',
@@ -526,6 +536,7 @@ export const PARTS: Part[] = [
     name: 'Breadboard power module (MB102)',
     cat: 'power',
     icon: 'mb102',
+    model: 'mb102-breadboard-psu',
     qty: 1,
     what: 'Plugs onto a breadboard and feeds each rail 3.3 V or 5 V.',
     uses: 'Powering breadboard circuits away from the computer.',
