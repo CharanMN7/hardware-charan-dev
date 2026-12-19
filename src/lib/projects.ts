@@ -8,7 +8,12 @@
  *
  * Photos live in the photo library (R2, photos.charan.dev): a picture is named
  * by its library id (`photo:`), or by a URL (`src:`) for anything else.
+ *
+ * Every Checklist idea (src/data/checklist.ts) is a project too: until its file
+ * is written it is listed as a skeleton (`skeleton: true`, only a title), which
+ * the app draws as the outline of the page to come.
  */
+import { ideas, ideaSlug } from '@/data/checklist';
 import { PARTS } from '@/data/parts';
 
 interface MarkdownModule {
@@ -36,9 +41,12 @@ export interface ProjectMeta {
   title: string;
   /** One line: the card, the page description. */
   summary: string;
-  /** YYYY-MM-DD: when it was finished (or started, while building). */
+  /** YYYY-MM-DD: when it was finished (or started, while building). Empty for a skeleton. */
   date: string;
-  status: 'done' | 'building';
+  /** `planned`: a Checklist idea not built yet. */
+  status: 'done' | 'building' | 'planned';
+  /** A Checklist idea without its file yet: only slug, title and status are real. */
+  skeleton?: true;
   hero: ProjectPhoto | null;
   /** A take-apart model id (src/site/models/files/<id>.glb). */
   model: string | null;
@@ -124,8 +132,32 @@ export function getProjects(): Promise<Project[]> {
         html: await mod.compiledContent(),
       };
     }),
-  ).then((list) => list.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title)));
+  ).then((written) => {
+    written.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+    // Then the Checklist's ideas that have no file yet, in the Checklist's order.
+    const have = new Set(written.map((p) => p.slug));
+    const planned = ideas
+      .filter((idea) => !have.has(ideaSlug(idea)))
+      .map((idea): Project => ({
+        slug: ideaSlug(idea),
+        title: idea.text,
+        summary: '',
+        date: '',
+        status: idea.done ? 'done' : 'planned',
+        skeleton: true,
+        hero: null,
+        model: null,
+        video: null,
+        parts: [],
+        gallery: [],
+        html: '',
+      }));
+    return [...written, ...planned];
+  });
   return cache;
 }
+
+/** The projects with a written page (not the Checklist's skeletons). */
+export const writtenProjects = async () => (await getProjects()).filter((p) => !p.skeleton);
 
 export const projectMeta = ({ html: _html, ...meta }: Project): ProjectMeta => meta;

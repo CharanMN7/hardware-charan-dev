@@ -3,6 +3,8 @@ import Desktop from '@os/astro/Desktop.astro';
 import { getProjects } from '@/lib/projects';
 
 const projects = await getProjects();
+const built = projects.filter((p) => !p.skeleton);
+const planned = projects.filter((p) => p.skeleton);
 ---
 
 <Desktop
@@ -11,10 +13,10 @@ const projects = await getProjects();
   open="projects"
 >
   <h1>Projects</h1>
-  {projects.length === 0 && <p>No projects yet. The ones on the way are on the <a href="/checklist">Checklist</a>.</p>}
+  {built.length === 0 && <p>Nothing built yet.</p>}
   <ul>
     {
-      projects.map((p) => (
+      built.map((p) => (
         <li>
           <a href={`/projects/${p.slug}`}>{p.title}</a>: {p.summary}
           {p.status === 'building' && ' (still building)'}
@@ -22,4 +24,19 @@ const projects = await getProjects();
       ))
     }
   </ul>
+  {
+    planned.length > 0 && (
+      <>
+        <h2>On the way</h2>
+        <p>From the <a href="/checklist">Checklist</a>. Each page fills in once it's built.</p>
+        <ul>
+          {planned.map((p) => (
+            <li>
+              <a href={`/projects/${p.slug}`}>{p.title}</a>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
 </Desktop>

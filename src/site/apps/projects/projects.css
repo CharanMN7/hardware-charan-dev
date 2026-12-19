@@ -121,6 +121,71 @@
 .prj-lightbox-nav[data-dir=next] { right: 14px; }
 .prj-lightbox-close { top: 14px; right: 14px; }
 
+/* Sections of the list: what's built, and what's on the way (the Checklist's ideas) */
+.prj-sec + .prj-sec { margin-top: 30px; }
+.prj-sec-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 12px; font-size: 15px; font-weight: 650; letter-spacing: -.005em; }
+.prj-sec-sub { color: var(--os-fg-muted); font-size: 12.5px; font-weight: 400; }
+
+/* ---------------------------------------------------------------- skeletons
+   A planned project's page: the real layout, with soft placeholders where the
+   photos, the steps and the pictures go, and a slow sheen across them. All from
+   the theme's own fg/bg tokens (not data-scheme: a theme can be dark around a
+   white window), so they read in every theme and scheme. */
+.prj-root {
+  --prj-sk: color-mix(in oklab, var(--os-fg) 9%, transparent);
+  --prj-sk-2: color-mix(in oklab, var(--os-fg) 5%, var(--os-bg));
+  --prj-sk-ink: color-mix(in oklab, var(--os-fg) 26%, transparent);
+  --prj-sheen: color-mix(in oklab, var(--os-bg) 70%, transparent);
+}
+.prj-sk { display: block; height: 10px; border-radius: 5px; background: var(--prj-sk); }
+.prj-sk-surface { background: var(--prj-sk-2); color: var(--prj-sk-ink); }
+.prj-sk, .prj-sk-surface { position: relative; overflow: hidden; }
+.prj-sk::after, .prj-sk-surface::after {
+  content: ""; position: absolute; inset: 0; translate: -100% 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 25%, var(--prj-sheen) 50%, transparent 75%);
+  animation: prj-sheen 2.2s cubic-bezier(.45, 0, .2, 1) infinite;
+}
+@keyframes prj-sheen { 60%, 100% { translate: 100% 0; } }
+.prj-status[data-planned] { background: color-mix(in oklab, var(--os-fg) 8%, transparent); color: var(--os-fg-muted); }
+
+.prj-card[data-skeleton] { background: var(--os-bg); }
+.prj-card[data-skeleton] .prj-card-pic { display: grid; place-items: center; }
+.prj-sk-glyph { opacity: .9; }
+.prj-card-lines { display: grid; gap: 7px; margin: 4px 0 3px; }
+.prj-card-lines > .prj-sk { height: 8px; }
+
+.prj-hero.prj-sk-surface { display: grid; place-items: center; }
+.prj-sk-hero { display: grid; justify-items: center; gap: 10px; font-size: 13px; font-weight: 550; text-align: center; padding: 0 20px; }
+.prj-hero-toggle[inert] { opacity: .5; }
+.prj-sk-sum { display: grid; gap: 9px; margin: 6px 0 16px; max-width: 560px; }
+.prj-sk-sum > .prj-sk { height: 12px; }
+.prj-sk-chip { height: 20px; border-radius: 999px; }
+.prj-planned-note {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 18px; padding: 12px 14px; border-radius: 12px;
+  background: color-mix(in oklab, var(--os-accent) 7%, var(--os-bg)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--os-accent) 30%, var(--os-border));
+}
+.prj-planned-note > p { flex: 1 1 260px; margin: 0; font-size: 13px; line-height: 1.5; }
+.prj-planned-icon { flex: none; display: grid; }
+
+.prj-video.prj-sk-surface { display: grid; place-items: center; background: var(--prj-sk-2); }
+.prj-sk-play { position: static; translate: none; background: var(--prj-sk); color: var(--prj-sk-ink); box-shadow: none; backdrop-filter: none; }
+.prj-sk-doc { display: grid; gap: 10px; }
+.prj-sk-doc > .prj-sk { height: 11px; }
+.prj-sk-doc > .prj-sk-h { height: 17px; margin-top: 18px; border-radius: 6px; }
+.prj-sk-doc > .prj-sk-h:first-child { margin-top: 0; }
+.prj-sk-li { display: flex; align-items: center; gap: 10px; }
+.prj-sk-li::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--prj-sk); }
+.prj-sk-li > .prj-sk { height: 11px; }
+.prj-sk-figure { display: grid; place-items: center; aspect-ratio: 16 / 7; margin: 8px 0; border-radius: 10px; }
+.prj-sk-step { display: flex; align-items: center; gap: 10px; }
+.prj-sk-step > b { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--prj-sk); color: var(--prj-sk-ink); font-size: 11.5px; font-weight: 650; }
+.prj-sk-step > .prj-sk { height: 11px; }
+.prj-sk-tile { display: grid; place-items: center; width: 100%; border-radius: 10px; }
+.prj-sk-cap { height: 8px; margin-top: 8px; }
+
+@media (prefers-reduced-motion: reduce) { .prj-sk::after, .prj-sk-surface::after { animation: none; content: none; } }
+[data-perf=lite] .prj-sk::after, [data-perf=lite] .prj-sk-surface::after { animation: none; content: none; }
+
 @container prj (max-width: 560px) {
   .prj-lib { padding: 14px; }
   .prj-grid { grid-template-columns: 1fr; gap: 14px; }
@@ -144,4 +209,17 @@
 [data-theme=tron] .prj-play { border-radius: 0; background: rgb(1 6 9 / .85); color: var(--os-accent); box-shadow: inset 0 0 0 1px var(--os-accent), 0 0 16px rgb(var(--t-rgb) / .4); }
 [data-theme=tron] .prj-prose :is(h2, h3) { color: var(--os-accent); letter-spacing: .06em; text-transform: uppercase; font-size: 15px; }
 [data-theme=tron] .prj-prose blockquote { border-radius: 0; border-left-color: var(--os-accent); }
+/* retro (Mac OS 9 platinum, light only) and exp sit on grey and beige: deeper placeholders, squarer corners */
+[data-theme=retro] .prj-root { --prj-sk: rgb(0 0 0 / .15); --prj-sk-2: #cbcbcb; --prj-sk-ink: rgb(0 0 0 / .5); --prj-sheen: rgb(255 255 255 / .45); }
+[data-theme=retro] :is(.prj-sk, .prj-sk-figure, .prj-sk-tile, .prj-planned-note, .prj-card) { border-radius: 2px; }
+[data-theme=retro] :is(.prj-sk-surface, .prj-sk-figure, .prj-sk-tile) { box-shadow: inset 1px 1px 0 #999, inset -1px -1px 0 #fff; }
+[data-theme=exp] .prj-root { --prj-sk: rgb(113 111 100 / .2); --prj-sk-2: #dcd8c4; --prj-sk-ink: rgb(80 78 68 / .6); --prj-sheen: rgb(255 255 255 / .5); }
+[data-theme=tron] .prj-root { --prj-sk: rgb(var(--t-rgb) / .13); --prj-sk-2: rgb(var(--t-rgb) / .045); --prj-sk-ink: rgb(var(--t-rgb) / .6); --prj-sheen: rgb(var(--t-rgb) / .2); }
+[data-theme=tron] :is(.prj-sk, .prj-sk-chip, .prj-sk-figure, .prj-sk-tile, .prj-sk-step > b, .prj-sk-li::before, .prj-planned-note) { border-radius: 0; }
+[data-theme=tron] :is(.prj-sk-surface, .prj-sk-figure, .prj-sk-tile) { box-shadow: inset 0 0 0 1px rgb(var(--t-rgb) / .22); }
+[data-theme=tron] .prj-card[data-skeleton] { background: rgb(1 6 9 / .35); }
+[data-theme=tron] .prj-status[data-planned] { color: var(--t-sub, var(--os-accent)); }
+[data-theme=tron] .prj-planned-note { background: rgb(var(--t-rgb) / .06); box-shadow: inset 2px 0 0 var(--os-accent), inset 0 0 0 1px rgb(var(--t-rgb) / .2); }
+[data-theme=tron] .prj-sk-hero { color: var(--os-accent); font-family: var(--os-font-mono); letter-spacing: .06em; text-transform: uppercase; font-size: 12px; }
+[data-theme=tron] .prj-sec-title { color: var(--os-accent); letter-spacing: .1em; text-transform: uppercase; font-size: 13px; }
 [data-theme=tron] :is(.prj-lightbox-nav, .prj-lightbox-close) { border-radius: 0; background: rgb(1 6 9 / .85); color: var(--os-accent); box-shadow: inset 0 0 0 1px rgb(var(--t-rgb) / .55); }
