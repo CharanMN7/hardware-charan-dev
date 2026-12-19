@@ -10,8 +10,8 @@ const LINKS = [
 
 /**
  * hardware.charan.dev: the os engine (src/os, synced from github.com/devsForFun/os)
- * with Charan's hardware apps (src/site/apps: Parts Cabinet, Courses, Checklist,
- * Resources). Everything here is what makes this site differ from os.devsforfun.com
+ * with Charan's hardware apps (src/site/apps: Parts Cabinet, Projects, Courses,
+ * Checklist, Resources). Everything here is what makes this site differ from os.devsforfun.com
  * and swe.charan.dev. See .claude/skills/os-desktop/reference/sites.md.
  */
 export default {
@@ -46,7 +46,8 @@ export default {
     note: `Welcome to Hardware with Charan.
 
 This desktop is a learning journal about electronics and hardware.
-- Parts Cabinet has every part on my bench.
+- Parts Cabinet has every part on my bench. Some open as 3D models you can take apart.
+- Projects is where finished builds go, with how each one was made.
 - Courses has the courses I wrote for myself.
 - Checklist has the projects I want to build.
 - Resources has the places I learn from.

@@ -116,9 +116,12 @@
   border-left: .5px solid var(--os-border); background: var(--os-bg);
 }
 .parts-info-bar { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px 6px 16px; border-bottom: .5px solid var(--os-border); }
-.parts-info-title { flex: 1; font-weight: 650; font-size: 13px; }
+.parts-info-title { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 650; font-size: 13px; }
+.parts-info-title-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.parts-info-title > .parts-tape { flex: none; }
 .parts-info-done { display: none !important; }
-.parts-info-body { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px 22px; animation: parts-in .2s ease-out; }
+.parts-info-body { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px 22px; }
+.parts-info-text, .parts-info-none { animation: parts-in .2s ease-out; }
 @keyframes parts-in { from { opacity: 0; transform: translateY(3px); } }
 .parts-info-art {
   display: grid; place-items: center; aspect-ratio: 1.75; margin: 0 auto 12px; max-width: 440px; border-radius: 12px; overflow: hidden;
@@ -126,7 +129,11 @@
 }
 .parts-info-art[data-wide] { aspect-ratio: 3.5; max-width: 620px; }
 .parts-info-art > img { width: 100%; height: 100%; object-fit: contain; }
-.parts-info-body > :not(.parts-info-art) { max-width: 620px; margin-inline: auto; }
+/* A part with a 3D model: the viewer fills the well (it draws its own studio backdrop). */
+.parts-info-art[data-model] { display: block; aspect-ratio: 1.3; max-width: 520px; background: none; }
+.parts-info-art > .model { width: 100%; height: 100%; }
+[data-scheme=dark] .parts-info-art[data-model] { filter: none; }
+.parts-info-body > :not(.parts-info-art), .parts-info-text > * { max-width: 620px; margin-inline: auto; }
 .parts-info-name { margin: 0 0 6px; font-size: 17px; line-height: 1.25; letter-spacing: -.01em; }
 .parts-info-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; }
 .parts-chip { padding: 1px 9px; border: 0; border-radius: 999px; background: var(--os-bg-2); box-shadow: inset 0 0 0 .5px var(--os-border); color: inherit; font: inherit; font-size: 12px; }
@@ -197,7 +204,36 @@
 }
 [data-form=phone] .parts-root { grid-template-columns: minmax(0, 1fr); }
 [data-form=phone] .parts-info { width: 100%; border-left: 0; box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .parts-info, .parts-info-body { transition: none; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .parts-info, .parts-info-text, .parts-info-none { transition: none; animation: none; } }
+
+/* Big Info: it covers the whole window, the model (or the drawing) on top and the details in columns below. */
+.parts-root[data-big] > .parts-info {
+  position: absolute; inset: 0; z-index: 7; width: auto; grid-column: auto; grid-row: auto;
+  transform: none; visibility: visible; border: 0; box-shadow: none;
+  animation: parts-grow .26s cubic-bezier(.32, .72, 0, 1);
+}
+@keyframes parts-grow { from { opacity: 0; transform: scale(.985); } }
+.parts-root[data-big] .parts-info-done { display: inline-flex !important; }
+.parts-root[data-big] .parts-info-body { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.parts-root[data-big] .parts-info-art,
+.parts-root[data-big] .parts-info-art[data-wide],
+.parts-root[data-big] .parts-info-art[data-model] {
+  flex: 1 1 auto; min-height: 55%; width: auto; max-width: none; aspect-ratio: auto; margin: 0; border-radius: 0; box-shadow: none;
+}
+.parts-root[data-big] .parts-info-art > img { padding: 4% 6%; }
+.parts-root[data-big] .parts-info-text {
+  flex: 0 1 auto; min-height: 0; max-height: 45%; overflow: auto; padding: 16px 22px 18px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px 32px; align-items: start; align-content: start;
+  border-top: .5px solid var(--os-border); background: var(--os-bg);
+}
+.parts-root[data-big] .parts-info-text, .parts-root[data-big] .parts-info-text > * { max-width: none; margin-inline: 0; }
+.parts-root[data-big] .parts-info-text .parts-sec { margin-bottom: 0; }
+.parts-root[data-big] .parts-info-about { display: grid; gap: 12px; }
+.parts-root[data-big] .parts-info-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.parts-root[data-big] .parts-info-head > * { margin: 0; }
+.parts-root[data-big] .parts-info-name { font-size: 19px; }
+.parts-root[data-big] .parts-info-foot { display: none; }
+@media (prefers-reduced-motion: reduce) { .parts-root[data-big] > .parts-info { animation: none; } }
 .parts-skel-art > .os-sym { width: 40px; height: 40px; stroke-width: 1.2; }
 
 /* ================================================================ Tron: holograms on a lit grid */
@@ -240,6 +276,8 @@
 }
 @keyframes parts-scan { from { transform: translateY(-100%); } to { transform: translateY(360%); } }
 [data-theme=tron] .parts-skel-art::before, [data-theme=tron] .parts-skel-art::after { content: none; }
+[data-theme=tron] .parts-info-art[data-model]::before, [data-theme=tron] .parts-info-art[data-model]::after { content: none; }
+[data-theme=tron] .parts-info-art[data-model] { box-shadow: none; background: none; }
 [data-theme=tron] .parts-specs { border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px rgb(var(--t-rgb) / .16); }
 [data-theme=tron] .parts-specs dt { font-family: var(--os-font-mono); }
 [data-theme=tron] .parts-sec h3 { color: var(--os-accent); letter-spacing: .14em; }

@@ -1,0 +1,66 @@
+/* The take-apart model viewer (ModelView.tsx). The canvas is transparent: the studio backdrop is drawn here, from theme tokens. */
+.model {
+  position: relative; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate;
+  container: model / inline-size;
+  background: radial-gradient(95% 85% at 50% 32%, #fff, #e9edf1 68%, #d3dae1);
+}
+[data-scheme=dark] .model { background: radial-gradient(95% 85% at 50% 32%, #d9dee4, #bcc3cb 68%, #a3abb5); }
+.model-stage { position: absolute; inset: 0; outline: none; }
+.model-stage:focus-visible { box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--os-accent) 60%, transparent); }
+.model-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.model-gl:active { cursor: grabbing; }
+.model:not([data-state=ready]) .model-gl { visibility: hidden; }
+
+.model-loading, .model-failed { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 9px; padding: 16px; text-align: center; }
+.model-loading { color: color-mix(in oklab, #1d2430 62%, transparent); font-size: 12px; }
+.model-loading > .os-progress { width: min(160px, 60cqi); }
+.model-failed > img { width: 100%; height: 100%; object-fit: contain; }
+
+/* A part's name, after a click */
+.model-tag {
+  position: absolute; left: 10px; top: 10px; max-width: calc(100% - 20px); padding: 3px 10px; border-radius: 999px;
+  background: color-mix(in oklab, var(--os-bg) 82%, transparent); color: var(--os-fg);
+  box-shadow: 0 0 0 .5px var(--os-border), 0 4px 14px rgb(0 0 0 / .12); backdrop-filter: blur(14px) saturate(1.6);
+  font-size: 12px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  animation: model-in .16s ease-out;
+}
+@keyframes model-in { from { opacity: 0; translate: 0 -3px; } }
+
+/* "⌘ + scroll to zoom", when the wheel is left to the page */
+.model-hint {
+  position: absolute; left: 50%; top: 42%; translate: -50% -50%; padding: 7px 14px; border-radius: 999px;
+  background: rgb(0 0 0 / .62); color: #fff; font-size: 12.5px; font-weight: 550; white-space: nowrap;
+  pointer-events: none; opacity: 0; transition: opacity .2s;
+}
+.model-hint[data-on] { opacity: 1; }
+
+/* The controls: a capsule floating over the bottom of the stage */
+.model-bar {
+  position: absolute; left: 50%; bottom: 10px; translate: -50% 0; z-index: 1;
+  display: flex; align-items: center; gap: 8px; max-width: calc(100% - 16px); padding: 5px;
+  border-radius: 999px; background: color-mix(in oklab, var(--os-bg) 80%, transparent);
+  box-shadow: 0 0 0 .5px var(--os-border), 0 6px 22px rgb(0 0 0 / .16); backdrop-filter: blur(18px) saturate(1.7);
+}
+.model-bar > .os-toolbar-btn, .model-bar .os-toolbar-group { flex: none; }
+.model-bar .os-toolbar-btn { border-radius: 999px; }
+.model-bar .os-toolbar-group > .os-toolbar-btn:first-child { border-radius: 999px 0 0 999px; }
+.model-bar .os-toolbar-group > .os-toolbar-btn:last-child { border-radius: 0 999px 999px 0; }
+.model-bar .os-toolbar-group > .os-toolbar-btn:only-child { border-radius: 999px; }
+.model-bar .os-sym { width: 16px; height: 16px; }
+.model-apart { white-space: nowrap; }
+.model-range { width: clamp(64px, 26cqi, 240px) !important; flex: 0 1 auto; }
+@container model (max-width: 290px) { .model-range { display: none; } }
+
+/* ============================================================ Tron: the model on the lit grid */
+[data-theme=tron] .model { background: radial-gradient(ellipse at 50% 96%, rgb(var(--t-rgb) / .2), transparent 62%), #010608; box-shadow: inset 0 0 0 1px rgb(var(--t-rgb) / .22); }
+[data-theme=tron] .model::before {
+  content: ""; position: absolute; left: -50%; right: -50%; bottom: 0; height: 52%; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(rgb(var(--t-rgb) / .3) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--t-rgb) / .3) 1px, transparent 1px);
+  background-size: 32px 32px; transform: perspective(300px) rotateX(64deg); transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(transparent, #000 75%); mask-image: linear-gradient(transparent, #000 75%);
+}
+[data-theme=tron] .model-loading { color: var(--t-sub, var(--os-accent)); font-family: var(--os-font-mono); letter-spacing: .06em; }
+[data-theme=tron] :is(.model-bar, .model-tag) { border-radius: 0; background: rgb(1 6 9 / .9); box-shadow: inset 0 0 0 1px rgb(var(--t-rgb) / .55), 0 0 18px rgb(var(--t-rgb) / .14); }
+[data-theme=tron] .model-bar .os-toolbar-btn, [data-theme=tron] .model-bar .os-toolbar-group > .os-toolbar-btn { border-radius: 0; }
+[data-theme=tron] .model-tag { color: var(--os-accent); font-family: var(--os-font); letter-spacing: .05em; text-transform: uppercase; }
+[data-theme=tron] .model-hint { border-radius: 0; background: rgb(1 6 9 / .92); color: var(--os-accent); box-shadow: inset 0 0 0 1px rgb(var(--t-rgb) / .55); }

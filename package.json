@@ -22,6 +22,7 @@
     "cf:deploy": "astro build && wrangler deploy",
     "format": "prettier --write \"**/*.{js,ts,json,md}\"",
     "photos": "node src/os/scripts/photos.mjs",
+    "model": "node scripts/model.mjs",
     "clean:dotfiles": "find . -type f -name '._*' -exec rm -f {} +"
   },
   "dependencies": {
@@ -46,10 +47,14 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@webgpu/types": "^0.1.74",
+    "meshoptimizer": "^1.3.0",
     "prettier": "^3.5.1",
     "sharp": "^0.35.6",
     "typescript": "^5",

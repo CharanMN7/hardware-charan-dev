@@ -1,0 +1,74 @@
+---
+import Desktop from '@os/astro/Desktop.astro';
+import { PARTS } from '@/data/parts';
+import { getProjects, photoUrl, type Project } from '@/lib/projects';
+import { SITE } from '@/lib/site';
+
+export async function getStaticPaths() {
+  return (await getProjects()).map((project) => ({ params: { slug: project.slug }, props: { project } }));
+}
+
+const { project: p } = Astro.props as { project: Project };
+const parts = p.parts.map((id) => PARTS.find((x) => x.id === id)!).filter(Boolean);
+const image = p.hero ? photoUrl(p.hero, 1200) : null;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CreativeWork',
+    name: p.title,
+    description: p.summary,
+    url: `${SITE.url}/projects/${p.slug}`,
+    dateCreated: p.date,
+    ...(image ? { image } : {}),
+    ...(p.video ? { video: { '@type': 'VideoObject', name: p.title, embedUrl: `https://www.youtube.com/embed/${p.video}` } } : {}),
+  },
+];
+---
+
+<Desktop
+  title={p.title}
+  description={p.summary}
+  type="article"
+  image={image}
+  imageAlt={p.hero?.alt}
+  publishedTime={p.date}
+  jsonLd={jsonLd}
+  open="projects"
+  args={{ slug: p.slug }}
+>
+  <article>
+    <p><a href="/projects">Projects</a></p>
+    <h1>{p.title}</h1>
+    <p>{p.summary}</p>
+    {p.hero && <img src={photoUrl(p.hero, 800)} alt={p.hero.alt} />}
+    {p.video && <p><a href={`https://www.youtube.com/watch?v=${p.video}`}>Watch the video on YouTube</a></p>}
+    {
+      parts.length > 0 && (
+        <p>
+          Parts:{' '}
+          {parts.map((x, i) => (
+            <>
+              {i > 0 && ', '}
+              <a href={`/parts/${x.id}`}>{x.name}</a>
+            </>
+          ))}
+        </p>
+      )
+    }
+    <h2>How to build it</h2>
+    <Fragment set:html={p.html} />
+    {
+      p.gallery.length > 0 && (
+        <>
+          <h2>Gallery</h2>
+          {p.gallery.map((g) => (
+            <figure>
+              <img src={photoUrl(g, 800)} alt={g.alt} loading="lazy" />
+              <figcaption>{g.alt}</figcaption>
+            </figure>
+          ))}
+        </>
+      )
+    }
+  </article>
+</Desktop>
